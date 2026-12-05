@@ -23,8 +23,13 @@ Read this index only when the owning module or entry point of a request is uncle
 | Holidays in Japan and era years in calendars, and the per-device choice to show them | `src/features/wareki/`, `src/platform/preferences/`; rules in `packages/wareki/` |
 | 家人生日 list and the add-birthday form | `src/features/birthdays/` |
 | 设置: this device's language and calendar display | `app/(protected)/settings.tsx`; the language itself in `src/i18n/` |
-| Notes and labels | `src/features/notes/`, `src/features/labels/` |
-| Assistant conversations, model settings, action previews | `src/features/assistant/`; routes under `app/(protected)/households/[id]/assistant/` |
+| Notes and labels | `src/features/notes/`, `src/features/labels/` — notes UX in [../design/notes.md](../design/notes.md) |
+| Personal reminders, permissions, and device sync | `src/features/reminders/` — rules in [reminders.md](reminders.md) |
+| Invitation inbox and pending count | `src/features/inbox/` |
+| Account profile and personal navigation | `src/features/profile/` |
+| Global command palette search (`Ctrl+K`) | `src/features/search/` |
+| Shared content deletion and change helpers | `src/features/content/` |
+| Assistant conversations, model settings, action previews, voice input | `src/features/assistant/`; routes under `app/(protected)/households/[id]/assistant/` — rules in [assistant.md](assistant.md) |
 | Shared UI, theme tokens, dialogs | `src/ui/` — see [../design.md](../design.md) |
 | Native/Web differences | `src/platform/` — one file per platform suffix (`.native.ts`, `.web.ts`) behind a shared type |
 
@@ -37,8 +42,8 @@ Read this index only when the owning module or entry point of a request is uncle
 | Households, invitations, roles, ownership | `src/modules/households/`; pure governance decisions in `household-policy.ts` |
 | Events, tasks, notes, labels | `src/modules/events/`, `tasks/`, `notes/`, `labels/` |
 | 总览: reads across the caller's households, which households it shows | `src/modules/overview/`; contract in [api.md](api.md#permissions) |
-| Assistant providers, encrypted credentials, tool registry, confirmation loop | `src/modules/assistant/`; boundaries and extension points in [api.md](api.md#assistant) |
-| Personal reminder settings and upcoming plan | `src/modules/reminders/`; contracts in [api.md](api.md#personal-reminders), device reconciliation in [client.md](client.md#local-reminders) |
+| Assistant providers, encrypted credentials, tool registry, confirmation loop | `src/modules/assistant/`; boundaries and extension points in [assistant.md](assistant.md) |
+| Personal reminder settings and upcoming plan | `src/modules/reminders/`; server push and device reconciliation in [reminders.md](reminders.md) |
 | Recurrence rules, materialization, scheduling | `src/modules/recurrence/`; lunar anchors and birthday marks in `series-marks.ts` |
 | Prisma client lifecycle | `src/infrastructure/prisma/` |
 

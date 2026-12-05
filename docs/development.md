@@ -90,7 +90,7 @@ EXPO_PUBLIC_API_ORIGIN=http://<开发机局域网 IP>:3100 pnpm --filter client 
 - 共享配置授予模型调用权，费用由配置者承担；完整密钥不回传，对话彼此不可见。对话及所需家庭数据会发送到配置的服务地址，业务权限始终按实际使用者检查。
 - 所有写入先预览再确认；中断后先检查实际结果，避免盲目重试。更换服务地址或协议后需新开对话，历史不会自动发往新地址。
 - 语音输入使用独立的「语音转写」配置，默认使用百炼 Qwen-ASR。采用云端转写是为了避开部分国产 Android 缺少可用系统识别服务的问题，代价是没有逐字预览；单次最长 60 秒，文字追加到草稿后手动发送。Web 麦克风需要 HTTPS 或 localhost。
-- 助手对重复安排的编辑、删除只作用于单次实例，系列操作使用重复安排界面。查询日程只覆盖已生成实例；重复安排的下一次日期和生日岁数按规则算出。农历日期、节日和节气由工具换算，不让模型自己推算。共享模型目前没有用量上限；真实模型兼容性需逐个验证，扩展约束见 [API 手册](agent/api.md#assistant)。
+- 助手对重复安排的编辑、删除只作用于单次实例，系列操作使用重复安排界面。查询日程只覆盖已生成实例；重复安排的下一次日期和生日岁数按规则算出。农历日期、节日和节气由工具换算，不让模型自己推算。共享模型目前没有用量上限；真实模型兼容性需逐个验证，扩展约束见 [助手手册](agent/assistant.md)。
 
 ## 提醒与闹铃
 
@@ -118,12 +118,12 @@ EXPO_PUBLIC_API_ORIGIN=http://<开发机局域网 IP>:3100 pnpm --filter client 
 
 测试现场生成密钥。本地运行或构建时从命令行传入环境变量。跑 mocked Playwright 的 Web Push 用例时，导出和跑测试的命令都传入 `EXPO_PUBLIC_REMINDER_WEB_PUSH_KEY`。
 
-服务端规则见 [API 手册](agent/api.md#personal-reminders)，本机对账与平台约束见 [客户端手册](agent/client.md#local-reminders)。
+服务端规则与本机对账约束统一见 [提醒手册](agent/reminders.md)。
 
 ## 检查与开发约定
 
 - 按 [testing.md](agent/testing.md#pick-the-smallest-sufficient-check) 选择检查，命令统一见其 [Commands](agent/testing.md#commands)。集成测试和 E2E 会清空数据库，只能使用回环地址、库名含独立 `test` 片段的可丢弃数据库；连接与迁移步骤见 [environment.md](agent/environment.md#test-services)。
-- 每个指向 `main` 的 PR 由 [CI](../.github/workflows/ci.yml) 运行类型检查、`pnpm test:quick`、`pnpm openapi:check` 与 API 集成测试；Playwright 尚未接入。
+- 每个指向 `main` 的 PR 由 [CI](../.github/workflows/ci.yml) 运行类型检查、`pnpm test:quick`、`pnpm openapi:check`、API 集成测试与离线文档链接检查；Playwright 尚未接入。
 - API 契约通过 `pnpm openapi:generate` 生成，并用 `pnpm openapi:check` 检查；`packages/api-client` 仅存生成产物。
 - `packages/lunar` 是客户端与 API 共用的农历模块，以 TypeScript 源码发布：Metro 和 Vitest 直接编译，API 运行时由 Node 24 的类型剥离加载，所以 API 构建不需要先构建它。它只能是单个文件、只用可擦除的语法（`erasableSyntaxOnly`），不能有相对导入。年份表按 GB/T 33661 的规则由朔日和中气算出，覆盖农历 1900–2100 年；`index.test.ts` 逐日对照 Node 自带的 ICU，并列出 ICU 因朔日或中气贴近午夜而算错的年份。名称有中文和日文两套写法，由调用方传入语言；节气的日期始终按中国时间取，与日本历书偶尔相差一天。
 - `packages/wareki` 以同样的方式提供和历年号与日本的祝日，约束相同。祝日按《国民の祝日に関する法律》各个时期的规则推算，从 1948 年起；春分の日、秋分の日取太阳到达黄经 0°、180° 时的日本日期，黄经由 `packages/lunar` 计算。明治从 1873 年改用公历起算，更早的日期没有对应的和历年。未来年份的祝日是按现行规则算出的，法律修改后要跟着改表。

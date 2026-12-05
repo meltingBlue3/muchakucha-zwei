@@ -1,6 +1,6 @@
 # Client Implementation
 
-Read this playbook for client routing, data loading, session handling, draft state, or platform adapters. Visual and layout decisions live in [../design.md](../design.md); Web accessibility contracts live in [web-accessibility.md](web-accessibility.md). Take either one only when the change reaches it.
+Read this playbook for client routing, data loading, session handling, draft state, or platform adapters. Visual and layout decisions live in [../design.md](../design.md); Web accessibility contracts live in [web-accessibility.md](web-accessibility.md); voice input lives in [assistant.md](assistant.md#client-voice-input); local reminders and native alarms live in [reminders.md](reminders.md#client-reconciliation-and-native-alarms). Take any of those only when the change reaches it.
 
 ## Routes
 
@@ -35,7 +35,8 @@ The interface is written in Chinese and Japanese, and each device chooses its ow
 - A language's own name (中文, 日本語) is not translated. Everything else a person reads or hears is, accessibility names included.
 - iOS system dialogs, such as the microphone permission, take their text from the app config, not the catalogs: Chinese in the plugin options in `app.json`, other languages under `ios` in `locales/<language>.json` (top-level keys there would also land in Android's strings). iOS picks it by the phone's language, not the in-app choice, and only a new build carries it. Android's permission dialogs show the system's own text.
 - The choice is read synchronously before the first render, from `platform/preferences/language`, and defaults to the system's preferred language through `expo-localization`. A system language the interface is not written in falls back to Chinese, which is why Jest and Playwright, both in English, still read Chinese.
-- Every page reads both languages; [i18n-migration.md](../i18n-migration.md) lists the work left outside the pages. Text the app writes into the database stays in its writer's language, so prefer storing a kind and naming it when shown. A birthday's title is the one such text the family chose to keep: it is written once in the language of whoever adds the birthday, and is theirs to edit.
+- Fixed-width label slots are sized for 2–3 Chinese characters (detail label column is `72px` ≈ 5 Japanese characters; `320px` bottom-bar tab is ~`62px` ≈ 5 kana at 12px) — prefer shorter Japanese phrasing over wrapping. Keep existing Chinese test assertions intact (Jest and Playwright run in English and fall back to Chinese) and add targeted Japanese assertions rather than duplicating entire suites.
+- Text the app writes into the database stays in its writer's language, so prefer storing a kind and naming it when shown. A birthday's title is the one such text the family chose to keep: it is written once in the language of whoever adds the birthday, and is theirs to edit.
 
 ## Session and household
 
@@ -58,28 +59,6 @@ Updates omit unchanged fields, so clearing an optional value requires sending it
 ## Platform adapters
 
 `src/platform/<area>/` holds one base file declaring the shared type and `.native.ts` / `.web.ts` / `.android.ts` implementations that Metro selects by extension. Platform branching belongs there, not in features or routes. `Platform.OS` checks inside a shared component are for rendering differences a type cannot express, such as the Web dialog naming in `src/ui/app-dialog.tsx`.
-
-## Voice input
-
-[use-assistant-voice-input.ts](../../apps/client/src/features/assistant/use-assistant-voice-input.ts) owns the attempt lifecycle; [platform/voice](../../apps/client/src/platform/voice/) owns recording and file access.
-
-- A cancelled attempt's late permission, recording, or transcription result cannot modify the draft. Only append a successful transcript after checking the combined message length; never auto-send or silently truncate it.
-- Leaving the page or losing access discards recording; backgrounding or a call during recording submits the captured portion. Ignore background events while merely opening the microphone: Android permission UI itself can produce them.
-- Release microphone tracks, temporary files, and Blob URLs on success, cancellation, and departure. Audio is transient, not draft data. Native permissions and recording configuration belong to the platform layer.
-- Web needs HTTPS or localhost for the microphone. Native recording formats, interruptions, and actual transcription acceptance require device evidence; pending checks live in the [roadmap](../roadmap.md#待验收).
-
-## Local reminders
-
-[reminder-sync.ts](../../apps/client/src/features/reminders/reminder-sync.ts) reconciles the server plan with device registrations. Startup, foreground return, changes to the interface language or households, and relevant successful writes request a sync.
-
-- Reconciliation is idempotent and serialized, with one follow-up run for changes received during a run. Offline failure preserves existing registrations. Only reminder-owned identifiers may be cancelled; content and delivery changes must replace obsolete registrations.
-- Builds configured for push obtain an Expo token, or an Android FCM token when direct FCM is enabled. When the API activates push for the session, remove local ordinary reminders and keep Android's selected native alarms. Devices without a push token or server registration keep local scheduling.
-- The [Web reminder adapters](../../apps/client/src/platform/reminders/) register [public/sw.js](../../apps/client/public/sw.js) at root scope. Request notification permission directly from the button handler before any await. Reuse the subscription if its application server key matches the build's VAPID public key. On a key change, unsubscribe and subscribe again before registering the new endpoint and encryption keys. Signing out unsubscribes the browser. Web delivers ordinary notifications. [ADR 0001](../adr/0001-web-push-reminders.md)
-- Sign-out and revoked/replayed sessions clear scheduled notifications, alarms, snoozes, and active ringing; ordinary expiry preserves them. Stable server keys identify recurring occurrences before and after materialization.
-- Notification taps open content once. On cold start, session restoration uses the reminder route as its initial destination. A future occurrence without an instance opens the household's Today page.
-- Keep runtime SDK imports inside [local-notifications.ts](../../apps/client/src/platform/reminders/local-notifications.ts). It avoids package-root remote-push modules unavailable in some runtimes; verify its SDK subpaths on upgrades. Shared native/Web types belong in a separate module to avoid Metro resolving a platform import back to itself.
-- [reminder-alarm](../../apps/client/modules/reminder-alarm/) implements Android ringing and snooze. Snoozes stay outside regular reconciliation but participate in cancel-all; expired registrations are removed without catch-up ringing. Missing alarm support falls back to ordinary notifications. Native module changes require a new binary.
-- Platform limits and the local-only scheduling tradeoff live in the [development guide](../development.md#提醒与闹铃); pending hardware verification lives in the [roadmap](../roadmap.md#待验收).
 
 ## Focused checks
 
