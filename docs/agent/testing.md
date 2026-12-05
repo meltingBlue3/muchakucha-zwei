@@ -28,7 +28,7 @@ pnpm exec playwright test -c playwright.ui.config.ts   # mocked API, no database
 pnpm openapi:check
 ```
 
-CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the typecheck, `pnpm test:quick`, `pnpm openapi:check` and the API integration tests on every pull request to `main`; the Playwright suites are not in CI yet.
+CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the typecheck, `pnpm test:quick`, `pnpm openapi:check`, the API integration tests, and offline Markdown link checks on every pull request to `main`; the Playwright suites are not in CI yet.
 
 Filter Playwright by title with `-g`, not by `file:line`: a line filter silently matches nothing once the file shifts. A run started in the background takes an explicit `-c <config>` path; without it Playwright resolves a different config and reports "No tests found".
 
@@ -51,7 +51,7 @@ UI_BASE_URL=http://127.0.0.1:8085 pnpm exec playwright test -c playwright.ui.con
 grep -ohE "https?://(localhost|127\.0\.0\.1)[:0-9]*" apps/client/dist/_expo/static/js/web/entry-*.js | sort -u
 ```
 
-`--clear` empties the cache that a running `expo start` shares: it can fail while the human's dev server holds those files, and it makes that server transform everything again. Clear only when no dev server is running, or choose the origin before the first export. For the mocked config, embed a port nothing listens on, so a request that misses its mock fails instead of reaching a real API. For the real-API config, embed exactly `API_ORIGIN`.
+`--clear` empties the cache that a running `expo start` shares: it can fail while the human's dev server holds those files, and it makes that server transform everything again. Clear only when no dev server is running, or choose the origin before the first export. If a running dev server prevents `--clear`, isolate Metro's cache in a separate temp directory instead (`TEMP=<empty-dir> TMP=<empty-dir> EXPO_PUBLIC_API_ORIGIN=http://127.0.0.1:3999 pnpm --filter client exec expo export --platform web --output-dir <out-dir>`) and confirm the bundle embeds no production origin before running browser tests. For the mocked config, embed a port nothing listens on, so a request that misses its mock fails instead of reaching a real API. For the real-API config, embed exactly `API_ORIGIN`.
 
 ## Writing API integration tests
 

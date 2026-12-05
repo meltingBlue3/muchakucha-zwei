@@ -27,6 +27,8 @@ Open the file, route, endpoint, or error the request names, plus its direct depe
 | Client routing, data loading, session, draft state, or platform adapter | [docs/agent/client.md](docs/agent/client.md) |
 | Accessible name, role, focus order, or keyboard behavior on Web | [docs/agent/web-accessibility.md](docs/agent/web-accessibility.md) |
 | Endpoint, DTO, error code, permission rule, Prisma schema, or migration | [docs/agent/api.md](docs/agent/api.md) |
+| AI assistant protocols, tools, confirmation loop, transcription, or voice input | [docs/agent/assistant.md](docs/agent/assistant.md) |
+| Personal reminders, push delivery (Expo/FCM/Web Push), or Android alarms | [docs/agent/reminders.md](docs/agent/reminders.md) |
 | Choosing which checks to run, writing or repairing a test, reporting evidence | [docs/agent/testing.md](docs/agent/testing.md) |
 | Starting a server, database, or mail capture; port selection; anything that writes to a database | [docs/agent/environment.md](docs/agent/environment.md) |
 | Ownership or entry point of a module is unclear | [docs/agent/context.md](docs/agent/context.md) |
@@ -47,4 +49,4 @@ A request spanning several rows reads only those rows. Links inside a playbook f
 
 - Integration tests and E2E truncate their database. Keep them on a disposable loopback database whose name carries a standalone `test` segment; `apps/api/test/reset-database.ts` enforces this, and that guard stays as strict as it is.
 - The human may already be running `pnpm dev` on ports 3000 and 8081. Start your own services on free ports, and stop only processes this task started.
-- Product data, `.env` files, and deployment targets stay untouched unless the current request names the exact change. A live server at `47.117.148.16` serves real family data and holds its secrets outside the repository, in `/etc/muchakucha/api.env`; it is not a scratch host.
+- Product data, `.env` files, and deployment targets stay untouched unless the current request names the exact change. The live production server (configured outside the repository, with secrets in `/etc/muchakucha/api.env`) serves real family data; it is not a scratch host.
