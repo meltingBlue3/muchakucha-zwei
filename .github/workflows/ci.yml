@@ -101,3 +101,25 @@ jobs:
       # Setup applies `prisma migrate deploy` and resets the database itself.
       - name: Integration tests
         run: pnpm --filter api test:integration
+
+  docs:
+    name: Docs internal link check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --offline
+            --root-dir .
+            --include-fragments
+            --extensions md
+            --no-progress
+            README.md
+            AGENTS.md
+            CLAUDE.md
+            docs
+            .github
+          fail: true

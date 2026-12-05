@@ -4,7 +4,7 @@
 
 ## 环境与入口
 
-服务器为 `47.117.148.16`（阿里云 ECS 上海，Ubuntu 24.04，2 vCPU / 2 GiB）。Caddy 在 443 终止 TLS：`/api/*` 转发 API，其余路径提供 Expo 静态产物，Web 与 API 同源。
+服务器为维护者自管的 `<PROD_HOST>`（阿里云 ECS 上海，Ubuntu 24.04，2 vCPU / 2 GiB；真实 IP / 域名与 SSH 别名保存在仓库外）。Caddy 在 443 终止 TLS：`/api/*` 转发 API，其余路径提供 Expo 静态产物，Web 与 API 同源。
 
 | 项目 | 单元 / 位置 |
 | --- | --- |
@@ -39,14 +39,15 @@ systemctl restart muchakucha-api
 在开发机构建后上传。服务器内存有限，只安装 API 依赖，Web 保持本地构建：
 
 ```bash
-EXPO_PUBLIC_API_ORIGIN=https://47.117.148.16 \
+PROD_HOST=<生产服务器 IP 或域名>
+EXPO_PUBLIC_API_ORIGIN="https://${PROD_HOST}" \
 EXPO_PUBLIC_REMINDER_WEB_PUSH_KEY="${REMINDER_WEB_PUSH_PUBLIC_KEY}" \
 pnpm --filter client exec expo export --platform web --clear
-grep -ohE "https?://(localhost|127\.0\.0\.1|47\.117\.148\.16)[:0-9]*" apps/client/dist/_expo/static/js/web/entry-*.js | sort -u
+grep -ohE "https?://(localhost|127\.0\.0\.1|${PROD_HOST})[:0-9]*" apps/client/dist/_expo/static/js/web/entry-*.js | sort -u
 rsync -az --delete apps/client/dist/ <server>:/var/www/muchakucha/
 ```
 
-`EXPO_PUBLIC_API_ORIGIN` 在 Metro 转换模块时写进代码，而 Metro 会缓存转换结果，不加 `--clear` 可能沿用上一次导出的地址，比如测试用的本机地址。`grep` 只应输出 `https://47.117.148.16` 一行；出现 `localhost` 或 `127.0.0.1` 时不要上传。`--clear` 会清空正在运行的 `expo start` 共用的缓存，导出前先停掉本机的开发服务器。
+`EXPO_PUBLIC_API_ORIGIN` 在 Metro 转换模块时写进代码，而 Metro 会缓存转换结果，不加 `--clear` 可能沿用上一次导出的地址，比如测试用的本机地址。`grep` 只应输出 `https://<PROD_HOST>` 一行；出现 `localhost` 或 `127.0.0.1` 时不要上传。`--clear` 会清空正在运行的 `expo start` 共用的缓存，导出前先停掉本机的开发服务器。
 
 在本地构建命令中传入与 API 匹配的 VAPID 公钥。迁到正式域名时，在新站点接受订阅前清理旧来源的 Web 登记（`provider = 'web'`）。用户在新地址重新允许通知后，客户端会登记新的订阅。
 
@@ -61,7 +62,7 @@ NODE_ENV=production
 PORT=3000
 HOST=127.0.0.1
 TRUST_PROXY=127.0.0.1
-WEB_ORIGIN=https://47.117.148.16
+WEB_ORIGIN=https://<PROD_HOST>
 DATABASE_URL=postgresql://muchakucha:<密码>@127.0.0.1:5432/muchakucha?schema=public
 JWT_ACCESS_SECRET=<强随机密钥，≥32 字节，如 openssl rand -base64 48>
 ```
@@ -80,16 +81,16 @@ JWT_ACCESS_SECRET=<强随机密钥，≥32 字节，如 openssl rand -base64 48>
 snap install --classic certbot
 certbot certonly --standalone \
   --preferred-profile shortlived \
-  --ip-address 47.117.148.16
+  --ip-address <PROD_HOST>
 ```
 
-Caddy 启用后占用 80，续期必须改成 webroot。在 `/etc/letsencrypt/renewal/47.117.148.16.conf` 设置：
+Caddy 启用后占用 80，续期必须改成 webroot。在 `/etc/letsencrypt/renewal/<PROD_HOST>.conf` 设置：
 
 ```ini
 authenticator = webroot
 
 [[webroot_map]]
-47.117.148.16 = /var/www/html
+<PROD_HOST> = /var/www/html
 ```
 
 Certbot 续期会重置证书权限，Caddy 用户不能直接读取私钥。`/etc/letsencrypt/renewal-hooks/deploy/10-caddy.sh` 使用可执行脚本复制证书并重载：
@@ -97,7 +98,7 @@ Certbot 续期会重置证书权限，Caddy 用户不能直接读取私钥。`/e
 ```sh
 #!/bin/sh
 set -e
-SRC=/etc/letsencrypt/live/47.117.148.16
+SRC=/etc/letsencrypt/live/<PROD_HOST>
 install -d -m 750 -o root -g caddy /etc/caddy/tls
 install -m 640 -o root -g caddy "$SRC/fullchain.pem" /etc/caddy/tls/fullchain.pem
 install -m 640 -o root -g caddy "$SRC/privkey.pem"   /etc/caddy/tls/privkey.pem
@@ -119,7 +120,7 @@ systemctl reload caddy
 		file_server
 	}
 	handle {
-		redir https://47.117.148.16{uri} permanent
+		redir https://<PROD_HOST>{uri} permanent
 	}
 }
 
