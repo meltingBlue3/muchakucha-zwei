@@ -10,7 +10,7 @@ import type { RecurrenceRuleListItemDto } from '../recurrence/dto/recurrence.dto
 import { AssistantToolsService } from './assistant-tools.service.js';
 import type { AssistantToolCall } from './assistant.types.js';
 
-const actor = { userId: '10000000-0000-4000-8000-000000000001', householdId: '20000000-0000-4000-8000-000000000001', timeZone: 'Asia/Shanghai' };
+const actor = { userId: '10000000-0000-4000-8000-000000000001', householdId: '20000000-0000-4000-8000-000000000001', timeZone: 'Asia/Shanghai', language: 'zh' } as const;
 const recordId = '30000000-0000-4000-8000-000000000001';
 const otherUserId = '10000000-0000-4000-8000-000000000002';
 const version = '2026-10-04T10:00:00.000Z';
@@ -490,6 +490,9 @@ describe('lunar dates and series', () => {
     expect(result.items[1]).not.toHaveProperty('nextAge');
     expect(result.items[0]).not.toHaveProperty('updatedAt');
     await expect(tools.execute(actor, call('list_recurring_series', { query: '垃圾' }))).resolves.toMatchObject({ total: 1, items: [{ title: '倒垃圾', nextLocal: '2026-11-12 周四' }] });
+    await expect(tools.execute(actor, call('list_recurring_series', { query: '外婆', language: 'ja' }))).resolves.toMatchObject({
+      total: 1, items: [{ title: '外婆的农历生日', nextLocal: '2026-12-16 水曜日', lunarDate: '旧暦十一月八日', nextAge: 86 }],
+    });
     expect(events.list).not.toHaveBeenCalled();
   });
 
@@ -502,6 +505,9 @@ describe('lunar dates and series', () => {
     });
     await expect(tools.execute(actor, call('get_event', { id: recordId }))).resolves.toMatchObject({
       startLocal: '2026-11-23 周一', lunarDate: '农历十月十五', age: 58,
+    });
+    await expect(tools.execute(actor, call('get_event', { id: recordId, language: 'ja' }))).resolves.toMatchObject({
+      startLocal: '2026-11-23 月曜日', lunarDate: '旧暦十月十五日', age: 58,
     });
   });
 

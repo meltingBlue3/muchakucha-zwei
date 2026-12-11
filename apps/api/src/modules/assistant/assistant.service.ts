@@ -80,8 +80,8 @@ function errorFrames(error: unknown): string {
   return [error.name, ...(error.stack ?? '').split('\n').filter(line => /^\s+at /.test(line)).slice(0, 10)].join('\n');
 }
 
-function contextChars(messages: AssistantMessage[], timeZone: string): number {
-  return JSON.stringify(modelContext(messages, timeZone)).length;
+function contextChars(messages: AssistantMessage[], timeZone: string, language: AssistantLanguage): number {
+  return JSON.stringify(modelContext(messages, timeZone, language)).length;
 }
 
 function finishUnansweredCalls(messages: AssistantMessage[], reason: string): void {
@@ -214,7 +214,7 @@ export class AssistantService {
     if (!row.providerId) throw new NotFoundException({ code: 'ASSISTANT_PROVIDER_NOT_FOUND', message: 'Start a conversation with an available model.' });
     await this.settings.resolve(actor, row.providerId, row.providerVersion);
     const messages = [...messagesOf(row), { role: 'user' as const, content: input.message.trim(), sentAt: new Date().toISOString() }];
-    if (contextChars(messages, input.timeZone) > MAX_CONTEXT_CHARS || JSON.stringify(messages).length > MAX_STORED_CHARS || messages.length > MAX_MESSAGES) {
+    if (contextChars(messages, input.timeZone, language) > MAX_CONTEXT_CHARS || JSON.stringify(messages).length > MAX_STORED_CHARS || messages.length > MAX_MESSAGES) {
       throw new BadRequestException({ code: 'ASSISTANT_CONVERSATION_FULL', message: 'Start a new conversation to continue.' });
     }
     const version = await this.claim(actor, row, input.expectedVersion);
@@ -261,6 +261,7 @@ export class AssistantService {
     return `你是家庭协作助手。${replyLanguage}当前用户 ID ${actor.userId}，用户时区 ${timeZone}。
 每条用户消息开头的括号里是它的发送时间（用户时区，含星期和农历日期）。“今天”“明天”“下周”等相对日期按那条消息的发送时间换算；家庭记录的查询日期参数是该时区的日历日期。工具结果中的 startLocal、endLocal、dueLocal、nextLocal 已是用户当地时间，回答时使用它们，不要自行换算 UTC 时间戳。写入的时间必须带时区偏移。
 农历日期、传统节日和节气不要自行推算：某个公历日期是农历哪天、有什么节日节气，用 lunar_calendar 查；农历日期、节日或节气在公历哪天，用 find_lunar_dates 查。重复安排（包括生日）下一次在哪天、满几岁，用 list_recurring_series 查，它也算出还没生成的日期。
+带 language 参数的工具会按指定语言返回日期和节日名称。用日语回答时传 language="ja"，用中文回答时传 language="zh"，即使回答语言和界面语言不同。find_lunar_dates 的 name 可以直接用日文名称。回答时使用工具返回的农历日期、节气和节日名称。
 日本的祝日和休息日（含春分の日、秋分の日、振替休日、国民の休日）用 japanese_holidays 查。查下一个祝日时，把基准日期本身传给 afterDate，传 endDate 覆盖足够范围，按日期选择符合问题的第一条。用工具结果回答用户问到的日期、星期和祝日名称。用户问相隔几天时，直接使用 daysAfterReferenceDate。
 把公历日期换成日本和历年号（令和、平成等）用 japanese_era_dates，祝日结果中的 eraDate 也可直接使用。直接给出所问日期的换算结果，用户问到改元经过时再解释。不要自行换算和历，也不要把农历工具按中国时区给出的节气日期当成日本的祝日。
 记生日用每年重复的全天日程，recurrence.occasion 为 birthday；用户说了出生年份才填 birthYear；省略 labelIds 时会自动打上家庭的生日标签。按农历过的，标题写“某某的农历生日”，recurrence 带 lunar（闰月出生的按平月记），birthYear 填农历年份，startsOn 可以是今天；按公历过的，标题写“某某的生日”，startsOn 是下一次生日当天。
@@ -288,7 +289,7 @@ export class AssistantService {
   private async run(actor: AssistantActor, row: AssistantConversation, version: number, messages: AssistantMessage[], language: AssistantLanguage, approved: AssistantToolCall[] = []) {
     const deadline = Date.now() + RUN_BUDGET_MS;
     const systemPrompt = this.systemPrompt(actor, row.timeZone, language, messages.findLast(message => message.role === 'user')?.content ?? '');
-    const toolActor: AssistantToolActor = { ...actor, timeZone: row.timeZone };
+    const toolActor: AssistantToolActor = { ...actor, timeZone: row.timeZone, language };
     const pending: AssistantToolCall[] = [];
     let calls = 0;
     let stop: 'context' | 'budget' = 'budget';
@@ -304,7 +305,7 @@ export class AssistantService {
       }
       for (let step = 0; step < MAX_MODEL_STEPS; step++) {
         if (Date.now() >= deadline || calls >= MAX_TOOL_CALLS) break;
-        const context = modelContext(messages, row.timeZone);
+        const context = modelContext(messages, row.timeZone, language);
         if (JSON.stringify(context).length > MAX_CONTEXT_CHARS || JSON.stringify(messages).length > MAX_STORED_CHARS) { stop = 'context'; break; }
         const config = await this.settings.resolve(actor, row.providerId, row.providerVersion);
         const completion = await this.provider.complete(config, systemPrompt, context, this.tools.definitions());

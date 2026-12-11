@@ -188,6 +188,30 @@ describe('assistant configuration, conversation isolation, and confirmed tools',
     expect(complete.mock.calls[3]?.[1]).toContain('用户最新消息没有可用于判断语言的文字。请用日语回答。');
   });
 
+  test.each([
+    { header: 'ja-JP', languageArgs: {} },
+    { header: 'zh', languageArgs: { language: 'ja' } },
+  ])('the provider receives Japanese lunar terms with interface language $header', async ({ header, languageArgs }) => {
+    const provider = await createProvider(owner, householdId);
+    const conversation = await createConversation(owner, householdId, provider.id);
+    complete.mockResolvedValueOnce({ content: '', toolCalls: [
+      ...tool('lunar_calendar', { startDate: '2026-03-05', ...languageArgs }).toolCalls,
+      ...tool('find_lunar_dates', { name: '春節', fromDate: '2027-01-01', ...languageArgs }).toolCalls,
+    ] }).mockResolvedValueOnce({ content: '啓蟄と春節の日付を確認しました。', toolCalls: [] });
+
+    const response = await send(owner, householdId, conversation, '2026年3月5日の旧暦の日付と二十四節気、2027年の春節を教えて', header);
+    expect(response.statusCode).toBe(200);
+    const results = complete.mock.calls[1]?.[2].filter(message => message.role === 'tool').map(message => JSON.parse(message.content));
+    expect(results).toEqual([
+      { ok: true, tool: 'lunar_calendar', data: { days: [
+        { date: '2026-03-05', weekday: '木曜日', lunar: '旧暦一月十七日', lunarYear: '丙午年', observances: ['啓蟄'] },
+      ] } },
+      { ok: true, tool: 'find_lunar_dates', data: { from: '2027-01-01', dates: [
+        { date: '2027-02-06', weekday: '土曜日', lunar: '旧暦一月一日', lunarYear: '丁未年', observances: ['春節'] },
+      ] } },
+    ]);
+  });
+
   test('a connection check runs one harmless tool round trip and never sends household data', async () => {
     const form = { protocol: 'openai-compatible', baseUrl: 'https://api.example.com/v1/', model: 'test-tool-model' };
     complete.mockResolvedValueOnce({ ...tool('connection_check', {}), replay: { reasoning_content: '调用检查工具。' } });

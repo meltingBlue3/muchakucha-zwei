@@ -220,10 +220,10 @@ export function lunarYearStemBranch(lunarYear: number): string {
   return `${STEMS[index % 10] ?? ''}${BRANCHES[index % 12] ?? ''}`;
 }
 
-/** 丙午马年. */
-export function formatLunarYear(lunarYear: number): string {
+/** 丙午马年, or 丙午年 in Japanese. */
+export function formatLunarYear(lunarYear: number, language: LunarLanguage = 'zh'): string {
   const index = ((lunarYear - 4) % 12 + 12) % 12;
-  return `${lunarYearStemBranch(lunarYear)}${ZODIAC[index] ?? ''}年`;
+  return `${lunarYearStemBranch(lunarYear)}${language === 'ja' ? '' : ZODIAC[index] ?? ''}年`;
 }
 
 // ---------------------------------------------------------------------------
@@ -410,14 +410,15 @@ function solarFestival(date: SolarDate): string | null {
 }
 
 /**
- * How a Japanese calendar writes the festivals and solar terms. 七夕 is the
- * lunar one, which Japan keeps on 7 July instead. China's civic days (妇女节,
- * 国庆节 and the like) are not here: a calendar for a Japanese reader leaves
- * them out, and 元旦 is Japan's holiday 元日.
+ * Japanese names for the observances of the Chinese calendar. 旧七夕 refers
+ * to the lunar date. The Japanese month grid leaves the fixed Gregorian
+ * festivals to its own holiday calendar.
  */
 const JAPANESE_NAMES: ReadonlyMap<string, string> = new Map([
   ['春节', '春節'], ['元宵节', '元宵節'], ['端午节', '端午節'], ['七夕', '旧七夕'], ['中元节', '中元節'],
   ['中秋节', '中秋節'], ['重阳节', '重陽節'], ['腊八', '臘八節'], ['小年', '小年'], ['除夕', '除夕'],
+  ['元旦', '元日'], ['妇女节', '国際女性デー'], ['劳动节', 'メーデー'], ['青年节', '青年節'], ['儿童节', '児童節'],
+  ['教师节', '教師の日'], ['国庆节', '国慶節'],
   ['母亲节', '母の日'], ['父亲节', '父の日'],
   ['小寒', '小寒'], ['大寒', '大寒'], ['立春', '立春'], ['雨水', '雨水'], ['惊蛰', '啓蟄'], ['春分', '春分'],
   ['清明', '清明'], ['谷雨', '穀雨'], ['立夏', '立夏'], ['小满', '小満'], ['芒种', '芒種'], ['夏至', '夏至'],
@@ -425,10 +426,15 @@ const JAPANESE_NAMES: ReadonlyMap<string, string> = new Map([
   ['寒露', '寒露'], ['霜降', '霜降'], ['立冬', '立冬'], ['小雪', '小雪'], ['大雪', '大雪'], ['冬至', '冬至'],
 ]);
 
-/** A festival or solar term as a language writes it, or null where that language's calendar leaves the day out. */
+/** Display name for an observance, regardless of whether the month grid marks it. */
+export function formatObservanceName(name: string, language: LunarLanguage = 'zh'): string {
+  return language === 'ja' ? JAPANESE_NAMES.get(name) ?? name : name;
+}
+
+const JAPANESE_CALENDAR_OMISSIONS = new Set(SOLAR_FESTIVALS.values());
+
 function named(name: string | null, language: LunarLanguage): string | null {
-  if (name === null || language === 'zh') return name;
-  return JAPANESE_NAMES.get(name) ?? null;
+  return name === null || (language === 'ja' && JAPANESE_CALENDAR_OMISSIONS.has(name)) ? null : formatObservanceName(name, language);
 }
 
 /** Every festival and solar term on a date, lunar festivals first. */

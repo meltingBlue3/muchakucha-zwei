@@ -1,3 +1,5 @@
+import type { AssistantLanguage } from './assistant-language.js';
+
 export interface AssistantToolDefinition {
   name: string;
   description: string;
@@ -74,7 +76,8 @@ export interface AssistantActor {
   householdId: string;
 }
 
-/** Tools also read the conversation's time zone; like the scope, it never comes from the model. */
+/** The request supplies the time zone and default display language for tools. */
 export interface AssistantToolActor extends AssistantActor {
   timeZone: string;
+  language: AssistantLanguage;
 }
