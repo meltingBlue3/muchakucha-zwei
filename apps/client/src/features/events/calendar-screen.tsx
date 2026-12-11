@@ -2,16 +2,16 @@ import { useTranslation } from '../../i18n';
 import { useContentChanges } from '../content/content-changes';
 import { useResourceNavigation } from '../../ui/use-resource-navigation';
 import { useDesktop } from '../../ui/use-desktop';
-import { DesktopMonth } from './desktop-month';
+import { calendarDayTestId, DesktopMonth } from './desktop-month';
 import { DesktopDayPane } from './desktop-day-pane';
-import { usePathname } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, usePathname, useRoute } from 'expo-router';
 import { Text, Inline, IconButton } from '../../ui/primitives';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
-import { useOpenWindowItem } from '../../ui/route-window';
+import { routeWindowSwitch, useOpenWindowItem } from '../../ui/route-window';
 import { FloatingCreateButton } from '../../ui/floating-create-button';
 import { useContentDelete, useContentEdit } from '../content/use-content-delete';
-import { rememberRouteTrigger } from '../../platform/overlays/route-trigger';
+import { getRouteTrigger, rememberRouteTrigger } from '../../platform/overlays/route-trigger';
 import { AppDialog } from '../../ui/app-dialog';
 import { FilterActions, FilterButton } from '../../ui/filter-controls';
 import { FilterOptions } from '../../ui/filter-options';
@@ -20,7 +20,6 @@ import { formatDate } from '../../ui/date-values';
 import { useMinuteClock } from '../../ui/use-minute-clock';
 import { useWorkspaceState } from '../../ui/workspace-state';
 import { GroupLabel, ListGroup } from '../../ui/list-group';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useTheme } from '@shopify/restyle';
@@ -63,6 +62,8 @@ export default function CalendarScreen() {
  */
 export function CalendarView({ overview = false }: { overview?: boolean }) {
   const { t } = useTranslation(['events', 'recurrence', 'tasks', 'navigation', 'overview']);
+  const navigation = useNavigation();
+  const route = useRoute();
   const params = useLocalSearchParams<{ id: string }>();
   const id = overview ? undefined : params.id;
   const viewKey = overview ? 'overview' : id;
@@ -206,6 +207,35 @@ export function CalendarView({ overview = false }: { overview?: boolean }) {
     const date = new Date(`${dateIso}T12:00:00`);
     setSelectedDateIso(dateIso); setYear(date.getFullYear()); setMonth(date.getMonth());
   }, [setSelectedDateIso, setYear, setMonth]);
+  const handleChooseDate = (dateIso: string) => {
+    if (dateIso === selectedDateIso) return;
+    if (!openEventId || !paneOpen) {
+      handleSelectDate(dateIso);
+      return;
+    }
+    const state = navigation.getState();
+    if (!state) return;
+    const calendarIndex = state.routes.findIndex(item => item.key === route.key);
+    if (calendarIndex < 0) return;
+    const calendarRouteName = overview ? 'overview/events' : 'households/[id]/events/index';
+    // A direct link's fallback calendar belongs to its first window route.
+    const action = route.name === calendarRouteName
+      ? { type: 'POP', payload: { count: state.index - calendarIndex } }
+      : { type: 'RESET', payload: { index: calendarIndex, routes: [
+        ...state.routes.slice(0, calendarIndex),
+        { name: calendarRouteName, params: { id } },
+      ] } };
+    const switchAction = {
+      ...action,
+      source: state.routes[state.index]!.key,
+      target: state.key,
+      [routeWindowSwitch]: {
+        apply: () => handleSelectDate(dateIso),
+        trigger: getRouteTrigger(calendarDayTestId(dateIso)),
+      },
+    };
+    navigation.dispatch(switchAction);
+  };
   const changeMonth = (offset: number) => {
     const next = new Date(year, month + offset, 1);
     handleSelectDate(toDateIso(next));
@@ -231,8 +261,8 @@ export function CalendarView({ overview = false }: { overview?: boolean }) {
 
   const handleCreateEvent = useCallback(() => {
     rememberRouteTrigger();
-    openResource(`/households/${encodeURIComponent(householdId!)}/events/new${overview ? '?overview=1' : ''}`);
-  }, [householdId, openResource, overview]);
+    openResource(`/households/${encodeURIComponent(householdId!)}/events/new?date=${selectedDateIso ?? todayIso}${overview ? '&overview=1' : ''}`);
+  }, [householdId, openResource, overview, selectedDateIso, todayIso]);
 
   const [weekView, setWeekView] = useWorkspaceState(`view:${viewKey}:events:weekView`, true);
   // Phones start on one week; a wide screen always has room for the month.
@@ -277,7 +307,7 @@ export function CalendarView({ overview = false }: { overview?: boolean }) {
         </AppDialog> : null}
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: desktop ? 0 : activeTheme.spacing[6], alignItems: desktop ? 'stretch' : wide ? 'flex-start' : 'stretch', ...(desktop ? { flex: 1, minHeight: 0 } : {}) }}>
           <View testID="calendar-month-pane" style={{ flex: wide ? 2 : undefined, minWidth: 0 }}>
-            {desktop ? <DesktopMonth year={year} month={month} todayIso={todayIso} selectedDateIso={selectedDateIso} events={filteredEvents} onSelectDate={handleSelectDate} onOpenEvent={handleEventPress} lunar={lunar} japanese={japanese} /> : <CalendarMonth
+            {desktop ? <DesktopMonth year={year} month={month} todayIso={todayIso} selectedDateIso={selectedDateIso} events={filteredEvents} onSelectDate={handleChooseDate} onOpenEvent={(event, dateIso) => { handleSelectDate(dateIso); handleEventPress(event); }} lunar={lunar} japanese={japanese} /> : <CalendarMonth
               todayIso={todayIso}
               year={year}
               month={month}

@@ -35,6 +35,7 @@ type EventInput = Omit<CreateEventDto, 'startTime' | 'endTime' | 'allDay' | 'rec
   endTime: string;
   allDay: boolean;
   recurrence: RecurrenceInput | null;
+  draftEntryDate?: string;
 };
 
 const EMPTY_INPUT: EventInput = {
@@ -72,6 +73,14 @@ export function moveEventStart(span: EventSpan, next: Partial<Pick<EventSpan, 's
     endDate: toDateIso(newEnd),
     endTime: `${String(newEnd.getHours()).padStart(2, '0')}:${String(newEnd.getMinutes()).padStart(2, '0')}`,
   };
+}
+
+function formOnEntryDate(draft: EventInput, date: string | undefined): EventInput {
+  if (!date || draft.draftEntryDate === date || draft.startDate === date) return draft;
+  // Date-only arithmetic preserves the number of calendar days across DST.
+  const daySpan = Date.parse(draft.endDate) - Date.parse(draft.startDate);
+  const end = new Date(Date.parse(date) + daySpan);
+  return { ...draft, startDate: date, endDate: Number.isFinite(end.getTime()) ? end.toISOString().slice(0, 10) : date };
 }
 
 interface EventFormProps {
@@ -120,11 +129,18 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
   // rather than accept an edit that silently does nothing; 结束此重复 on
   // the rule detail screen is the real way to stop it.
   const isExistingRecurring = initial !== undefined && initial.recurrence !== null;
-  const [form, setForm] = useWorkspaceState<EventInput>(draftKey, () => {
+  const [draft, setDraft] = useWorkspaceState<EventInput>(draftKey, () => {
     if (initial) return eventInputFrom(initial);
     const date = defaultDate ?? toDateIso(new Date());
     return { ...EMPTY_INPUT, startDate: date, endDate: date };
   });
+  const form = useMemo(() => formOnEntryDate(draft, defaultDate), [draft, defaultDate]);
+  const setForm = useCallback((update: (current: EventInput) => EventInput) => {
+    setDraft(current => {
+      const next = update(formOnEntryDate(current, defaultDate));
+      return defaultDate ? { ...next, draftEntryDate: defaultDate } : next;
+    });
+  }, [defaultDate, setDraft]);
   const baseline = useMemo(() => initial ? eventInputFrom(initial) : null, [initial]);
   // Drafts of their own, so the shape of saved form drafts stays as it was.
   const [reminder, setReminder] = useWorkspaceState<ReminderOptionValue>(draftKey === undefined ? undefined : `${draftKey}:reminder`, () => choiceValue(initial?.myReminder ?? DEFAULT_REMINDER));

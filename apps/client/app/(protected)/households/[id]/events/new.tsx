@@ -2,7 +2,7 @@ import { useTranslation } from '../../../../../src/i18n';
 import { notifyContentChanged } from '../../../../../src/features/content/content-changes';
 import { useRef } from 'react';
 import { EventWindow, useEventWindowClose } from '../../../../../src/features/events/event-window';
-import { toDateIso } from '../../../../../src/features/events/calendar-utils';
+import { isDateValue } from '../../../../../src/ui/date-values';
 import { useCreateWithLabels } from '../../../../../src/features/households/use-create-with-labels';
 import { useWorkspaceStore, useWorkspaceState } from '../../../../../src/ui/workspace-state';
 import { useLocalSearchParams } from 'expo-router';
@@ -17,7 +17,7 @@ import type { CreateEventDto } from '@muchakucha/api-client';
 
 export default function CreateEventRoute() {
   const { t } = useTranslation(['events', 'tasks', 'shared']);
-  const { id, overview } = useLocalSearchParams<{ id: string; overview?: string }>();
+  const { id, overview, date } = useLocalSearchParams<{ id: string; overview?: string; date?: string }>();
   const { households } = useHouseholdContext();
   const householdName = households.find(household => household.id === id)?.name ?? '';
   // Opened from the 总览, the form asks which household to save to.
@@ -26,7 +26,7 @@ export default function CreateEventRoute() {
   const draftPrefix = `draft:${id}:events:new:`;
   const { close } = useEventWindowClose();
   const exitAllowed = useRef(false);
-  const [selectedDate] = useWorkspaceState<string | null>(`view:${id}:events:selectedDateIso`, toDateIso(new Date()));
+  const defaultDate = typeof date === 'string' && isDateValue(date) ? date : undefined;
   const [selectedLabelIds, setSelectedLabelIds] = useWorkspaceState<string[]>(draftPrefix + 'labels', []);
 
   const { submit, pending: isSubmitting, error: error } = useCreateWithLabels<CreateEventDto>({
@@ -52,7 +52,7 @@ export default function CreateEventRoute() {
           {error !== null ? <Banner>{error}</Banner> : null}
           <EventForm
             draftKey={draftPrefix + 'form'}
-            defaultDate={selectedDate ?? toDateIso(new Date())}
+            {...(defaultDate ? { defaultDate } : {})}
             onSubmit={handleSubmit}
             onCancel={close}
             submitLabel={t('shared:create')}

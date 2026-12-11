@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useGlobalSearchParams, useIsFocused, useLocalSearchParams, usePathname } from 'expo-router';
+import { useGlobalSearchParams, useIsFocused, useLocalSearchParams, usePathname, useRoute } from 'expo-router';
 import { View, useWindowDimensions } from 'react-native';
 import { theme } from '../../ui/theme';
 
@@ -9,9 +9,10 @@ import { theme } from '../../ui/theme';
 export function RouteSurface({ children }: { children: ReactNode }) {
   const ref = useRef<View>(null);
   const path = usePathname();
+  const route = useRoute();
   const localId = useLocalSearchParams<{ id?: string }>().id;
   const activeId = useGlobalSearchParams<{ id?: string }>().id;
-  const sameHousehold = localId === activeId;
+  const besidePane = localId === activeId || (route.name === 'overview/events' && /\/events\/[^/]+(?:\/edit)?$/.test(path));
   const focused = useIsFocused();
   const focusedRef = useRef(focused);
   focusedRef.current = focused;
@@ -33,7 +34,7 @@ export function RouteSurface({ children }: { children: ReactNode }) {
     const saved = elements.map(node => node.style.pointerEvents);
     elements.forEach(node => { node.style.pointerEvents = 'none'; });
     // Only the visible retained list and focused pane participate in reading order.
-    const sync = () => { if (sameHousehold && screen.style.display !== 'none' && screen.hasAttribute('aria-hidden')) screen.removeAttribute('aria-hidden'); };
+    const sync = () => { if (besidePane && screen.style.display !== 'none' && screen.hasAttribute('aria-hidden')) screen.removeAttribute('aria-hidden'); };
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(screen, { attributes: true, attributeFilter: ['aria-hidden', 'style'] });
@@ -42,6 +43,6 @@ export function RouteSurface({ children }: { children: ReactNode }) {
       elements.forEach((node, index) => { node.style.pointerEvents = saved[index] ?? ''; });
       screen.setAttribute('aria-hidden', String(!focusedRef.current));
     };
-  }, [pane, path, sameHousehold]);
+  }, [pane, path, besidePane]);
   return <View ref={ref} pointerEvents={pane ? 'box-none' : 'auto'} style={{ flex: 1 }}>{children}</View>;
 }

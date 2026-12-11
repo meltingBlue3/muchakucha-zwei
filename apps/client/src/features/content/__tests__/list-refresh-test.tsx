@@ -15,6 +15,8 @@ const mockLists = {
 jest.mock('expo-router', () => ({ usePathname: () => '/',
   useLocalSearchParams: () => ({ id: mockHouseholdId }),
   useGlobalSearchParams: () => ({}),
+  useNavigation: () => ({ getState: () => undefined }),
+  useRoute: () => ({ key: 'calendar', name: 'households/[id]/events/index' }),
   useRouter: () => ({ push: jest.fn() }),
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');

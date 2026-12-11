@@ -244,7 +244,6 @@ export function TodayScreen({ overview = false }: { overview?: boolean }) {
   );
 
   const create = (kind: 'events' | 'tasks' | 'notes' | 'birthdays') => () => {
-    if (kind === 'events') setCalendarDate(todayIso());
     rememberRouteTrigger();
     // From the 总览 the form asks which household to save to, starting with the current one.
     openResource(`/households/${encodeURIComponent(householdId!)}/${kind}/new${overview && kind !== 'birthdays' ? '?overview=1' : ''}`);
