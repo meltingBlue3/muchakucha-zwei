@@ -6,9 +6,15 @@ import { UpdateTaskDto } from '../tasks/dto/update-task.dto.js';
 import { CreateNoteDto } from '../notes/dto/create-note.dto.js';
 import { UpdateNoteDto } from '../notes/dto/update-note.dto.js';
 import { CreateLabelDto, UpdateLabelDto } from '../labels/dto/create-label.dto.js';
+import { ASSISTANT_LANGUAGES, type AssistantLanguage } from './assistant-language.js';
 import { OBSERVANCE_NAMES } from './assistant-lunar.js';
 
-export class ListArguments {
+class LocalizedArguments {
+  @IsOptional() @IsIn(ASSISTANT_LANGUAGES)
+  language?: AssistantLanguage;
+}
+
+export class ListArguments extends LocalizedArguments {
   @IsOptional() @IsString() @MaxLength(200)
   query?: string;
 
@@ -55,7 +61,7 @@ export class ListSeriesArguments extends ListArguments {
   birthdays?: boolean;
 }
 
-export class LunarCalendarArguments {
+export class LunarCalendarArguments extends LocalizedArguments {
   @IsDateString({ strict: true }) @Matches(/^\d{4}-\d{2}-\d{2}$/)
   startDate!: string;
 
@@ -66,7 +72,7 @@ export class LunarCalendarArguments {
   notableOnly?: boolean;
 }
 
-export class FindLunarDatesArguments {
+export class FindLunarDatesArguments extends LocalizedArguments {
   @IsOptional() @IsInt() @Min(1) @Max(12)
   month?: number;
 
@@ -114,6 +120,9 @@ export class IdArguments {
 }
 
 export class GetContentArguments extends IdArguments {
+  @IsOptional() @IsIn(ASSISTANT_LANGUAGES)
+  language?: AssistantLanguage;
+
   @IsOptional() @IsInt() @Min(0) @Max(10_000_000)
   contentOffset?: number;
 
@@ -253,9 +262,11 @@ export const labelSnapshotProperties = { expectedName: labelProperties.name, exp
 export const labelsProperty = { labelIds: uuidArray };
 export const pinnedProperty = { pinned: { type: 'boolean', description: 'true pins the note at the top of the notes list for the whole household; false unpins it.' } };
 export const recurrenceProperty = { recurrence };
-export const eventListProperties = { ...listProperties, startDate: date, endDate: date, recurring: { type: 'boolean' } };
-export const seriesListProperties = { ...listProperties, birthdays: { type: 'boolean', description: 'Only birthday series.' } };
-export const lunarCalendarProperties = { startDate: date, endDate: date, notableOnly: { type: 'boolean' } };
+const language = { type: 'string', enum: ASSISTANT_LANGUAGES, description: 'Language for lunar dates and other calendar labels. Defaults to the interface language.' };
+export const scheduledContentProperties = { ...getContentProperties, language };
+export const eventListProperties = { ...listProperties, language, startDate: date, endDate: date, recurring: { type: 'boolean' } };
+export const seriesListProperties = { ...listProperties, language, birthdays: { type: 'boolean', description: 'Only birthday series.' } };
+export const lunarCalendarProperties = { startDate: date, endDate: date, notableOnly: { type: 'boolean' }, language };
 export const japaneseHolidaysProperties = {
   startDate: { ...date, description: 'Inclusive first day for a date or range lookup.' },
   afterDate: { ...date, description: 'Exclusive reference day when looking up the next holiday. Use with endDate and omit startDate.' },
@@ -267,11 +278,12 @@ export const findLunarDatesProperties = {
   day: { type: 'integer', minimum: 1, maximum: 30, description: 'Lunar day: 1 is 初一, 30 is 三十.' },
   leap: { type: 'boolean', description: 'Only with lunarYear: the leap month (闰月) that repeats this month number.' },
   lunarYear: { type: 'integer', minimum: 1900, maximum: 2100, description: 'Converts one exact date, such as a lunar birth date. A lunar year is named by the Gregorian year its 正月初一 falls in.' },
-  name: { type: 'string', enum: OBSERVANCE_NAMES, description: 'A festival or solar term, instead of month and day.' },
+  name: { type: 'string', enum: OBSERVANCE_NAMES, description: 'The Chinese or Japanese name of a festival or solar term, instead of month and day.' },
   fromDate: { ...date, description: 'Earliest date to return; defaults to today in the user’s time zone.' },
   count: { type: 'integer', minimum: 1, maximum: 10, default: 1 },
+  language,
 };
 export const taskListProperties = {
-  ...listProperties, status: taskProperties.status, priority: taskProperties.priority,
+  ...listProperties, language, status: taskProperties.status, priority: taskProperties.priority,
   assigneeId: uuid, recurring: { type: 'boolean' }, dueFrom: date, dueThrough: date,
 };

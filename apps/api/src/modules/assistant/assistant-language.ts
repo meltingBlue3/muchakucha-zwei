@@ -1,4 +1,5 @@
-export type AssistantLanguage = 'zh' | 'ja';
+export const ASSISTANT_LANGUAGES = ['zh', 'ja'] as const;
+export type AssistantLanguage = (typeof ASSISTANT_LANGUAGES)[number];
 
 /** The app sends one interface language. Only the supported languages can affect the prompt. */
 export function assistantLanguage(header: string | undefined): AssistantLanguage {

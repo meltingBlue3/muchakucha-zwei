@@ -1,11 +1,15 @@
-import { formatLunarMonthDay, toLunar } from '@muchakucha/lunar';
+import { formatLunarDate, toLunar } from '@muchakucha/lunar';
 import { addDays, formatIsoDate, localDateTimeToInstant, parseIsoDate } from '../recurrence/recurrence-date.js';
+import type { AssistantLanguage } from './assistant-language.js';
 
 /**
  * Wall-clock views of stored instants. The model reasons in the user's zone, so it receives local
  * dates and weekdays instead of converting UTC timestamps itself; storage stays UTC.
  */
-const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+const WEEKDAYS = {
+  zh: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'],
+  ja: ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'],
+} as const;
 
 export interface WallClock { date: string; time: string; offset: string }
 
@@ -19,22 +23,17 @@ export function wallClock(instant: Date, timeZone: string): WallClock {
   return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}`, offset: `UTC${offset}` };
 }
 
-export function weekdayOf(date: string): string {
+export function weekdayOf(date: string, language: AssistantLanguage = 'zh'): string {
   const { year, month, day } = parseIsoDate(date);
-  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
-}
-
-/** 农历十月初四 for a calendar date, or null outside the lunar years the app covers. */
-export function lunarDateOf(date: string): string | null {
-  const lunar = toLunar(parseIsoDate(date));
-  return lunar === null ? null : `农历${formatLunarMonthDay(lunar.month, lunar.day, lunar.leap)}`;
+  return WEEKDAYS[language][new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
 }
 
 /** The lunar date rides along so the model never has to work it out for "today". */
-export function describeNow(timeZone: string, now: Date = new Date()): string {
+export function describeNow(timeZone: string, now: Date = new Date(), language: AssistantLanguage = 'zh'): string {
   const clock = wallClock(now, timeZone);
-  const lunar = lunarDateOf(clock.date);
-  return `${clock.date} ${weekdayOf(clock.date)}${lunar === null ? '' : ` ${lunar}`} ${clock.time}（${timeZone}，${clock.offset}）`;
+  const lunar = toLunar(parseIsoDate(clock.date));
+  const label = lunar === null ? '' : ` ${formatLunarDate(lunar.month, lunar.day, lunar.leap, language)}`;
+  return `${clock.date} ${weekdayOf(clock.date, language)}${label} ${clock.time}（${timeZone}，${clock.offset}）`;
 }
 
 export function localDateOf(instant: string | Date, timeZone: string): string {
@@ -42,9 +41,9 @@ export function localDateOf(instant: string | Date, timeZone: string): string {
 }
 
 /** `due` shows local midnight as a bare date: the app stores a due date without a time that way. */
-export function localStamp(instant: string, timeZone: string, mode: 'datetime' | 'date' | 'due' = 'datetime'): string {
+export function localStamp(instant: string, timeZone: string, mode: 'datetime' | 'date' | 'due' = 'datetime', language: AssistantLanguage = 'zh'): string {
   const clock = wallClock(new Date(instant), timeZone);
-  const day = `${clock.date} ${weekdayOf(clock.date)}`;
+  const day = `${clock.date} ${weekdayOf(clock.date, language)}`;
   return mode === 'date' || (mode === 'due' && clock.time === '00:00') ? day : `${day} ${clock.time}`;
 }
 

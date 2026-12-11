@@ -13,6 +13,7 @@ import type { RecurrenceDto } from '../recurrence/dto/recurrence.dto.js';
 import type { NoteResponseDto } from '../notes/dto/create-note.dto.js';
 import { assertEditVersion } from '../shared/edit-version.js';
 import { validationDetails } from '../shared/validation-details.js';
+import type { AssistantLanguage } from './assistant-language.js';
 import { allDayBounds, localDateOf, localMidnight, localStamp, shiftDate, wallClock, weekdayOf } from './assistant-time.js';
 import { findLunarDates, formatAnchor, lunarCalendar, occurrenceFacts } from './assistant-lunar.js';
 import type { AssistantActor, AssistantToolActor, AssistantToolCall, AssistantToolDefinition } from './assistant.types.js';
@@ -24,7 +25,7 @@ import {
   UpdateEventArguments, UpdateLabelArguments, UpdateNoteArguments, UpdateTaskArguments,
   editProperties, eventListProperties, eventProperties, findLunarDatesProperties, getContentProperties, idProperties, japaneseEraDatesProperties, japaneseHolidaysProperties,
   labelProperties, labelSnapshotProperties, labelsProperty, listProperties, lunarCalendarProperties, noteProperties,
-  occurrenceEditProperties, pinnedProperty, recurrenceProperty, seriesListProperties, taskListProperties, taskProperties,
+  occurrenceEditProperties, pinnedProperty, recurrenceProperty, scheduledContentProperties, seriesListProperties, taskListProperties, taskProperties,
 } from './assistant-tool-arguments.js';
 
 type Properties = Record<string, Record<string, unknown>>;
@@ -190,16 +191,19 @@ function withPinned(note: NoteResponseDto) {
 type SeriesMarks = Parameters<typeof occurrenceFacts>[0];
 
 /** An occurrence of a lunar or birthday series also carries its lunar date and the age it marks. */
-function withEventTimes<T extends { startTime: string; endTime: string; allDay: boolean; occurrenceDate?: string | null; recurrence?: SeriesMarks; myReminder?: unknown }>(event: T, timeZone: string) {
+function withEventTimes<T extends { startTime: string; endTime: string; allDay: boolean; occurrenceDate?: string | null; recurrence?: SeriesMarks; myReminder?: unknown }>(event: T, timeZone: string, language: AssistantLanguage) {
   const mode = event.allDay ? 'date' : 'datetime';
   return {
-    ...withoutReminder(event), startLocal: localStamp(event.startTime, timeZone, mode), endLocal: localStamp(event.endTime, timeZone, mode),
-    ...occurrenceFacts(event.recurrence, event.occurrenceDate),
+    ...withoutReminder(event), startLocal: localStamp(event.startTime, timeZone, mode, language), endLocal: localStamp(event.endTime, timeZone, mode, language),
+    ...occurrenceFacts(event.recurrence, event.occurrenceDate, language),
   };
 }
 
-function withDueTime<T extends { dueDate?: string | null; occurrenceDate?: string | null; recurrence?: SeriesMarks; myReminder?: unknown }>(task: T, timeZone: string) {
-  return { ...withoutReminder(task), dueLocal: task.dueDate ? localStamp(task.dueDate, timeZone, 'due') : null, ...occurrenceFacts(task.recurrence, task.occurrenceDate) };
+function withDueTime<T extends { dueDate?: string | null; occurrenceDate?: string | null; recurrence?: SeriesMarks; myReminder?: unknown }>(task: T, timeZone: string, language: AssistantLanguage) {
+  return {
+    ...withoutReminder(task), dueLocal: task.dueDate ? localStamp(task.dueDate, timeZone, 'due', language) : null,
+    ...occurrenceFacts(task.recurrence, task.occurrenceDate, language),
+  };
 }
 
 /** An impossible date such as 2026-02-30 is left as is for validateDueDate to reject. */
@@ -335,7 +339,7 @@ export class AssistantToolsService {
         const matches = result.events.filter(event => (from === undefined || Date.parse(event.endTime) > from)
           && (until === undefined || Date.parse(event.startTime) < until));
         return {
-          ...paginate(matches.map(event => withEventTimes(event, actor.timeZone)), args), timeZone: actor.timeZone,
+          ...paginate(matches.map(event => withEventTimes(event, actor.timeZone, args.language ?? actor.language)), args), timeZone: actor.timeZone,
           materializedThrough: result.materializedThrough, recurringCoverage: 'materialized_occurrences_only',
         };
       });
@@ -353,7 +357,7 @@ export class AssistantToolsService {
           return (args.dueFrom === undefined || date >= args.dueFrom) && (args.dueThrough === undefined || date <= args.dueThrough);
         });
         return {
-          ...paginate(matches.map(task => withDueTime(task, actor.timeZone)), args), timeZone: actor.timeZone,
+          ...paginate(matches.map(task => withDueTime(task, actor.timeZone, args.language ?? actor.language)), args), timeZone: actor.timeZone,
           materializedThrough: result.materializedThrough, recurringCoverage: 'materialized_occurrences_only',
         };
       });
@@ -364,9 +368,15 @@ export class AssistantToolsService {
     this.register('household_members', 'Search household members to resolve names into userId values for task assigneeIds. Never guess IDs.',
       ListArguments, listProperties, [], false, async (actor, args) => paginate((await this.household(actor)).members, args));
     this.register('get_event', 'Read one event and its current updatedAt and recurrence.updatedAt before changing it. Long descriptions support character pagination.',
-      GetContentArguments, getContentProperties, ['id'], false, async (actor, args) => contentPage(withEventTimes(await this.events.getById(actor.userId, actor.householdId, args.id), actor.timeZone), 'description', args));
+      GetContentArguments, scheduledContentProperties, ['id'], false, async (actor, args) => {
+        const event = await this.events.getById(actor.userId, actor.householdId, args.id);
+        return contentPage(withEventTimes(event, actor.timeZone, args.language ?? actor.language), 'description', args);
+      });
     this.register('get_task', 'Read one task and its current updatedAt and recurrence.updatedAt before changing it. Long descriptions support character pagination.',
-      GetContentArguments, getContentProperties, ['id'], false, async (actor, args) => contentPage(withDueTime(await this.tasks.getById(actor.userId, actor.householdId, args.id), actor.timeZone), 'description', args));
+      GetContentArguments, scheduledContentProperties, ['id'], false, async (actor, args) => {
+        const task = await this.tasks.getById(actor.userId, actor.householdId, args.id);
+        return contentPage(withDueTime(task, actor.timeZone, args.language ?? actor.language), 'description', args);
+      });
     this.register('get_note', 'Read a note and updatedAt before changing it. Follow nextContentOffset until null to read the full Markdown body.',
       GetContentArguments, getContentProperties, ['id'], false, async (actor, args) => contentPage(withPinned(await this.notes.getById(actor.userId, actor.householdId, args.id)), 'body', args));
     this.register('get_label', 'Read a label before changing it; preserve name and color as the expected snapshot.',
@@ -375,12 +385,12 @@ export class AssistantToolsService {
 
   private registerLunarTools(): void {
     this.register('lunar_calendar', `Read the Chinese lunar date (农历), festivals and solar terms of each Gregorian day from startDate through endDate, inclusive; endDate defaults to startDate. Up to ${LUNAR_CALENDAR_DAYS} days, or ${LUNAR_NOTABLE_DAYS} with notableOnly, which returns only days with a festival or solar term. Covers lunar years 1900 to 2100.`,
-      LunarCalendarArguments, lunarCalendarProperties, ['startDate'], false, async (_actor, args) => {
+      LunarCalendarArguments, lunarCalendarProperties, ['startDate'], false, async (actor, args) => {
         const end = args.endDate ?? args.startDate;
         assertDateRange(args.startDate, end);
         const days = (Date.parse(end) - Date.parse(args.startDate)) / 86_400_000 + 1;
         if (days > (args.notableOnly === true ? LUNAR_NOTABLE_DAYS : LUNAR_CALENDAR_DAYS)) invalid('endDate', 'range_too_long');
-        return lunarCalendar(args.startDate, end, args.notableOnly === true);
+        return lunarCalendar(args.startDate, end, args.notableOnly === true, args.language ?? actor.language);
       });
     this.register('find_lunar_dates', 'Find Gregorian dates on or after fromDate for a lunar month and day, or for a festival or solar term by name. Without lunarYear a lunar date repeats as a lunar birthday does: in the ordinary month even for someone born in a leap month, and on 廿九 when the month has no 三十; these are the dates a yearly lunar recurrence produces. With lunarYear it converts that one exact date, such as a birth date, and leap picks the leap month of that year. Each date lists its weekday, lunar date, lunar year and observances; a note explains a moved or missing date.',
       FindLunarDatesArguments, findLunarDatesProperties, [], false, async (actor, args) => {
@@ -389,16 +399,17 @@ export class AssistantToolsService {
         if (args.name === undefined && (args.month === undefined || args.day === undefined)) invalid('month', 'name_or_lunar_date');
         if (args.leap !== undefined && args.lunarYear === undefined) invalid('leap', 'requires_lunar_year');
         const from = args.fromDate ?? localDateOf(new Date(), actor.timeZone);
-        return { from, ...findLunarDates(args, from) };
+        return { from, ...findLunarDates(args, from, args.language ?? actor.language) };
       });
     this.register('list_recurring_series', 'Search repeating schedules (event and task series) by title. Each lists its rule and nextLocal, the next date computed from the rule even when not generated yet; null once the series has ended. Results are sorted by next date. A lunar series names its date in lunarDate. Birthday series have occasion birthday, and nextAge is the age on the next birthday (周岁, in lunar years for a lunar birthday). birthdays true returns only birthday series.',
       ListSeriesArguments, seriesListProperties, [], false, async (actor, args) => {
+        const language = args.language ?? actor.language;
         const { rules } = await this.recurrence.listRules(actor.userId, actor.householdId);
         const series = rules.filter(rule => args.birthdays !== true || rule.occasion === 'birthday').map(({ updatedAt: _version, nextOccurrenceDate: next, ...rule }) => {
           const { age } = occurrenceFacts(rule, next);
           return {
-            ...rule, nextLocal: next === null ? null : `${next} ${weekdayOf(next)}`,
-            ...(rule.lunar === null ? {} : { lunarDate: formatAnchor(rule.lunar) }), ...(age === undefined ? {} : { nextAge: age }),
+            ...rule, nextLocal: next === null ? null : `${next} ${weekdayOf(next, language)}`,
+            ...(rule.lunar === null ? {} : { lunarDate: formatAnchor(rule.lunar, language) }), ...(age === undefined ? {} : { nextAge: age }),
           };
         });
         return paginate(series, args);

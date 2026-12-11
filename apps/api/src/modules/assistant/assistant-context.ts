@@ -1,3 +1,4 @@
+import type { AssistantLanguage } from './assistant-language.js';
 import { describeNow } from './assistant-time.js';
 import type { AssistantMessage } from './assistant.types.js';
 
@@ -31,10 +32,10 @@ function compact(content: string): string {
  * system prompt, so the prompt stays identical between requests and providers can cache it, and a
  * "tomorrow" written yesterday still means the day it meant.
  */
-export function modelContext(messages: AssistantMessage[], timeZone: string): AssistantMessage[] {
+export function modelContext(messages: AssistantMessage[], timeZone: string, language: AssistantLanguage = 'zh'): AssistantMessage[] {
   const current = messages.findLastIndex(message => message.role === 'user');
   return messages.map((message, index) => {
-    if (message.role === 'user') return { role: 'user', content: message.sentAt ? `（${describeNow(timeZone, new Date(message.sentAt))}）\n${message.content}` : message.content };
+    if (message.role === 'user') return { role: 'user', content: message.sentAt ? `（${describeNow(timeZone, new Date(message.sentAt), language)}）\n${message.content}` : message.content };
     return index < current && message.role === 'tool' ? { ...message, content: compact(message.content) } : message;
   });
 }

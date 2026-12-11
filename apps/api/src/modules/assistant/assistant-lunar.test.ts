@@ -23,6 +23,12 @@ describe('lunar_calendar', () => {
   test('says so when a range leaves the supported years', () => {
     expect(lunarCalendar('1899-12-30', '1900-01-02', false)).toEqual({ days: [], note: '只能查农历 1900 年到 2100 年。' });
   });
+
+  test('Japanese tool results still include observances from the Chinese calendar', () => {
+    expect(lunarCalendar('2026-10-01', '2026-10-01', true, 'ja').days).toEqual([
+      { date: '2026-10-01', weekday: '木曜日', lunar: '旧暦八月二十一日', lunarYear: '丙午年', observances: ['国慶節'] },
+    ]);
+  });
 });
 
 describe('find_lunar_dates', () => {
@@ -49,6 +55,15 @@ describe('find_lunar_dates', () => {
     ]);
     expect(findLunarDates({ month: 5, day: 1, lunarYear: 2025, leap: true }, '2026-11-12')).toEqual({ dates: [], note: '农历 2025 年没有闰五月。' });
     expect(findLunarDates({ month: 12, day: 30, lunarYear: 2026 }, '2026-11-12')).toEqual({ dates: [], note: '农历 2026 年腊月只有 29 天。' });
+  });
+
+  test('Japanese results distinguish a leap month and explain a short month', () => {
+    expect(findLunarDates({ month: 6, day: 8, lunarYear: 2025, leap: true }, '2026-11-12', 'ja').dates).toMatchObject([
+      { date: '2025-08-01', lunar: '旧暦閏六月八日' },
+    ]);
+    expect(findLunarDates({ month: 12, day: 30 }, '2026-11-12', 'ja').dates).toMatchObject([
+      { date: '2027-02-05', lunar: '旧暦十二月二十九日', note: 'この年の十二月に三十日はないため、二十九日になります。' },
+    ]);
   });
 
   test('a festival or solar term is found by name', () => {
