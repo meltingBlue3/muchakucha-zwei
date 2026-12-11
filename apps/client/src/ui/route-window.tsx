@@ -18,6 +18,10 @@ import { useWorkspaceStore } from './workspace-state';
 import { UnsavedSwitchDialog } from './unsaved-switch-dialog';
 import { useTranslation } from '../i18n';
 
+/** A background control can leave a pane for its list using the same draft guard as switching rows. */
+export const routeWindowSwitch = Symbol('routeWindowSwitch');
+type RouteWindowSwitch = { apply(): void; trigger: View | null };
+
 /** 总览 pages show items of several households; any of their windows may open above them. */
 const isOverviewPage = (name: string) => name === 'overview/today' || name === 'overview/events' || name === 'overview/tasks';
 
@@ -178,10 +182,22 @@ export function RouteWindow({ title, busy = false, children, footer, footerStart
       if (exitAllowed?.current) return;
       const target = event.data.action.payload as { name?: string; params?: Record<string, unknown> } | undefined;
       const targetId = target?.params?.taskId ?? target?.params?.eventId ?? target?.params?.noteId ?? target?.params?.ruleId ?? (target?.name?.endsWith('/new') ? 'new' : undefined);
-      const switchingItem = targetId !== undefined && targetId !== draftPrefix?.split(':')[3];
-      if (pane && draftPrefix && switchingItem && event.data.action.type === 'REPLACE' && workspace.hasDrafts(draftPrefix) && !busy && !centeredConfirmation && !step && !onBackStep) {
+      const switchingItem = event.data.action.type === 'REPLACE' && targetId !== undefined && targetId !== draftPrefix?.split(':')[3];
+      const switchToList = focused && pane
+        ? (event.data.action as typeof event.data.action & { [routeWindowSwitch]?: RouteWindowSwitch })[routeWindowSwitch]
+        : undefined;
+      const applySwitch = () => {
+        if (!switchToList) return;
+        trigger.current = switchToList.trigger;
+        switchToList.apply();
+      };
+      if (pane && draftPrefix && (switchingItem || switchToList) && workspace.hasDrafts(draftPrefix) && !busy && !centeredConfirmation && !confirmationRef.current && !step && !onBackStep) {
         event.preventDefault();
-        if (!pendingSwitchRef.current) setPendingSwitch({ go: () => { confirmedSwitch.current = true; navigation.dispatch(event.data.action); } });
+        if (!pendingSwitchRef.current) {
+          const request = { go: () => { applySwitch(); confirmedSwitch.current = true; navigation.dispatch(event.data.action); } };
+          pendingSwitchRef.current = request;
+          setPendingSwitch(request);
+        }
         return;
       }
       if (busy || centeredConfirmation || pendingSwitchRef.current || confirmationRef.current || step || onBackStep) {
@@ -193,9 +209,11 @@ export function RouteWindow({ title, busy = false, children, footer, footerStart
           else if (step) step.onClose();
           else onBackStep?.();
         }
+        return;
       }
+      applySwitch();
     });
-  }, [navigation, busy, centeredConfirmation, confirmation, step, onBackStep, exitAllowed, pane, workspace, draftPrefix]);
+  }, [navigation, busy, centeredConfirmation, confirmation, step, onBackStep, exitAllowed, focused, pane, workspace, draftPrefix]);
   const { width } = useWindowDimensions();
   const phoneSheet = !pane && size === 'editor' && width < theme.layout.editorSheetBreakpoint;
   const confirmationContent = confirmation ? (

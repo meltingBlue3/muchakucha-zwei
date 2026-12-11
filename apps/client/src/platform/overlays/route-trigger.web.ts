@@ -7,14 +7,15 @@ let trigger: HTMLElement | null = null;
 export function rememberRouteTrigger(): void {
   trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 }
-export function getRouteTrigger(): View | null {
+export function getRouteTrigger(testId?: string): View | null {
   const original = trigger;
-  if (!original) return null;
-  const label = original.getAttribute('aria-label');
+  if (!original && !testId) return null;
+  const label = original?.getAttribute('aria-label');
   // The control that opened the window, else one with its label (a refetch can
   // replace a list row), else the active dialog's or page's create button.
-  const target = () => (original.isConnected ? original : label
-    ? document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`) : null)
+  const target = () => (testId
+    ? Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`)).find(element => element.getClientRects().length > 0 && !element.closest('[aria-hidden="true"]'))
+    : original?.isConnected ? original : label ? document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`) : null)
     ?? document.querySelector<HTMLElement>('[role="dialog"] [data-route-focus="fallback"]')
     ?? document.querySelector<HTMLElement>('[role="main"] [data-route-focus="fallback"]')
     ?? document.querySelector<HTMLElement>('[role="main"] button:not([disabled])');
