@@ -16,7 +16,8 @@ import { AppDialog } from '../../../../../src/ui/app-dialog';
 import { FooterDestructiveAction } from '../../../../../src/ui/detail-fields';
 import { FloatingCreateButton } from '../../../../../src/ui/floating-create-button';
 import { PageIntro } from '../../../../../src/ui/page-intro';
-import { Button, ConfirmActions, EmptyState, FormActions, LoadError, LoadingState, Stack, Text, TextField } from '../../../../../src/ui/primitives';
+import { Button, ConfirmActions, EmptyState, FormActions, LoadError, Stack, Text, TextField } from '../../../../../src/ui/primitives';
+import { ListSkeleton } from '../../../../../src/ui/skeleton';
 import { labelColorPresets, labelTint, type Theme } from '../../../../../src/ui/theme';
 import { getRouteTrigger, rememberRouteTrigger } from '../../../../../src/platform/overlays/route-trigger';
 import { focusFieldOnOpen } from '../../../../../src/platform/keyboard/focus-on-open';
@@ -213,7 +214,7 @@ export default function LabelsIndexRoute() {
   return <><HouseholdScreen detailOpen={action !== null} active="labels" subpage accessibilityLabel={t('navigation:pages.labels')} width="reading" refreshing={refreshing} onRefresh={() => void refresh()} floatingAction={canManage ? <FloatingCreateButton label={t('create')} onPress={() => open({ kind: 'create' })} /> : undefined}>
     <Stack gap={5}>
       <PageIntro title={t('navigation:pages.labels')} subtitle={`${desktop && !loading && !error ? `${t('count', { count: labels.length })} · ` : ''}${canManage ? t('intro') : t('memberIntro')}`} />
-      {loading ? <LoadingState label={t('loading')} /> : null}
+      {loading ? <ListSkeleton label={t('loading')} rows={5} leading="dot" trailing /> : null}
       {error ? <LoadError message={t(error)} onRetry={() => void fetchLabels()} /> : null}
       {!loading && !error && !labels.length ? <EmptyState message={canManage ? t('empty') : t('memberEmpty')} /> : null}
       <ListGroup flush>

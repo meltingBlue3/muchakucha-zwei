@@ -42,7 +42,8 @@ import {
   recurringFilterAccessibilityLabel,
   type RecurringFilterKey,
 } from '../recurrence/recurring-filter';
-import { Button, EmptyState, LoadError, LoadingState, Stack } from '../../ui/primitives';
+import { Button, EmptyState, LoadError, Stack } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 import type { Theme } from '../../ui/theme';
 import { overviewHouseholds, useHouseholdMarks } from '../households/household-marks';
 import { householdClashes } from '../overview/overview-items';
@@ -327,7 +328,7 @@ export function CalendarView({ overview = false }: { overview?: boolean }) {
           </View>
           {desktop ? <View testID="calendar-agenda-pane" style={{ width: activeTheme.layout.calendarAgendaWidth, minHeight: 0, borderLeftWidth: activeTheme.borderWidths.default, borderLeftColor: activeTheme.colors.separator, ...(paneOpen ? { display: 'none' } : {}) }}>
             <DesktopDayPane lunar={lunar} japanese={japanese} dateIso={selectedDateIso ?? todayIso} todayIso={todayIso} events={selectedDateEvents} openEventId={openEventId ?? null} nowMinutes={clock.minutes} onOpen={handleEventPress} onCreate={handleCreateEvent} onEdit={editEvent} onDelete={deleteEvent}>
-              {loading ? <LoadingState label={t('loading')} /> : null}
+              {loading ? <ListSkeleton label={t('loading')} rows={3} leading="time" flush={false} /> : null}
               {error ? <LoadError message={t(error)} onRetry={() => void fetchEvents()} retryAccessibilityLabel={t('retryLoad')} /> : null}
               {!loading && !error && selectedDateEvents.length === 0 ? <EmptyState
                 message={recurringFilter === 'recurring' ? recurringEmptyEvents() : labelFilter !== 'all' ? t('emptyFiltered') : t('emptyDay')}
@@ -337,7 +338,7 @@ export function CalendarView({ overview = false }: { overview?: boolean }) {
           </View> :           <View testID="calendar-agenda-pane" style={{ flex: wide ? 1 : undefined, minWidth: 0 }}>
             <GroupLabel>{[dateLabel, selectedIsToday ? t('today') : null, holidayLabel, lunarLabel].filter(Boolean).join(' · ')}</GroupLabel>
             <Stack gap={3}>
-              {loading ? <LoadingState label={t('loading')} /> : null}
+              {loading ? <ListSkeleton label={t('loading')} rows={3} leading="time" flush={false} /> : null}
               {error ? <LoadError message={t(error)} onRetry={() => void fetchEvents()} retryAccessibilityLabel={t('retryLoad')} /> : null}
               {!loading && !error && selectedDateEvents.length === 0 ? <EmptyState
                 message={recurringFilter === 'recurring' ? recurringEmptyEvents() : labelFilter !== 'all' ? t('emptyFiltered') : t('emptyDay')}

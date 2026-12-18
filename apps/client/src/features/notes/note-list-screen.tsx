@@ -25,7 +25,8 @@ import { householdLabelsCacheKey } from '../labels/use-household-labels';
 import { NoteCard } from '../notes/note-card';
 import { saveNotePin } from './note-marks';
 import { noteListView } from './note-list-view';
-import { Banner, Button, EmptyState, LoadError, LoadingState, Stack, Text } from '../../ui/primitives';
+import { Banner, Button, EmptyState, LoadError, Stack, Text } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 
 const ALL_LABELS = 'all';
 
@@ -195,7 +196,7 @@ export default function NotesListRoute() {
 
         {!desktop && (notes.length > 0 || query !== '') && searchField}
 
-        {loading && <LoadingState label={t('loading')} />}
+        {loading && <ListSkeleton label={t('loading')} rows={5} flush subtitle />}
 
         {error !== null && <LoadError message={t(error)} onRetry={() => void fetchData()} retryAccessibilityLabel={t('retryLoad')} />}
 

@@ -341,6 +341,8 @@ export const theme = createTheme({
     paneOffset: 16,
     /** How long a passing confirmation such as 「已复制」 stays; undo notices stay until dismissed. */
     noticeMs: 4000,
+    /** Slow breathing cadence for skeleton placeholders; static when reduced motion is enabled. */
+    skeletonPulseMs: 1400,
     /** Quick to start, gentle to settle. */
     easing: 'cubic-bezier(0.2, 0, 0, 1)',
   },

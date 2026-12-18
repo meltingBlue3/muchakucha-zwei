@@ -29,7 +29,8 @@ import { toDateIso } from '../../../../src/features/events/calendar-utils';
 import { lunarDateOn, useLunarCalendar } from '../../../../src/features/lunar/lunar-calendar';
 import { holidayNameOn, useJapaneseCalendar } from '../../../../src/features/wareki/japanese-calendar';
 import { partitionTodayTasks } from '../../../../src/features/tasks/today-tasks';
-import { Button, EmptyState, LoadError, LoadingState, Stack, Text } from '../../../../src/ui/primitives';
+import { Button, EmptyState, LoadError, Stack, Text } from '../../../../src/ui/primitives';
+import { TodaySkeleton } from '../../../../src/ui/skeleton';
 import { useCurrentUser } from '../../../../src/features/auth/use-current-user';
 import { overviewHouseholds, useHouseholdMarks } from '../../../../src/features/households/household-marks';
 import { householdClashes, overviewTasks } from '../../../../src/features/overview/overview-items';
@@ -373,7 +374,7 @@ export function TodayScreen({ overview = false }: { overview?: boolean }) {
         <PageIntro title={desktop ? t('navigation:pages.today') : formatDate(now.date)} subtitle={summary} {...(overview && desktop ? { action: <OverviewLegend /> } : {})} />
         {overview && !desktop ? <OverviewLegend /> : null}
 
-        {loading ? <LoadingState label={t('loading')} /> : null}
+        {loading ? <TodaySkeleton label={t('loading')} /> : null}
         {error !== null ? <LoadError message={t(error)} onRetry={() => { void fetchData(); void refreshCalendar(); }} retryAccessibilityLabel={t('retryLoad')} /> : null}
 
         {ready && viewState !== 'resolving' ? (

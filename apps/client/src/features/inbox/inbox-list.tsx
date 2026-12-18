@@ -5,7 +5,8 @@ import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { insetFocusRing } from '../../platform/focus-ring/focus-ring';
 import { AppDialog } from '../../ui/app-dialog';
-import { Banner, Button, EmptyState, LoadError, LoadingState, Stack, Text } from '../../ui/primitives';
+import { Banner, Button, EmptyState, LoadError, Stack, Text } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 import { theme } from '../../ui/theme';
 import { formatDate } from '../../ui/date-values';
 
@@ -62,7 +63,7 @@ export function InboxList({ messages, loading, busy, error, notice, reload }: In
     <Stack gap={3}>
       {notice ? <View accessibilityLiveRegion="polite"><Text variant="bodySm">{notice}</Text></View> : null}
       {error ? <LoadError message={error} disabled={busy || loading} onRetry={() => { void reload(); }} /> : null}
-      {loading && messages.length === 0 ? <LoadingState label={t('loading')} /> : null}
+      {loading && messages.length === 0 ? <ListSkeleton label={t('loading')} rows={3} subtitle flush={false} /> : null}
       {!loading && !error && messages.length === 0 ? <EmptyState title={t('emptyTitle')} message={t('emptyDetail')} /> : null}
       {messages.length > 0 ? <View style={{ backgroundColor: theme.colors.surface, borderRadius: desktop ? theme.borderRadii.md : theme.borderRadii.lg, overflow: 'hidden', ...(desktop ? { borderWidth: theme.borderWidths.default, borderColor: theme.colors.separator } : {}) }}>
         {messages.map((message, index) => {

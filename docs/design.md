@@ -124,7 +124,7 @@ Web 宽度 ≥ 1024px 使用纸色侧栏与白色工作区：工作区外边距 
 | 表单、确认与条目操作 | `FormActions`、`ConfirmActions`、`CardActionsMenu` |
 | 编辑行与详情字段 | [compose-rows.tsx](../apps/client/src/ui/compose-rows.tsx)、[DetailPanel / DetailField](../apps/client/src/ui/detail-fields.tsx) |
 | 个人提醒与家庭归属 | `ReminderField` / `ReminderDetailField`、`HouseholdContextNote`、`HouseholdSeal` / `SealStack` |
-| 加载、失败、空数据与撤销提示 | `LoadingState`、`LoadError`、`EmptyState`、[ActionNotice](../apps/client/src/ui/action-notice.tsx) |
+| 加载、失败、空数据与撤销提示 | `LoadingState`、[ListSkeleton / DetailSkeleton / NoteSkeleton / TodaySkeleton](../apps/client/src/ui/skeleton.tsx)、`LoadError`、`EmptyState`、[ActionNotice](../apps/client/src/ui/action-notice.tsx) |
 
 ### 弹窗与选择
 
@@ -147,7 +147,7 @@ Web 宽度 ≥ 1024px 使用纸色侧栏与白色工作区：工作区外边距 
 
 ### 状态与恢复
 
-- 覆盖组件适用的默认、按下、选中、禁用、加载、成功和失败状态；加载时保留操作文字，避免重复提交。状态同时提供文字或形状信息：逾期、紧急写明状态，已完成加删除线并写明「已完成」。
+- 覆盖组件适用的默认、按下、选中、禁用、加载、成功和失败状态；加载时保留操作文字，避免重复提交。主视图（今日、清单、详情栏与笔记）首次无数据加载优先使用对应骨架屏，后台刷新保留已有内容；减少动态效果时骨架屏保持静止，外层保留 `progressbar` 语义。状态同时提供文字或形状信息：逾期、紧急写明状态，已完成加删除线并写明「已完成」。
 - 加载失败就地说明并提供重试，保留已有内容；提交失败保留输入与恢复入口；未知数量不显示为零。空状态与页面文字左对齐，可附一个下一步操作。
 - 收件箱摘要打开详情，接受、拒绝等动作独立触发；后台更新保留已有消息，移动端提供下拉刷新。缺少服务端已读状态时，待处理数量只能称为「待处理」，不能称为「未读」。
 - 撤销提示保持可操作，不定时消失；点击页面其他位置时等手势结束后关闭，或离开页面时关闭，避免列表重排影响当前点击。

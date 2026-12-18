@@ -39,7 +39,8 @@ import {
 import { TaskCard } from './task-card';
 import { toDateValue } from '../../ui/date-values';
 import { useMinuteClock } from '../../ui/use-minute-clock';
-import { Button, EmptyState, LoadError, LoadingState, Stack, StatusPanel } from '../../ui/primitives';
+import { Button, EmptyState, LoadError, Stack, StatusPanel } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 import { useCurrentUser } from '../auth/use-current-user';
 import { overviewHouseholds, useHouseholdMarks } from '../households/household-marks';
 import { overviewTasks } from '../overview/overview-items';
@@ -332,7 +333,7 @@ export function TaskList({ overview = false }: { overview?: boolean }) {
           </Stack>
         </AppDialog> : null}
 
-        {loading && <LoadingState label={t('loading')} />}
+        {loading && <ListSkeleton label={t('loading')} rows={5} flush leading="circle" trailing groupLabel />}
 
         {error !== null && <LoadError message={t(error)} onRetry={() => void fetchData()} retryAccessibilityLabel={t('retryLoad')} />}
 
