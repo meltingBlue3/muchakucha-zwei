@@ -17,7 +17,8 @@ import { rememberRouteTrigger } from '../../../../../../src/platform/overlays/ro
 import { formatDate, parseDateValue, toDateValue } from '../../../../../../src/ui/date-values';
 import { DetailEditButton, DetailField, DetailPanel } from '../../../../../../src/ui/detail-fields';
 import { AccessChangedPanel, AppShell } from '../../../../../../src/ui/household-components';
-import { Banner, Chip, ConfirmActions, Heading, LoadError, LoadingState, Stack, Text } from '../../../../../../src/ui/primitives';
+import { Banner, Chip, ConfirmActions, Heading, LoadError, Stack, Text } from '../../../../../../src/ui/primitives';
+import { DetailSkeleton } from '../../../../../../src/ui/skeleton';
 import { RouteWindow, useRouteWindowClose } from '../../../../../../src/ui/route-window';
 import type { Theme } from '../../../../../../src/ui/theme';
 import { useDesktop } from '../../../../../../src/ui/use-desktop';
@@ -203,7 +204,7 @@ export default function RecurrenceRuleDetailRoute() {
       {...(writable ? { headerActions: <DetailEditButton accessibilityLabel={t('rule.edit')} disabled={ending} onPress={handleEdit} /> } : {})}
     >
       <Stack gap={desktop ? 4 : 5}>
-        {loading ? <LoadingState label={t('rule.loading')} /> : null}
+        {loading ? <DetailSkeleton label={t('rule.loading')} fields={4} /> : null}
         {error !== null ? <LoadError message={t(error)} onRetry={() => void fetchRule()} /> : null}
         {rule !== null && formatted !== null ? <>
           <Stack gap={2}>

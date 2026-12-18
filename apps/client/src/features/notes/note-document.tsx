@@ -23,7 +23,8 @@ import { formatDateTime } from '../../ui/date-values';
 import { DraftNotice } from '../../ui/draft-notice';
 import { summarizeLatest } from '../../ui/edit-conflict';
 import { HouseholdContextNote } from '../../ui/household-components';
-import { Banner, Button, IconButton, Inline, LoadError, LoadingState, Stack, Text, TextField } from '../../ui/primitives';
+import { Banner, Button, IconButton, Inline, LoadError, Stack, Text, TextField } from '../../ui/primitives';
+import { NoteSkeleton } from '../../ui/skeleton';
 import { type RouteWindowProps, type RouteWindowStep } from '../../ui/route-window';
 import { theme } from '../../ui/theme';
 import { useDesktop, useDesktopDensity } from '../../ui/use-desktop';
@@ -114,7 +115,7 @@ export function NoteDocument({ documentKey, householdId, noteId, note, loading =
     >
       {waiting ? (
         <Stack gap={3}>
-          {loading ? <LoadingState label={t('loading')} /> : <LoadError message={t(error ?? 'notFound')} onRetry={() => onRetry?.()} />}
+          {loading ? <NoteSkeleton label={t('loading')} /> : <LoadError message={t(error ?? 'notFound')} onRetry={() => onRetry?.()} />}
         </Stack>
       ) : (
         <NoteDocumentBody
@@ -457,7 +458,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
       {!editorReady ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.surface }]}>
           <Stack gap={3}>
-            {editorTimedOut ? <LoadError message={t('editorLoadError')} onRetry={retryEditor} /> : <LoadingState label={t('loading')} />}
+            {editorTimedOut ? <LoadError message={t('editorLoadError')} onRetry={retryEditor} /> : <NoteSkeleton label={t('loading')} />}
           </Stack>
         </View>
       ) : null}

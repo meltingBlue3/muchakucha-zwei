@@ -19,7 +19,8 @@ import { useDesktop } from '../../../../../../src/ui/use-desktop';
 import { ReminderDetailField } from '../../../../../../src/features/reminders/reminder-detail';
 import { HouseholdDetailField } from '../../../../../../src/features/overview/household-detail-field';
 import { DEFAULT_REMINDER } from '../../../../../../src/features/reminders/reminder-rules';
-import { Heading, LoadError, LoadingState, Stack, Text } from '../../../../../../src/ui/primitives';
+import { Heading, LoadError, Stack, Text } from '../../../../../../src/ui/primitives';
+import { DetailSkeleton } from '../../../../../../src/ui/skeleton';
 import type { Theme } from '../../../../../../src/ui/theme';
 
 function currentTimeZone(fallback: string): string {
@@ -79,7 +80,7 @@ export default function EventDetailRoute() {
 
   if (loading || event === null || error !== null) {
     return <EventWindow title={t('detail')}><Stack gap={4}>
-      {loading ? <LoadingState label={t('loading')} /> : <>
+      {loading ? <DetailSkeleton label={t('loading')} /> : <>
         <LoadError message={t(error ?? 'notFound')} onRetry={() => void fetchEvent()} />
       </>}
     </Stack></EventWindow>;

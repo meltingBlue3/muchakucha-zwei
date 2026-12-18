@@ -16,7 +16,8 @@ import { useHouseholdContext } from '../households/household-context';
 import { RecurrenceRuleRow } from '../recurrence/recurrence-rule-row';
 import { HouseholdScreen } from '../households/household-screen';
 import { ListGroup } from '../../ui/list-group';
-import { EmptyState, LoadError, LoadingState, Stack, Text } from '../../ui/primitives';
+import { EmptyState, LoadError, Stack, Text } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 
 function resolveDeviceTimeZone(): string {
   try {
@@ -110,7 +111,7 @@ export default function RecurrenceRulesIndexRoute() {
       <Stack gap={desktop ? 0 : 5}>
         <PageIntro title={t('navigation:pages.recurrence-rules')} subtitle={desktop && !loading ? t('list.summary', { count: rules.length }) : t('list.intro')} controls={desktop ? <FilterOptions label={t('list.filter')} hideLabel value={kind} options={[{ value: 'all', label: t('filter.all'), name: t('list.all') }, { value: 'event', label: t('kind.event'), name: t('list.event') }, { value: 'task', label: t('kind.task'), name: t('list.task') }]} onChange={setKind} /> : undefined} />
 
-        {loading && <LoadingState label={t('rule.loading')} />}
+        {loading && <ListSkeleton label={t('rule.loading')} rows={4} trailing />}
 
         {error !== null && <LoadError message={t(error)} onRetry={() => void fetchRules()} />}
 

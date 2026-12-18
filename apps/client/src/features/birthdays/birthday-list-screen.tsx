@@ -14,7 +14,8 @@ import { formatDate } from '../../ui/date-values';
 import { FloatingCreateButton } from '../../ui/floating-create-button';
 import { ListGroup, ListRow } from '../../ui/list-group';
 import { PageIntro } from '../../ui/page-intro';
-import { EmptyState, LoadError, LoadingState, Stack, Text } from '../../ui/primitives';
+import { EmptyState, LoadError, Stack, Text } from '../../ui/primitives';
+import { ListSkeleton } from '../../ui/skeleton';
 import { theme } from '../../ui/theme';
 import { useOpenWindowItem } from '../../ui/route-window';
 import { useDesktop } from '../../ui/use-desktop';
@@ -158,7 +159,7 @@ export default function BirthdayListScreen() {
     <HouseholdScreen active="birthdays" subpage accessibilityLabel={t('title')} width="reading" refreshing={refreshing} onRefresh={handleRefresh} floatingAction={<FloatingCreateButton label={t('add')} onPress={addBirthday} />}>
       <Stack gap={desktop ? 0 : 5}>
         <PageIntro title={t('title')} subtitle={desktop ? (loaded ? t('list.sortedCount', { count: birthdays.length }) : t('list.sorted')) : t('list.sortedDetail')} />
-        {loading ? <LoadingState label={t('list.loading')} /> : null}
+        {loading ? <ListSkeleton label={t('list.loading')} rows={4} trailing /> : null}
         {error !== null ? <LoadError message={t(error)} onRetry={() => void fetchBirthdays()} retryAccessibilityLabel={t('list.retryLoad')} /> : null}
         {loaded && birthdays.length === 0 ? (
           <EmptyState title={t('list.emptyTitle')} message={t('list.emptyMessage')} />

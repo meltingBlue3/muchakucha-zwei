@@ -22,7 +22,8 @@ import { recurrenceInputFromResponse } from '../../../../../../src/features/recu
 import { formatRecurrenceSummary } from '../../../../../../src/features/recurrence/recurrence-summary';
 import { formatDueDate, isOverdue, priorityLabel, statusLabel } from '../../../../../../src/features/tasks/task-utils';
 import { DetailField, DetailPanel, DetailEditButton } from '../../../../../../src/ui/detail-fields';
-import { Banner, Button, Chip, Heading, LoadError, LoadingState, Stack, Text } from '../../../../../../src/ui/primitives';
+import { Banner, Button, Chip, Heading, LoadError, Stack, Text } from '../../../../../../src/ui/primitives';
+import { DetailSkeleton } from '../../../../../../src/ui/skeleton';
 import { AnchoredPopover } from '../../../../../../src/ui/anchored-popover';
 import { CheckCircle } from '../../../../../../src/ui/check-circle';
 import { MemberAvatar } from '../../../../../../src/ui/member-avatar';
@@ -128,7 +129,7 @@ export default function TaskDetailRoute() {
   if (loading || task === null || error !== null) {
     return <TaskWindow title={t('detail')} busy={statusBusy}>
       <Stack gap={4}>
-        {loading ? <LoadingState label={t('loading')} /> : <>
+        {loading ? <DetailSkeleton label={t('loading')} fields={5} /> : <>
           <LoadError message={t(error ?? 'notFound')} onRetry={() => void fetchTask()} />
         </>}
       </Stack>
