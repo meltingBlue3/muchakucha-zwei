@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --if-present --recursive dev",
+    "lint": "biome lint",
+    "format:check": "biome format",
     "test:quick": "pnpm --if-present --recursive test:quick",
     "test": "pnpm --if-present --recursive test",
     "test:integration": "pnpm --if-present --recursive test:integration",
@@ -17,6 +19,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.12.1",
+    "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.62.1",
     "@types/pg": "catalog:",
     "eas-cli": "21.6.0",

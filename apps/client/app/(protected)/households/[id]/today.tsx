@@ -176,7 +176,9 @@ export function TodayScreen({ overview = false }: { overview?: boolean }) {
     () => overview ? overviewTasks(tasks, user?.id ?? null, showAllTasks) : { shown: tasks, othersOpen: 0 },
     [overview, tasks, user?.id, showAllTasks],
   );
-  const { overdueTasks, todayTasks, unscheduledTasks, approachingTasks, otherUpcomingTasks } = useMemo(
+  const { overdueTasks, todayTasks, unscheduledTasks, approachingTasks, otherUpcomingTasks } =
+    // biome-ignore lint/correctness/useExhaustiveDependencies: currentDate retriggers local-clock partitioning when the day changes
+    useMemo(
     () => partitionTodayTasks(listedTasks, completion.undoTaskId),
     // The partitions read the local clock even when the task data is unchanged.
     [listedTasks, completion.undoTaskId, currentDate],

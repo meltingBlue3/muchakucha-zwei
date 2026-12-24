@@ -203,7 +203,7 @@ export default function EditTaskRoute() {
       }
       setSubmitting(false);
     }
-  }, [householdId, task, taskId, router, selectedLabelIds, workspace, draftPrefix, conflict, exitEdit]);
+  }, [householdId, id, task, taskId, selectedLabelIds, workspace, draftPrefix, conflict, exitEdit]);
 
   const handleSeriesSelect = useCallback(async (scope: SeriesScope) => {
     if (
@@ -257,7 +257,7 @@ export default function EditTaskRoute() {
     } finally {
       setSeriesSubmitting(null);
     }
-  }, [fetchTask, householdId, pendingSeriesAction, router, selectedLabelIds, taskId, workspace, draftPrefix, conflict, exitEdit]);
+  }, [fetchTask, householdId, id, pendingSeriesAction, router, selectedLabelIds, taskId, workspace, draftPrefix, conflict, exitEdit]);
 
   const closeEdit = () => {
     if (pendingSeriesAction) { setPendingSeriesAction(null); setSeriesError(null); }

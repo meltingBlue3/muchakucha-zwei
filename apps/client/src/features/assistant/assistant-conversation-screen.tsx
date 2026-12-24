@@ -77,6 +77,7 @@ function Conversation({ householdId, householdName, writable, conversationId }: 
   // A message typed on the assistant home is sent here, once the new conversation is ready for it.
   const handedOff = useRef(false);
   const ready = Boolean(conversation && provider && writable && conversation.state === 'idle' && conversation.pendingActions.length === 0 && conversation.messages.length === 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: send reads the current render; ready and handedOff ref limit this to a single handoff attempt
   useEffect(() => {
     if (!ready || handedOff.current) return;
     handedOff.current = true;

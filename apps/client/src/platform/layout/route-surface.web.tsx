@@ -18,6 +18,7 @@ export function RouteSurface({ children }: { children: ReactNode }) {
   focusedRef.current = focused;
   const desktop = useWindowDimensions().width >= theme.layout.navigationBreakpoint;
   const pane = desktop && /\/(tasks|events|notes|recurrence-rules)\/[^/]+(?:\/edit)?$/.test(path);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-sync aria-hidden and pointer-events when the route path changes
   useLayoutEffect(() => {
     if (!pane) return;
     const root = ref.current as unknown as HTMLElement | null;

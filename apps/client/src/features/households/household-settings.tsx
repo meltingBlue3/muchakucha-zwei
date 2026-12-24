@@ -267,6 +267,7 @@ export function HouseholdSettings({
   // just on first mount — otherwise the roster shows stale data after a
   // governance mutation elsewhere in the stack.
   useFocusEffect(
+    // biome-ignore lint/correctness/useExhaustiveDependencies: loadAttempt is an explicit manual retry trigger
     useCallback(() => {
       mountedRef.current = true;
       const controller = new AbortController();
@@ -316,8 +317,10 @@ export function HouseholdSettings({
   );
 
   // ---- Load invitation list when data is ready and showInvite is enabled ----
+  const readyMemberCount = viewState.kind === 'ready' ? viewState.data.members.length : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: invitationAttempt is an explicit reload trigger and readyMemberCount refreshes invitations on roster changes
   useEffect(() => {
-    if (!showInvite || viewState.kind !== 'ready') return;
+    if (!showInvite || readyMemberCount === null) return;
 
     const loadInvitations = async () => {
       setInvitationListLoading(true);
@@ -342,7 +345,7 @@ export function HouseholdSettings({
     };
 
     void loadInvitations();
-  }, [showInvite, viewState.kind === 'ready' ? (viewState as { kind: 'ready'; data: GetHouseholdResponseDto }).data.members.length : 0, deps, householdId, invitationAttempt]);
+  }, [showInvite, readyMemberCount, deps, householdId, invitationAttempt]);
 
   // ---- Resend handler ----
   const handleResend = async (invitationId: string) => {

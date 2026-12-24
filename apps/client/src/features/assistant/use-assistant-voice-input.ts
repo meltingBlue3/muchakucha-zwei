@@ -127,6 +127,7 @@ export function useAssistantVoiceInput({ householdId, providerId, value, onChang
   useFocusEffect(useCallback(() => cancel, [cancel]));
   useEffect(() => { if (blocked) cancel(); }, [blocked, cancel]);
   // A notice is about the last attempt; editing the draft dismisses it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: editing the draft dismisses the previous attempt's notice
   useEffect(() => { setNotice(null); setSettings(false); }, [value]);
   useEffect(() => {
     // Leaving the app, or a phone call, ends the recording: keep what was said rather than losing it.

@@ -65,7 +65,7 @@ export default function TransferOwnershipPage() {
       // On failure, return to consequence stage so user can re-evaluate.
       setStage('consequence');
     }
-  }, [householdId, successorMembershipId, router, close]);
+  }, [householdId, successorMembershipId, close]);
 
   const handleContinue = useCallback(() => {
     setError(undefined);

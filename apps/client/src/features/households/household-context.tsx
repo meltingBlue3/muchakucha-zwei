@@ -368,6 +368,7 @@ export function createHouseholdProvider(
   getAccessToken: () => string | null,
   store: CurrentHouseholdStore = createCurrentHouseholdStore(),
 ) {
+  // biome-ignore lint/correctness/noComponentHookFactories: thin compatibility wrapper around HouseholdProvider for existing callers and tests
   return function BoundHouseholdProvider({ children }: { children: ReactNode }) {
     return (
       <HouseholdProvider

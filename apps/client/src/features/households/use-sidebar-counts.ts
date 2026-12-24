@@ -49,6 +49,7 @@ export function useSidebarCounts(householdId: string | null | undefined, enabled
     if (!enabled || !householdId) return undefined;
     return subscribeContentChanges(changed => { if (changed === householdId) void load(); });
   }, [enabled, householdId, load]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset cached sidebar counts whenever householdId changes
   useEffect(() => { setCounts(null); }, [householdId]);
   return enabled ? counts : null;
 }

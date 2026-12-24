@@ -172,7 +172,7 @@ describe('assistant provider adapters', () => {
       { role: 'tool', content: '{"notes":[]}', toolCallId: 'toolu_1' },
       { role: 'tool', content: '{"notes":[]}', toolCallId: secondId },
     ], definitions);
-    expect((transport.mock.calls[1]?.[2].messages as unknown[])[1]).toEqual({ role: 'assistant', content: [
+    expect((transport.mock.calls[1]?.[2]?.messages as unknown[] | undefined)?.[1]).toEqual({ role: 'assistant', content: [
       { type: 'thinking', thinking: 'Look up notes first.', signature: 'sig-1' },
       { type: 'tool_use', id: 'toolu_1', name: 'find_notes', input: { query: 'travel' } },
       { type: 'redacted_thinking', data: 'opaque' },

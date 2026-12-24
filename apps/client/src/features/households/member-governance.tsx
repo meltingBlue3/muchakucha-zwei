@@ -1,5 +1,5 @@
 import { rememberRouteTrigger } from '../../platform/overlays/route-trigger';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 /**
@@ -113,7 +113,7 @@ export function useMemberGovernance(
       rememberRouteTrigger();
       void router.push(
         (`/households/${encodeURIComponent(householdId)}/members/${encodeURIComponent(membershipId)}/role` +
-          `?displayName=${encodeURIComponent(displayName)}&role=${encodeURIComponent(currentRole)}`) as any,
+          `?displayName=${encodeURIComponent(displayName)}&role=${encodeURIComponent(currentRole)}`) as Href,
       );
     },
     [router, householdId],
@@ -134,7 +134,7 @@ export function useMemberGovernance(
       rememberRouteTrigger();
       void router.push(
         (`/households/${encodeURIComponent(householdId)}/members/${encodeURIComponent(membershipId)}/remove` +
-          `?displayName=${encodeURIComponent(displayName)}&role=${encodeURIComponent(targetRole)}`) as any,
+          `?displayName=${encodeURIComponent(displayName)}&role=${encodeURIComponent(targetRole)}`) as Href,
       );
     },
     [router, householdId],
@@ -145,7 +145,7 @@ export function useMemberGovernance(
       rememberRouteTrigger();
       void router.push(
         (`/households/${encodeURIComponent(householdId)}/ownership/transfer?successorMembershipId=${encodeURIComponent(successorMembershipId)}` +
-          `&successorDisplayName=${encodeURIComponent(successorDisplayName)}&householdName=${encodeURIComponent(householdName)}`) as any,
+          `&successorDisplayName=${encodeURIComponent(successorDisplayName)}&householdName=${encodeURIComponent(householdName)}`) as Href,
       );
     },
     [router, householdId, householdName],
@@ -156,7 +156,7 @@ export function useMemberGovernance(
       rememberRouteTrigger();
       void router.push(
         (`/households/${encodeURIComponent(householdId)}/ownership/leave?successorMembershipId=${encodeURIComponent(successorMembershipId)}` +
-          `&successorDisplayName=${encodeURIComponent(successorDisplayName)}&householdName=${encodeURIComponent(householdName)}`) as any,
+          `&successorDisplayName=${encodeURIComponent(successorDisplayName)}&householdName=${encodeURIComponent(householdName)}`) as Href,
       );
     },
     [router, householdId, householdName],

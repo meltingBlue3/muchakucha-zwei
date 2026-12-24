@@ -106,6 +106,7 @@ export function AppDialog({ title, busy, onClose, trigger, children, size = 'sta
   useCoveredOverlay(sheetLayer, sheetOverlay);
   // A dialog can replace its content with a confirmation step. Focus its safe
   // close action again; the element that opened that step may no longer exist.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cancelReady retriggers focus once the cancel control mounts
   useEffect(() => {
     const changed = previousTitle.current !== activeTitle;
     previousTitle.current = activeTitle;

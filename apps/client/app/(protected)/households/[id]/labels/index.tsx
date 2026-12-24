@@ -93,9 +93,9 @@ export default function LabelsIndexRoute() {
   };
 
   // Only the wide list names who created each label; the labels stand on their own if the names fail to load.
-  const loadMembers = async (token: string, household: string) => {
+  const loadMembers = useCallback(async (token: string, household: string) => {
     try { setMembers((await sessionApiClient.getHousehold(token, household)).members); } catch { setMembers([]); }
-  };
+  }, []);
   const fetchLabels = useCallback(async () => {
     if (!householdId) return;
     const request = ++requestGeneration.current;
@@ -113,7 +113,7 @@ export default function LabelsIndexRoute() {
     } catch {
       if (request === requestGeneration.current) setError(loadedHousehold.current === householdId ? 'refreshError' : 'loadError');
     } finally { if (request === requestGeneration.current) setLoading(false); }
-  }, [householdId, desktop]);
+  }, [householdId, desktop, loadMembers]);
   useFocusEffect(useCallback(() => {
     void fetchLabels();
     return () => { requestGeneration.current++; };
