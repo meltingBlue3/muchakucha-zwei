@@ -262,7 +262,6 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
       table: t('format.commands.table'), codeBlock: t('format.commands.codeBlock'), link: t('format.commands.link'),
     },
     // The language is part of the key: labels change only when it does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [t, i18n.language]);
 
   const name = (userId: string | null | undefined) => (userId ? members?.get(userId) : undefined) ?? t('formerMember');
@@ -301,7 +300,6 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
   const cachedLabels = useMemo(
     () => readCachedHouseholdLabels(workspace.get(householdLabelsCacheKey(householdId))),
     // Re-read when opening the picker so labels updated elsewhere are picked up at once.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [workspace, householdId, picking],
   );
 
@@ -369,7 +367,6 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
   const deletionConfirmation = useMemo(
     () => contentDeleteConfirmation('notes', deletion, t('deleteContent:title.notes')),
     // Recompute only when the confirmation dialog's own visible state changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [deletion.target, deletion.submitting, deletion.error, t],
   );
 

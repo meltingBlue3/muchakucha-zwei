@@ -9,6 +9,7 @@ import { useTheme } from '@shopify/restyle';
 import type { CreateEventDto, LabelResponseDto } from '@muchakucha/api-client';
 
 import { i18n, useTranslation } from '../../i18n';
+import { focusElement } from '../../platform/keyboard/focus-element';
 import { DraftNotice } from '../../ui/draft-notice';
 import { FilterOptions } from '../../ui/filter-options';
 import { FormRow, FormSection, RowMessage, ROW_CONTENT_INSET, SummaryRow, rowIcon, useComposeInputStyles } from '../../ui/compose-rows';
@@ -121,7 +122,7 @@ export function BirthdayForm({
   const step = useMemo<RouteWindowStep | null>(() => picking ? {
     title: t(draft.calendar === 'lunar' ? 'form.pickerTitle.lunar' : 'form.pickerTitle.solar'),
     onClose: () => setPicking(false),
-    onReturn: () => (dateTrigger.current as unknown as { focus?(): void } | null)?.focus?.(),
+    onReturn: () => focusElement(dateTrigger.current),
     content: <MonthDayPicker calendar={draft.calendar} month={draft.month} day={draft.day} onCancel={() => setPicking(false)} onDone={(month, day) => { update({ month, day }); setPicking(false); }} />,
   } : null, [draft.calendar, draft.day, draft.month, picking, t, update]);
   const inWindow = useWindowStep(step);

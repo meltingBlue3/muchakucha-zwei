@@ -15,6 +15,7 @@ import { AnchoredPopover } from '../../ui/anchored-popover';
 import { PickerActions } from '../../ui/picker-panels';
 import { useDesktop, useDesktopDensity } from '../../ui/use-desktop';
 import { useWindowStep, type RouteWindowStep } from '../../ui/window-step';
+import { focusElement } from '../../platform/keyboard/focus-element';
 import { focusFieldOnOpen } from '../../platform/keyboard/focus-on-open';
 import { labelName } from './label-name';
 
@@ -151,7 +152,7 @@ export function LabelPicker({ householdId, initialLabels, selectedLabelIds, onCh
   const createStep = useMemo<RouteWindowStep | null>(() => createForm && !desktop ? {
     title: t('picker.create'),
     onClose: closeCreate,
-    onReturn: () => (createTrigger.current as unknown as { focus?(): void } | null)?.focus?.(),
+    onReturn: () => focusElement(createTrigger.current),
     content: createForm,
   } : null, [createForm, desktop, closeCreate, t]);
   const inWindow = useWindowStep(createStep);

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Pressable, TextInput, View } from 'react-native';
 
 import { AnchoredPopover } from '../../ui/anchored-popover';
+import { focusElement } from '../../platform/keyboard/focus-element';
 import { OptionRow, ROW_CONTENT_INSET, SummaryRow } from '../../ui/compose-rows';
 import { DateField } from '../../ui/date-field';
 import { PickerActions } from '../../ui/picker-panels';
@@ -129,7 +130,7 @@ export function RecurrenceField({ value, onChange, startDate: formStart, name, i
   }, [close, draft, onChange, ownStart, startDate, timezone, value]);
 
   const step = useMemo<(RouteWindowStep & { footer?: ReactNode }) | null>(() => {
-    const onReturn = () => (trigger.current as unknown as { focus?(): void } | null)?.focus?.();
+    const onReturn = () => focusElement(trigger.current);
     if (stage === 'options') {
       return {
         title: t('repeat'),

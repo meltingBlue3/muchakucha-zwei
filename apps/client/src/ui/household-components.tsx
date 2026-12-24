@@ -477,7 +477,7 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
           // the ScrollView 0px and only the header renders.
           ...(Platform.OS === 'web'
             ? { maxHeight: theme.layout.switcherMaxHeight }
-            : { height: '75%' as unknown as number }),
+            : { height: '75%' as const }),
           width: desktop ? '100%' : Platform.OS === 'web' ? theme.layout.switcherWidth : '100%',
           ...(Platform.OS === 'web' && !desktop
             ? { boxShadow: theme.shadow.raised as string }
