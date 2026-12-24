@@ -33,7 +33,7 @@ export function useEditConflict<T extends Versioned>(prefix: string, current: T 
   const [loadFailed, setLoadFailed] = useState(false);
   useEffect(() => {
     if (current) captureEditBaseline(workspace, prefix, current);
-  }, [current, prefix, workspace, setVersion, setRuleVersion]);
+  }, [current, prefix, workspace]);
   const handle = (caught: unknown) => {
     if (!isEditConflict(caught)) return false;
     setConflicted(true); setLatest(null); setLoadFailed(false);

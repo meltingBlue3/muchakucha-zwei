@@ -51,7 +51,9 @@ export function useConversationNavigation(householdId: string, busy: boolean) {
     setSelection(null);
   }, []);
 
-  useFocusEffect(useCallback(() => {
+  useFocusEffect(
+    // biome-ignore lint/correctness/useExhaustiveDependencies: cancel pending conversation switches whenever busy changes
+    useCallback(() => {
     cancel();
     return () => request.current?.abort();
   }, [busy, cancel]));

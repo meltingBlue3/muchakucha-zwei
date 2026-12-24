@@ -158,7 +158,7 @@ export default function EditEventRoute() {
         setIsSubmitting(false);
       }
     },
-    [event, id, eventId, router, selectedLabelIds, workspace, draftPrefix, conflict, exitEdit],
+    [event, id, eventId, selectedLabelIds, workspace, draftPrefix, conflict, exitEdit],
   );
 
   const handleSeriesSelect = useCallback(async (scope: SeriesScope) => {

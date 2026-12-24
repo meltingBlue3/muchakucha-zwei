@@ -81,6 +81,7 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
 
   useEffect(() => { onBusyChange?.(isSubmitting); }, [isSubmitting, onBusyChange]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload is an explicit retry trigger
   useEffect(() => {
     setLoading(true);
     setLoadError(undefined);
@@ -104,7 +105,7 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [apiClient, reset, sessionTransport, reload]);
+  }, [apiClient, genericError, reset, sessionTransport, reload]);
 
   const validateNickname = (): boolean => {
     const parsed = nicknameSchema.safeParse(getValues('displayName'));

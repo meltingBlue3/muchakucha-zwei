@@ -77,7 +77,7 @@ export default function LeaveHouseholdPage() {
       // On failure, return to consequence stage so user can re-evaluate.
       setStage('consequence');
     }
-  }, [enterAccessChanged, householdId, routeHouseholdName, successorMembershipId, router, close]);
+  }, [enterAccessChanged, householdId, routeHouseholdName, successorMembershipId, router]);
 
   const handleCancel = useCallback(() => {
     close();

@@ -166,6 +166,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
   const [editorAttempt, setEditorAttempt] = useState(0);
   const currentEditorAttempt = useRef(editorAttempt);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: editorAttempt restarts the WebView startup timeout on retry
   useEffect(() => {
     if (editorReady) return undefined;
     const timer = setTimeout(() => setEditorTimedOut(true), EDITOR_START_TIMEOUT_MS);
@@ -246,6 +247,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
       fontFamily: theme.fontFamilies.regular, monoFamily: MONO,
     };
   }, [desktop, dense]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: i18n.language forces editor labels to recompute on language switch
   const labels = useMemo<NoteEditorLabels>(() => ({
     titlePlaceholder: t('titlePlaceholder'),
     body: t('format.body'),
@@ -297,6 +299,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
   const rememberLabels = useCallback((loaded: LabelResponseDto[]) => {
     workspace.set(householdLabelsCacheKey(householdId), loaded);
   }, [workspace, householdId]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: picking triggers a fresh cache read whenever the label picker opens
   const cachedLabels = useMemo(
     () => readCachedHouseholdLabels(workspace.get(householdLabelsCacheKey(householdId))),
     // Re-read when opening the picker so labels updated elsewhere are picked up at once.
@@ -309,6 +312,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
 
   const saveState = useMemo(() => <NoteSaveState status={autosave.status} />, [autosave.status]);
   const pickingOpen = picking !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: i18n.language recomputes translated header copy read via handlers ref
   const header = useMemo(() => {
     const actions: CardAction[] = [
       ...(canDeleteLatest ? [{ kind: 'delete' as const, accessibilityLabel: handlers.current.t('deleteCard', { title }), onPress: (trigger: View | null) => void handlers.current.openDelete(trigger) }] : []),
@@ -327,7 +331,8 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
   }, [desktop, saveState, hasMarks, pinned, marking.busy, pickingOpen, openLabels, canDeleteLatest, title, i18n.language]);
 
   const selectedLabelKey = marks ? marks.labels.map(label => label.id).join(',') : '';
-  const labelChoice = useMemo(() => pickingOpen && latest && hasMarks ? <NoteLabelChoice
+  const hasLatestNote = latest !== null;
+  const labelChoice = useMemo(() => pickingOpen && hasLatestNote && hasMarks ? <NoteLabelChoice
     householdId={householdId}
     initialLabels={cachedLabels}
     selected={selectedLabelKey ? selectedLabelKey.split(',') : []}
@@ -335,7 +340,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
     onCancel={closeLabels}
     onLabelsLoaded={rememberLabels}
     onDone={(ids, known) => { setPicking(null); void handlers.current.setLabels(ids, known); }}
-  /> : null, [pickingOpen, latest?.id, hasMarks, householdId, cachedLabels, selectedLabelKey, marking.busy, closeLabels, rememberLabels]);
+  /> : null, [pickingOpen, hasLatestNote, hasMarks, householdId, cachedLabels, selectedLabelKey, marking.busy, closeLabels, rememberLabels]);
 
   const showToolbar = !desktop && focused && keyboard && insert === null;
   const toolbar = useMemo(() => showToolbar ? <NoteToolbar format={format}
@@ -351,6 +356,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
     }} /> : undefined, [showToolbar, format]);
 
   // 新建标签 inside it is a step of its own, back to this one when it closes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: i18n.language recomputes translated step titles read via handlers ref
   const step = useMemo<RouteWindowStep | null>(() => {
     if (labelChoice && !desktop) return { title: handlers.current.t('labels'), onClose: closeLabels, content: labelChoice, hostsStep: true };
     if (!insert) return null;
@@ -364,6 +370,7 @@ function NoteDocumentBody({ householdId, noteId, note, members, chooseHousehold,
     };
   }, [labelChoice, desktop, closeLabels, insert, i18n.language]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: deletion wrapper changes identity each render; recompute only on visible confirmation state
   const deletionConfirmation = useMemo(
     () => contentDeleteConfirmation('notes', deletion, t('deleteContent:title.notes')),
     // Recompute only when the confirmation dialog's own visible state changes.

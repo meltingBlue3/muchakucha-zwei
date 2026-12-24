@@ -213,7 +213,7 @@ export function RouteWindow({ title, busy = false, children, footer, footerStart
       }
       applySwitch();
     });
-  }, [navigation, busy, centeredConfirmation, confirmation, step, onBackStep, exitAllowed, focused, pane, workspace, draftPrefix]);
+  }, [navigation, busy, centeredConfirmation, step, onBackStep, exitAllowed, focused, pane, workspace, draftPrefix]);
   const { width } = useWindowDimensions();
   const phoneSheet = !pane && size === 'editor' && width < theme.layout.editorSheetBreakpoint;
   const confirmationContent = confirmation ? (

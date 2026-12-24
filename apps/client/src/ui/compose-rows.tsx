@@ -273,7 +273,7 @@ export function ChoiceField<T extends string>({ name, title, icon, summary, opti
         {multiple ? <PickerActions onCancel={close} onConfirm={() => { onChange(draft); close(); }} confirmLabel={t('done')} /> : null}
       </Stack>
     ),
-  } : null, [open, title, close, multiple, name, options, emptyValue, draft, value, children, toggle, onChange]);
+  } : null, [open, title, close, multiple, name, options, emptyValue, draft, value, children, toggle, onChange, t]);
   const inWindow = useWindowStep(desktop ? null : step);
 
   return (

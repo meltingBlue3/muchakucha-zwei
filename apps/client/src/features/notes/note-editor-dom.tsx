@@ -19,7 +19,7 @@ import Suggestion, { exitSuggestion, type SuggestionKeyDownProps, type Suggestio
 import { flip, size, type Middleware } from '@floating-ui/dom';
 import { Markdown } from 'tiptap-markdown';
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { checklists, checklistText, type ChecklistTick } from './checklists';
 
 type Call = DOMImperativeFactory[string];
@@ -526,14 +526,14 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     return layer;
   }, []);
 
-  const report = (editor: Editor, tick?: ChecklistTick) => {
+  const report = useCallback((editor: Editor, tick?: ChecklistTick) => {
     if (composing.current || editor.view.composing) return;
     const content = bodyOf(editor);
     const key = JSON.stringify(content);
     if (key === reported.current) return;
     reported.current = key;
     void callbacks.current.onChange({ ...content, kind: tick ? 'tick' : 'edit', ...(tick ? { tick } : {}) });
-  };
+  }, []);
   const reportFormat = (editor: Editor) => {
     const format = formatOf(editor);
     const key = JSON.stringify(format);
@@ -669,8 +669,8 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     dom.addEventListener('compositionstart', start);
     dom.addEventListener('compositionend', end);
     return () => { clearTimeout(timer); dom.removeEventListener('compositionstart', start); dom.removeEventListener('compositionend', end); };
-    // report reads only refs.
-  }, [editor]);
+    // report reads only refs and stays stable across renders.
+  }, [editor, report]);
 
   // The keyboard, and then the format toolbar above it, each shrink the page: keep
   // the caret's line in sight once the page has taken its new size.

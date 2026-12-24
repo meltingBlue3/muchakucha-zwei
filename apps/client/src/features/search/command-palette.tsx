@@ -144,6 +144,7 @@ export function CommandPalette({ householdId, trigger, onClose }: { householdId:
   const [, setCalendarDate] = useWorkspaceState<string | null>(`view:${householdId}:events:selectedDateIso`, toDateIso(today));
   const focus = useOverlayFocus({ mode: 'dialog', panel, initial: input as unknown as RefObject<View | null>, trigger, onClose });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt is an explicit retry trigger
   useEffect(() => {
     let live = true;
     setFailed(false);
@@ -213,6 +214,7 @@ export function CommandPalette({ householdId, trigger, onClose }: { householdId:
     return [...matchedPages, ...tasks, ...events, ...notes];
   }, [query, content, householdId, pathname, router, go, openItem, setCalendarYear, setCalendarMonth, setCalendarDate, t]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset active option index whenever search query changes
   useEffect(() => { setActive(0); }, [query]);
   const current = Math.min(active, Math.max(0, hits.length - 1));
   const optionId = (index: number) => `${listId}-option-${index}`;
