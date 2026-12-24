@@ -670,7 +670,6 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     dom.addEventListener('compositionend', end);
     return () => { clearTimeout(timer); dom.removeEventListener('compositionstart', start); dom.removeEventListener('compositionend', end); };
     // report reads only refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor]);
 
   // The keyboard, and then the format toolbar above it, each shrink the page: keep

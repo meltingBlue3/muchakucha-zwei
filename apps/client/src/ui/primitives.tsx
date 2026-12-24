@@ -23,6 +23,7 @@ import Info from 'lucide-react-native/icons/info';
 import { BrandLogo } from './brand-logo';
 import { AuthTodaySample } from './auth-today-sample';
 import { KeyboardArea, scrollKeyboardDismissMode } from './keyboard-area';
+import { focusElement } from '../platform/keyboard/focus-element';
 import { SheetActionSlot } from './sheet-action';
 import { theme, type Space, type TextVariant, type Theme } from './theme';
 import { useDesktopDensity } from './use-desktop';
@@ -757,7 +758,7 @@ export const StatusPanel = ({ action, body, focusHeading = true, heading, kind }
   const Icon = success ? CircleCheck : kind === 'offline' ? Info : CircleAlert;
   const color = success ? activeTheme.colors.success : kind === 'expired' ? activeTheme.colors.destructive : activeTheme.colors.ink;
   useEffect(() => {
-    if (focusHeading) (headingRef.current as unknown as { focus?: () => void } | null)?.focus?.();
+    if (focusHeading) focusElement(headingRef.current);
   }, [focusHeading]);
   return (
     <Box

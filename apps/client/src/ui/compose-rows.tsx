@@ -10,6 +10,7 @@ import { FormMessage, Stack, Text } from './primitives';
 import { theme } from './theme';
 import { useWindowStep, type RouteWindowStep } from './window-step';
 import { useTranslation } from '../i18n';
+import { focusElement } from '../platform/keyboard/focus-element';
 
 /**
  * Building blocks of the Google Calendar-style compose sheet shared by the
@@ -243,7 +244,7 @@ export function ChoiceField<T extends string>({ name, title, icon, summary, opti
   const step = useMemo<RouteWindowStep | null>(() => open ? {
     title,
     onClose: close,
-    onReturn: () => (trigger.current as unknown as { focus?(): void } | null)?.focus?.(),
+    onReturn: () => focusElement(trigger.current),
     content: (
       <Stack gap={2}>
         <View accessibilityRole={multiple ? undefined : 'radiogroup'} role={multiple ? 'group' : undefined} accessibilityLabel={name}>

@@ -7,6 +7,7 @@ import Mic from 'lucide-react-native/icons/mic';
 import X from 'lucide-react-native/icons/x';
 import { Button, IconButton, Inline, Spinner, Stack, Text } from '../../ui/primitives';
 import { theme } from '../../ui/theme';
+import { focusElement } from '../../platform/keyboard/focus-element';
 import type { AssistantVoiceInput } from './use-assistant-voice-input';
 
 const METER_BARS = 14;
@@ -75,7 +76,7 @@ export const AssistantComposer = forwardRef<TextInput, {
   const previous = useRef(phase);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
-    if (phase === 'recording') (finish.current as unknown as HTMLElement | null)?.focus();
+    if (phase === 'recording') focusElement(finish.current);
     else if (phase === 'idle' && previous.current !== 'idle') input.current?.focus();
     previous.current = phase;
   }, [phase]);

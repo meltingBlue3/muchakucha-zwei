@@ -11,6 +11,7 @@ import { useWindowStep, type RouteWindowStep } from './window-step';
 import { useDesktop, useDesktopDensity } from './use-desktop';
 import { AnchoredPopover } from './anchored-popover';
 import { useTranslation } from '../i18n';
+import { focusElement } from '../platform/keyboard/focus-element';
 
 export { formatDateLabel } from './date-values';
 
@@ -78,7 +79,7 @@ export function DateField({
     title: title,
     content: panel,
     onClose: close,
-    onReturn: () => (trigger.current as unknown as { focus?(): void } | null)?.focus?.(),
+    onReturn: () => focusElement(trigger.current),
   } : null, [open, title, panel, close, desktop]);
   const inWindow = useWindowStep(step);
 
