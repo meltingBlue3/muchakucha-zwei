@@ -2,6 +2,12 @@ packages:
   - apps/*
   - packages/*
 
+catalog:
+  "@types/pg": "8.20.0"
+  pg: "8.22.0"
+  typescript: "6.0.3"
+  vitest: "4.1.10"
+
 onlyBuiltDependencies:
   - argon2
   - esbuild
