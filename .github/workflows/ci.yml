@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   checks:
-    name: Lint, code health, typecheck, quick tests, OpenAPI drift
+    name: Lint, format, code health, typecheck, quick tests, OpenAPI drift
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,6 +41,10 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: pnpm lint
+
+      - name: Format check
+        if: ${{ !cancelled() }}
+        run: pnpm format:check
 
       - name: Code health
         if: ${{ !cancelled() }}

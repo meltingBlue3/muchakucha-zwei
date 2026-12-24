@@ -46,6 +46,7 @@
     "doubleCastsOutsidePlatform": 5,
     "clientCreateElement": 0,
     "clientEslintDisable": 0,
+    "biomeIgnoreCount": 19,
     "apiHardcodedChineseLines": 110
   }
 }

@@ -45,6 +45,7 @@ const MAX_FILE_LINES = 500;
 const DOUBLE_CAST_RE = /\bas\s+unknown\s+as\b/g;
 const REACT_CREATE_ELEMENT_RE = /\bReact\.createElement\b/g;
 const ESLINT_DISABLE_RE = /\beslint-disable(?:-next-line|-line)?\b/g;
+const BIOME_IGNORE_RE = /\bbiome-ignore(?:-all|-start)?\b/g;
 const CJK_RE = /[\u4e00-\u9fff]/;
 
 function toPosixPath(filePath) {
@@ -127,6 +128,7 @@ function collectMetrics() {
   const doubleCasts = [];
   const clientCreateElements = [];
   const clientEslintDisables = [];
+  const biomeIgnores = [];
   const apiChineseLines = [];
 
   for (const absPath of files) {
@@ -181,6 +183,11 @@ function collectMetrics() {
         }
       }
 
+      const biomeIgnoreCount = countMatches(line, BIOME_IGNORE_RE);
+      for (let k = 0; k < biomeIgnoreCount; k++) {
+        biomeIgnores.push({ file: relPath, line: lineNo, text: line.trim().slice(0, 120) });
+      }
+
       if (isApi && !isAssistantDictionary && !commentOnly[i] && CJK_RE.test(line)) {
         apiChineseLines.push({ file: relPath, line: lineNo, text: line.trim().slice(0, 120) });
       }
@@ -195,6 +202,7 @@ function collectMetrics() {
       doubleCastsOutsidePlatform: doubleCasts.length,
       clientCreateElement: clientCreateElements.length,
       clientEslintDisable: clientEslintDisables.length,
+      biomeIgnoreCount: biomeIgnores.length,
       apiHardcodedChineseLines: apiChineseLines.length,
     },
     details: {
@@ -203,6 +211,7 @@ function collectMetrics() {
       doubleCasts,
       clientCreateElements,
       clientEslintDisables,
+      biomeIgnores,
       apiChineseLines,
     },
   };
@@ -260,6 +269,7 @@ function printReport(result, baseline) {
     ],
     ['clientCreateElement', summary.clientCreateElement, baseMetrics?.clientCreateElement],
     ['clientEslintDisable', summary.clientEslintDisable, baseMetrics?.clientEslintDisable],
+    ['biomeIgnoreCount', summary.biomeIgnoreCount, baseMetrics?.biomeIgnoreCount],
     [
       'apiHardcodedChineseLines',
       summary.apiHardcodedChineseLines,
@@ -315,6 +325,13 @@ function printReport(result, baseline) {
     }
   }
 
+  if (details.biomeIgnores.length > 0) {
+    console.log(`\nbiome-ignore in production code (${details.biomeIgnores.length}):`);
+    for (const item of details.biomeIgnores) {
+      console.log(`  ${item.file}:${item.line}  ${item.text}`);
+    }
+  }
+
   if (details.apiChineseLines.length > 0) {
     console.log(`\nHardcoded Chinese lines in apps/api/src/ (${details.apiChineseLines.length}):`);
     for (const [file, count] of groupByFile(details.apiChineseLines)) {
@@ -334,6 +351,7 @@ function runCheck(result, baseline) {
     ['doubleCastsOutsidePlatform', 'as unknown as outside apps/client/src/platform/'],
     ['clientCreateElement', 'React.createElement in client production code'],
     ['clientEslintDisable', 'eslint-disable in client production code'],
+    ['biomeIgnoreCount', 'biome-ignore directives in production code'],
     [
       'apiHardcodedChineseLines',
       'Hardcoded Chinese lines in apps/api/src/ (excluding assistant-*)',

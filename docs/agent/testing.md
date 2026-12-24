@@ -20,6 +20,9 @@ Widen one boundary at a time after a focused failure. A full sweep — every pro
 ## Commands
 
 ```sh
+pnpm lint                                # Biome linter
+pnpm format:check                        # Biome formatting check
+pnpm health:check                        # production code-health ratchet
 pnpm --recursive typecheck
 pnpm test:quick                          # API unit + client Jest
 pnpm --filter api test:integration       # requires the test database
@@ -28,7 +31,7 @@ pnpm exec playwright test -c playwright.ui.config.ts   # mocked API, no database
 pnpm openapi:check
 ```
 
-CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs the typecheck, `pnpm test:quick`, `pnpm openapi:check`, the API integration tests, and offline Markdown link checks on every pull request to `main`; the Playwright suites are not in CI yet.
+CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) runs `pnpm lint`, `pnpm format:check`, `pnpm health:check`, the typecheck, `pnpm test:quick`, `pnpm openapi:check`, the API integration tests, and offline Markdown link checks on every pull request to `main`; the Playwright suites are not in CI yet.
 
 Filter Playwright by title with `-g`, not by `file:line`: a line filter silently matches nothing once the file shifts. A run started in the background takes an explicit `-c <config>` path; without it Playwright resolves a different config and reports "No tests found".
 
