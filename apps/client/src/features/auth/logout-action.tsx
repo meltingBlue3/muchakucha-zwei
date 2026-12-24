@@ -93,11 +93,42 @@ export const LogoutAction = ({
   return (
     <>
       {/* Drawn like 「离开家庭」 at the foot of 家庭设置: a quiet red entry, not a boxed button. */}
-      <Pressable ref={trigger} accessibilityRole="button" accessibilityLabel={t('logout.action')} onPress={() => setConfirming(true)} style={({ pressed }) => ({ minHeight: activeTheme.controlSizes.touchTarget, flexDirection: 'row', gap: activeTheme.spacing[2], justifyContent: 'center', alignItems: 'center', borderRadius: activeTheme.borderRadii.lg, backgroundColor: pressed ? activeTheme.colors.destructiveSoft : activeTheme.colors.transparent })}>
-        <LogOut size={activeTheme.controlSizes.icon} color={activeTheme.colors.destructive} strokeWidth={activeTheme.controlSizes.iconStroke} />
-        <Text variant="label" color="destructive">{t('logout.action')}</Text>
+      <Pressable
+        ref={trigger}
+        accessibilityRole="button"
+        accessibilityLabel={t('logout.action')}
+        onPress={() => setConfirming(true)}
+        style={({ pressed }) => ({
+          minHeight: activeTheme.controlSizes.touchTarget,
+          flexDirection: 'row',
+          gap: activeTheme.spacing[2],
+          justifyContent: 'center',
+          alignItems: 'center',
+          borderRadius: activeTheme.borderRadii.lg,
+          backgroundColor: pressed
+            ? activeTheme.colors.destructiveSoft
+            : activeTheme.colors.transparent,
+        })}
+      >
+        <LogOut
+          size={activeTheme.controlSizes.icon}
+          color={activeTheme.colors.destructive}
+          strokeWidth={activeTheme.controlSizes.iconStroke}
+        />
+        <Text variant="label" color="destructive">
+          {t('logout.action')}
+        </Text>
       </Pressable>
-      {confirming ? <AppDialog title={t('logout.dialogTitle')} busy={pending} onClose={cancel} trigger={trigger}>{confirmation}</AppDialog> : null}
+      {confirming ? (
+        <AppDialog
+          title={t('logout.dialogTitle')}
+          busy={pending}
+          onClose={cancel}
+          trigger={trigger}
+        >
+          {confirmation}
+        </AppDialog>
+      ) : null}
     </>
   );
 };

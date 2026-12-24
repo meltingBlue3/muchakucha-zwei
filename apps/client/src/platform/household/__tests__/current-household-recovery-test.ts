@@ -21,12 +21,17 @@ describe('native household and invitation recovery stores', () => {
     const before = createNativeCurrentHouseholdStore();
     await before.hydrate();
     await before.setAccessTimestamps({ 'household-a': 100 });
-    const [[timestampsKey]] = (SecureStore.setItemAsync as jest.Mock).mock.calls as [[string, string]];
-    await SecureStore.setItemAsync(timestampsKey, JSON.stringify({
-      'household-a': 100,
-      invalid: 'not-a-number',
-      infinite: Number.POSITIVE_INFINITY,
-    }));
+    const [[timestampsKey]] = (SecureStore.setItemAsync as jest.Mock).mock.calls as [
+      [string, string],
+    ];
+    await SecureStore.setItemAsync(
+      timestampsKey,
+      JSON.stringify({
+        'household-a': 100,
+        invalid: 'not-a-number',
+        infinite: Number.POSITIVE_INFINITY,
+      }),
+    );
 
     const after = createNativeCurrentHouseholdStore();
     await after.hydrate();

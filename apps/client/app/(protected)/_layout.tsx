@@ -4,7 +4,10 @@ import { Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { sessionApiClient, sessionTransport } from '../../src/features/auth/session-runtime';
-import { HouseholdProvider, useHouseholdContext } from '../../src/features/households/household-context';
+import {
+  HouseholdProvider,
+  useHouseholdContext,
+} from '../../src/features/households/household-context';
 import { ReminderSync } from '../../src/features/reminders/reminder-sync';
 import { useTranslation } from '../../src/i18n';
 import { TRANSPARENT_MODAL_ROUTES } from '../../src/platform/layout/modal-routes';
@@ -30,25 +33,25 @@ function ResolvingGate({ children }: { children: ReactNode }) {
 
   return (
     <DialogBackground.Provider value={blurTarget}>
-    <BlurTargetView ref={blurTarget} style={styles.container}>
-      {/* Always keep the Stack mounted so expo-router state survives
+      <BlurTargetView ref={blurTarget} style={styles.container}>
+        {/* Always keep the Stack mounted so expo-router state survives
           household switches and refreshes. */}
-      {children}
-      {viewState === 'resolving' ? (
-        <View style={styles.overlay}>
-          <AppShell accessibilityLabel={t('loading')}>
-            <UIStack
-              accessibilityLabel={t('loadingList')}
-              gap={6}
-              style={styles.spinnerContainer}
-            >
-              <Spinner label={t('loading')} />
-              <Text variant="bodySm">{t('loadingList')}</Text>
-            </UIStack>
-          </AppShell>
-        </View>
-      ) : null}
-    </BlurTargetView>
+        {children}
+        {viewState === 'resolving' ? (
+          <View style={styles.overlay}>
+            <AppShell accessibilityLabel={t('loading')}>
+              <UIStack
+                accessibilityLabel={t('loadingList')}
+                gap={6}
+                style={styles.spinnerContainer}
+              >
+                <Spinner label={t('loading')} />
+                <Text variant="bodySm">{t('loadingList')}</Text>
+              </UIStack>
+            </AppShell>
+          </View>
+        ) : null}
+      </BlurTargetView>
     </DialogBackground.Provider>
   );
 }

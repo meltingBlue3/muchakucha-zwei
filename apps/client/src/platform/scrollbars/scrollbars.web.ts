@@ -22,7 +22,12 @@ function drawsClassicScrollbars(): boolean {
  * has no scrollbar pseudo-elements and takes the standard thin scrollbar.
  */
 export function installScrollbars(): void {
-  if (typeof document === 'undefined' || document.getElementById(STYLE_ID) || !drawsClassicScrollbars()) return;
+  if (
+    typeof document === 'undefined' ||
+    document.getElementById(STYLE_ID) ||
+    !drawsClassicScrollbars()
+  )
+    return;
   const { gutter, thumb, thumbActive } = theme.scrollbar;
   const { scrollbarThumb, scrollbarThumbActive } = theme.colors;
   const style = document.createElement('style');

@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { LABEL_SYSTEM_KEYS, STARTER_LABELS, isDefaultName, labelResponse, starterLabel, type LabelRow } from './starter-labels.js';
+import {
+  LABEL_SYSTEM_KEYS,
+  STARTER_LABELS,
+  isDefaultName,
+  labelResponse,
+  starterLabel,
+  type LabelRow,
+} from './starter-labels.js';
 
 const row = (overrides: Partial<LabelRow>): LabelRow => ({
   id: 'label-1',
@@ -26,7 +33,7 @@ describe('starter labels', () => {
     }
   });
 
-  test('a default name is one of the starter\'s own, in any language', () => {
+  test("a default name is one of the starter's own, in any language", () => {
     const birthday = starterLabel('birthday')!;
     expect(isDefaultName(birthday, '生日')).toBe(true);
     expect(isDefaultName(birthday, '誕生日')).toBe(true);
@@ -39,16 +46,30 @@ describe('starter labels', () => {
 describe('a label as the API reports it', () => {
   test('a starter that keeps its default name carries it in every language, and Chinese as its name', () => {
     expect(labelResponse(row({}))).toEqual({
-      id: 'label-1', householdId: 'household-1', name: '生日', color: '#AD4067', systemKey: 'birthday',
-      localizedNames: { zh: '生日', ja: '誕生日' }, createdBy: 'user-1', createdAt: '2026-11-24T00:00:00.000Z',
+      id: 'label-1',
+      householdId: 'household-1',
+      name: '生日',
+      color: '#AD4067',
+      systemKey: 'birthday',
+      localizedNames: { zh: '生日', ja: '誕生日' },
+      createdBy: 'user-1',
+      createdAt: '2026-11-24T00:00:00.000Z',
     });
   });
 
   test('a renamed starter keeps its key but reads the same everywhere', () => {
-    expect(labelResponse(row({ name: '纪念日' }))).toMatchObject({ name: '纪念日', systemKey: 'birthday', localizedNames: null });
+    expect(labelResponse(row({ name: '纪念日' }))).toMatchObject({
+      name: '纪念日',
+      systemKey: 'birthday',
+      localizedNames: null,
+    });
   });
 
   test('a label someone created has neither', () => {
-    expect(labelResponse(row({ name: '学校', systemKey: null }))).toMatchObject({ name: '学校', systemKey: null, localizedNames: null });
+    expect(labelResponse(row({ name: '学校', systemKey: null }))).toMatchObject({
+      name: '学校',
+      systemKey: null,
+      localizedNames: null,
+    });
   });
 });

@@ -6,11 +6,19 @@ import { lunarAnchorFor } from '../lunar/lunar-recurrence';
 export type RecurrenceInput = RecurrenceDto;
 
 /** Google Calendar's repeat menu: fixed presets plus 自定义…, with a lunar 每年 beside the Gregorian one. */
-export type RecurrencePreset = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'lunarYearly' | 'custom';
+export type RecurrencePreset =
+  'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'lunarYearly' | 'custom';
 export type Frequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 const FREQUENCIES: readonly string[] = ['daily', 'weekly', 'monthly', 'yearly'];
 
-export const PRESET_OPTIONS = ['none', 'daily', 'weekly', 'monthly', 'yearly', 'lunarYearly'] as const satisfies readonly Exclude<RecurrencePreset, 'custom'>[];
+export const PRESET_OPTIONS = [
+  'none',
+  'daily',
+  'weekly',
+  'monthly',
+  'yearly',
+  'lunarYearly',
+] as const satisfies readonly Exclude<RecurrencePreset, 'custom'>[];
 
 export const MAX_INTERVAL = 52;
 export const MAX_COUNT = 1000;
@@ -34,9 +42,13 @@ export function presetOf(rule: RecurrenceDto | null, startDate: string): Recurre
   }
   if (rule.lunar !== undefined) {
     const anchor = lunarAnchorFor(startDate, rule.lunar);
-    return rule.freq === 'yearly' && anchor?.month === rule.lunar.month && anchor.day === rule.lunar.day ? 'lunarYearly' : 'custom';
+    return rule.freq === 'yearly' &&
+      anchor?.month === rule.lunar.month &&
+      anchor.day === rule.lunar.day
+      ? 'lunarYearly'
+      : 'custom';
   }
-  return FREQUENCIES.includes(rule.freq) ? rule.freq as Frequency : 'custom';
+  return FREQUENCIES.includes(rule.freq) ? (rule.freq as Frequency) : 'custom';
 }
 
 /**
@@ -55,7 +67,13 @@ export function presetRule(
   timezone: string,
   previous: RecurrenceDto | null,
 ): RecurrenceDto {
-  const next: RecurrenceDto = { ...(previous ?? {}), freq: preset === 'lunarYearly' ? 'yearly' : preset, interval: 1, startsOn: startDate, timezone };
+  const next: RecurrenceDto = {
+    ...(previous ?? {}),
+    freq: preset === 'lunarYearly' ? 'yearly' : preset,
+    interval: 1,
+    startsOn: startDate,
+    timezone,
+  };
   delete next.endsOn;
   delete next.count;
   delete next.lunar;
@@ -72,15 +90,24 @@ export function presetRule(
  * weekday moves with it, as Google Calendar does. Anchoring an existing rule
  * to a new split date keeps its weekdays.
  */
-export function followStartDate(rule: RecurrenceDto, startDate: string, moveWeekday = true): RecurrenceDto {
+export function followStartDate(
+  rule: RecurrenceDto,
+  startDate: string,
+  moveWeekday = true,
+): RecurrenceDto {
   if (startDate === '' || rule.startsOn === startDate) return rule;
   const next: RecurrenceDto = { ...rule, startsOn: startDate };
   const days = rule.byWeekday ?? [];
-  if (rule.freq === 'weekly' && (days.length === 0 || (moveWeekday && days.length === 1 && days[0] === weekdayOf(rule.startsOn)))) {
+  if (
+    rule.freq === 'weekly' &&
+    (days.length === 0 ||
+      (moveWeekday && days.length === 1 && days[0] === weekdayOf(rule.startsOn)))
+  ) {
     next.byWeekday = [weekdayOf(startDate)];
   }
   // A lunar date moves with the start date as a Gregorian one does.
-  if (rule.lunar !== undefined && moveWeekday) next.lunar = lunarAnchorFor(startDate, rule.lunar) ?? rule.lunar;
+  if (rule.lunar !== undefined && moveWeekday)
+    next.lunar = lunarAnchorFor(startDate, rule.lunar) ?? rule.lunar;
   return next;
 }
 
@@ -103,7 +130,7 @@ export interface CustomDraft {
 }
 
 export function draftFromRule(rule: RecurrenceDto | null, startDate: string): CustomDraft {
-  const freq = rule && FREQUENCIES.includes(rule.freq) ? rule.freq as Frequency : 'weekly';
+  const freq = rule && FREQUENCIES.includes(rule.freq) ? (rule.freq as Frequency) : 'weekly';
   const startsOn = rule?.startsOn || startDate;
   return {
     freq,
@@ -128,15 +155,18 @@ export interface CustomErrors {
 export function validateDraft(draft: CustomDraft, startDate: string): CustomErrors {
   const errors: CustomErrors = {};
   const interval = Number(draft.intervalText);
-  if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL) errors.interval = 'field.invalidInterval';
-  if (draft.freq === 'weekly' && draft.byWeekday.length === 0) errors.byWeekday = 'validation.weekday';
+  if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL)
+    errors.interval = 'field.invalidInterval';
+  if (draft.freq === 'weekly' && draft.byWeekday.length === 0)
+    errors.byWeekday = 'validation.weekday';
   if (draft.ending === 'date') {
     if (draft.endsOn === '') errors.endsOn = 'validation.endRequired';
     else if (draft.endsOn <= startDate) errors.endsOn = 'field.invalidEndOrder';
   }
   if (draft.ending === 'count') {
     const count = Number(draft.countText);
-    if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) errors.count = 'validation.count';
+    if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT)
+      errors.count = 'validation.count';
   }
   return errors;
 }
@@ -144,7 +174,10 @@ export function validateDraft(draft: CustomDraft, startDate: string): CustomErro
 /** Moves the draft's start date; a weekly rule on the old start weekday moves with it. */
 export function moveDraftStart(draft: CustomDraft, startsOn: string): CustomDraft {
   const days = draft.byWeekday;
-  const byWeekday = draft.freq === 'weekly' && days.length === 1 && days[0] === weekdayOf(draft.startsOn) ? [weekdayOf(startsOn)] : days;
+  const byWeekday =
+    draft.freq === 'weekly' && days.length === 1 && days[0] === weekdayOf(draft.startsOn)
+      ? [weekdayOf(startsOn)]
+      : days;
   return { ...draft, startsOn, byWeekday };
 }
 
@@ -156,8 +189,19 @@ export function withDraftStart(rule: RecurrenceDto, draft: CustomDraft): Recurre
   return next;
 }
 
-export function ruleFromDraft(draft: CustomDraft, startDate: string, timezone: string, previous: RecurrenceDto | null): RecurrenceDto {
-  const next: RecurrenceDto = { ...(previous ?? {}), freq: draft.freq, interval: Number(draft.intervalText), startsOn: startDate, timezone };
+export function ruleFromDraft(
+  draft: CustomDraft,
+  startDate: string,
+  timezone: string,
+  previous: RecurrenceDto | null,
+): RecurrenceDto {
+  const next: RecurrenceDto = {
+    ...(previous ?? {}),
+    freq: draft.freq,
+    interval: Number(draft.intervalText),
+    startsOn: startDate,
+    timezone,
+  };
   delete next.endsOn;
   delete next.count;
   delete next.byWeekday;
@@ -165,7 +209,8 @@ export function ruleFromDraft(draft: CustomDraft, startDate: string, timezone: s
   if (draft.freq === 'weekly') next.byWeekday = [...new Set(draft.byWeekday)].sort((a, b) => a - b);
   if (draft.ending === 'date') next.endsOn = draft.endsOn;
   if (draft.ending === 'count') next.count = Number(draft.countText);
-  const anchor = draft.freq === 'yearly' && draft.lunar ? lunarAnchorFor(startDate, previous?.lunar) : null;
+  const anchor =
+    draft.freq === 'yearly' && draft.lunar ? lunarAnchorFor(startDate, previous?.lunar) : null;
   if (anchor !== null) next.lunar = anchor;
   return withoutYearlyMarks(next);
 }
@@ -205,7 +250,8 @@ export function recurrenceInputFromResponse(
   };
 }
 
-export type RecurrenceErrorKey = 'endRequired' | 'endOrder' | 'count' | 'timeZone' | 'weekday' | 'lunar' | 'save';
+export type RecurrenceErrorKey =
+  'endRequired' | 'endOrder' | 'count' | 'timeZone' | 'weekday' | 'lunar' | 'save';
 
 export function recurrenceErrorsFromApi(error: unknown): Record<string, RecurrenceErrorKey> {
   if (typeof error !== 'object' || error === null || !('body' in error)) return {};

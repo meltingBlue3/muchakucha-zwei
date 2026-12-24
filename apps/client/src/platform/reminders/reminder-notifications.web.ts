@@ -1,8 +1,16 @@
-import { getReminderPushToken, unsubscribeReminderPush, webReminderSupport } from './reminder-push.web';
+import {
+  getReminderPushToken,
+  unsubscribeReminderPush,
+  webReminderSupport,
+} from './reminder-push.web';
 import type { NotificationPermission, ReminderNotification } from './reminder-types';
 
 export { webReminderSupport };
-export { REMINDER_ID_PREFIX, type NotificationPermission, type ReminderNotification } from './reminder-types';
+export {
+  REMINDER_ID_PREFIX,
+  type NotificationPermission,
+  type ReminderNotification,
+} from './reminder-types';
 
 export const remindersSupported = webReminderSupport === 'supported';
 export const localAlarmsSupported = false;
@@ -27,7 +35,9 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 
 export async function refreshReminderChannels(): Promise<void> {}
 export async function openNotificationSettings(): Promise<void> {}
-export async function scheduledReminderIds(): Promise<string[]> { return []; }
+export async function scheduledReminderIds(): Promise<string[]> {
+  return [];
+}
 export async function scheduleReminder(_notification: ReminderNotification): Promise<void> {}
 export async function cancelReminder(_id: string): Promise<void> {}
 export async function cancelLocalReminderNotifications(): Promise<void> {}
@@ -37,7 +47,11 @@ export const cancelAllReminders = unsubscribeReminderPush;
 export function onReminderOpened(listener: (url: string) => void): () => void {
   const serviceWorker = navigator.serviceWorker;
   function onMessage({ data }: MessageEvent<{ type?: unknown; url?: unknown } | null>) {
-    if (data?.type === 'reminder-open' && typeof data.url === 'string' && data.url.startsWith('/households/')) {
+    if (
+      data?.type === 'reminder-open' &&
+      typeof data.url === 'string' &&
+      data.url.startsWith('/households/')
+    ) {
       listener(data.url);
     }
   }
@@ -45,4 +59,6 @@ export function onReminderOpened(listener: (url: string) => void): () => void {
   return () => serviceWorker.removeEventListener('message', onMessage);
 }
 
-export async function takeLaunchReminderUrl(): Promise<string | null> { return null; }
+export async function takeLaunchReminderUrl(): Promise<string | null> {
+  return null;
+}

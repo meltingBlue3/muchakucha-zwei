@@ -3,7 +3,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateNoteDto {
-  @ApiProperty({ description: 'Required version read before editing; stale writes return 409 EDIT_CONFLICT.' })
+  @ApiProperty({
+    description: 'Required version read before editing; stale writes return 409 EDIT_CONFLICT.',
+  })
   @IsEditDate()
   expectedUpdatedAt!: string;
 

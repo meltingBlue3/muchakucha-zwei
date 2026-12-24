@@ -1,7 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
 import { Linking, Platform } from 'react-native';
 
-export const backgroundReminderGuide = Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'realme' ? 'realme' : 'android';
+export const backgroundReminderGuide =
+  Platform.OS === 'android' && Platform.constants.Brand.toLowerCase() === 'realme'
+    ? 'realme'
+    : 'android';
 
 const hintKey = 'background-reminder-hint-v1';
 let checked = false;

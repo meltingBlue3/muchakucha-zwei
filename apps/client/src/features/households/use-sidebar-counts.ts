@@ -18,7 +18,10 @@ export interface SidebarCounts {
  * gains focus and again after any saved change in the household; a failed load
  * keeps the last numbers.
  */
-export function useSidebarCounts(householdId: string | null | undefined, enabled: boolean): SidebarCounts | null {
+export function useSidebarCounts(
+  householdId: string | null | undefined,
+  enabled: boolean,
+): SidebarCounts | null {
   const [counts, setCounts] = useState<SidebarCounts | null>(null);
   const generation = useRef(0);
   const load = useCallback(async () => {
@@ -34,22 +37,34 @@ export function useSidebarCounts(householdId: string | null | undefined, enabled
       ]);
       if (request !== generation.current) return;
       // The API pads its range for client time zones; only events on the local date count.
-      const todayEvents = events.events.filter(event => toDateIso(new Date(event.startTime)) <= today && toDateIso(new Date(event.endTime)) >= today);
+      const todayEvents = events.events.filter(
+        (event) =>
+          toDateIso(new Date(event.startTime)) <= today &&
+          toDateIso(new Date(event.endTime)) >= today,
+      );
       const { overdueTasks, todayTasks } = partitionTodayTasks(tasks.tasks);
       setCounts({ today: todayEvents.length + todayTasks.length, overdue: overdueTasks.length });
     } catch {
       // Keep the last numbers; the next focus or change tries again.
     }
   }, [enabled, householdId]);
-  useFocusEffect(useCallback(() => {
-    void load();
-    return () => { generation.current++; };
-  }, [load]));
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+      return () => {
+        generation.current++;
+      };
+    }, [load]),
+  );
   useEffect(() => {
     if (!enabled || !householdId) return undefined;
-    return subscribeContentChanges(changed => { if (changed === householdId) void load(); });
+    return subscribeContentChanges((changed) => {
+      if (changed === householdId) void load();
+    });
   }, [enabled, householdId, load]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset cached sidebar counts whenever householdId changes
-  useEffect(() => { setCounts(null); }, [householdId]);
+  useEffect(() => {
+    setCounts(null);
+  }, [householdId]);
   return enabled ? counts : null;
 }

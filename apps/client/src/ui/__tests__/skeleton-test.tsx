@@ -3,11 +3,14 @@ import { render } from '@testing-library/react-native';
 import { MuchakuchaThemeProvider } from '../primitives';
 import { DetailSkeleton, ListSkeleton, NoteSkeleton, TodaySkeleton } from '../skeleton';
 
-const renderOwned = (node: React.ReactElement) => render(<MuchakuchaThemeProvider>{node}</MuchakuchaThemeProvider>);
+const renderOwned = (node: React.ReactElement) =>
+  render(<MuchakuchaThemeProvider>{node}</MuchakuchaThemeProvider>);
 
 describe('skeleton loading placeholders', () => {
   test('ListSkeleton exposes progress semantics with the caller label', async () => {
-    const view = await renderOwned(<ListSkeleton label="正在加载任务" flush leading="circle" trailing groupLabel />);
+    const view = await renderOwned(
+      <ListSkeleton label="正在加载任务" flush leading="circle" trailing groupLabel />,
+    );
     const progress = view.getByLabelText('正在加载任务');
     expect(progress.props.accessibilityRole).toBe('progressbar');
     expect(progress.props.accessibilityState).toEqual({ busy: true });

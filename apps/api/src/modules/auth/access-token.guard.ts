@@ -26,16 +26,22 @@ export class AccessTokenGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const authorization = request.headers.authorization;
-    const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : undefined;
+    const token = authorization?.startsWith('Bearer ')
+      ? authorization.slice('Bearer '.length)
+      : undefined;
     if (!token) throw this.unauthorized();
 
     try {
-      const claims = await this.jwt.verifyAsync<Record<string, unknown>>(token, { algorithms: ['HS256'] });
-      if (typeof claims.sub !== 'string' || typeof claims.sid !== 'string') throw this.unauthorized();
-      const allowRevokedSession = this.reflector.getAllAndOverride<boolean>(ALLOW_REVOKED_SESSION, [
-        context.getHandler(),
-        context.getClass(),
-      ]) ?? false;
+      const claims = await this.jwt.verifyAsync<Record<string, unknown>>(token, {
+        algorithms: ['HS256'],
+      });
+      if (typeof claims.sub !== 'string' || typeof claims.sid !== 'string')
+        throw this.unauthorized();
+      const allowRevokedSession =
+        this.reflector.getAllAndOverride<boolean>(ALLOW_REVOKED_SESSION, [
+          context.getHandler(),
+          context.getClass(),
+        ]) ?? false;
       const session = await this.prisma.authSession.findFirst({
         where: {
           id: claims.sid,

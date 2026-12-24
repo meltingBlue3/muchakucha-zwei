@@ -10,7 +10,10 @@ function requireDatabaseUrl(): string {
   // timestamps as UTC. Every pooled connection must therefore use UTC, even
   // when the server or connection URL has a different default timezone.
   const url = new URL(databaseUrl);
-  url.searchParams.set('options', [url.searchParams.get('options'), '-c timezone=UTC'].filter(Boolean).join(' '));
+  url.searchParams.set(
+    'options',
+    [url.searchParams.get('options'), '-c timezone=UTC'].filter(Boolean).join(' '),
+  );
   return url.toString();
 }
 

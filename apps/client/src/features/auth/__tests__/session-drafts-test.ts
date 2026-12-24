@@ -1,4 +1,6 @@
-jest.mock('../../../platform/session/session-transport', () => ({ createSessionTransport: () => ({}) }));
+jest.mock('../../../platform/session/session-transport', () => ({
+  createSessionTransport: () => ({}),
+}));
 jest.mock('../../../ui/workspace-runtime', () => ({
   draftWorkspace: { activateAccount: jest.fn(), endSession: jest.fn(), suspendSession: jest.fn() },
 }));
@@ -14,11 +16,14 @@ test('an expired session keeps the account drafts on disk', () => {
   expect(draftWorkspace.endSession).not.toHaveBeenCalled();
 });
 
-test.each(['revoked', 'replayed'] as const)('a %s session clears drafts like sign-out', (reason) => {
-  sessionStateStore.enterReauthenticationRequired(reason);
-  expect(draftWorkspace.endSession).toHaveBeenCalledTimes(1);
-  expect(draftWorkspace.suspendSession).not.toHaveBeenCalled();
-});
+test.each(['revoked', 'replayed'] as const)(
+  'a %s session clears drafts like sign-out',
+  (reason) => {
+    sessionStateStore.enterReauthenticationRequired(reason);
+    expect(draftWorkspace.endSession).toHaveBeenCalledTimes(1);
+    expect(draftWorkspace.suspendSession).not.toHaveBeenCalled();
+  },
+);
 
 test('sign-out clears drafts', () => {
   sessionStateStore.enterUnauthenticated();

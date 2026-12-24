@@ -8,8 +8,6 @@ export const AppStatusBar = () => {
   const activeTheme = useTheme<Theme>();
 
   return (
-    <StatusBar
-      barStyle={activeTheme.colorScheme === 'dark' ? 'light-content' : 'dark-content'}
-    />
+    <StatusBar barStyle={activeTheme.colorScheme === 'dark' ? 'light-content' : 'dark-content'} />
   );
 };

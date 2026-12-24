@@ -10,10 +10,21 @@ const sealingKey = randomBytes(32).toString('base64');
 
 function settingsWith(credentials: AssistantCredentials) {
   const row: ProviderRow = {
-    id: 'provider-1', householdId: actor.householdId, ownerId: actor.userId, name: '家庭模型', protocol: 'openai-compatible',
-    baseUrl: 'https://api.example.com/v1', model: 'family-model', visibility: 'private',
-    encryptedApiKey: new AssistantCredentials(sealingKey).encrypt('sk-test', `${actor.householdId}:${actor.userId}:provider-1`),
-    destinationUpdatedAt: new Date(), createdAt: new Date(), updatedAt: new Date(),
+    id: 'provider-1',
+    householdId: actor.householdId,
+    ownerId: actor.userId,
+    name: '家庭模型',
+    protocol: 'openai-compatible',
+    baseUrl: 'https://api.example.com/v1',
+    model: 'family-model',
+    visibility: 'private',
+    encryptedApiKey: new AssistantCredentials(sealingKey).encrypt(
+      'sk-test',
+      `${actor.householdId}:${actor.userId}:provider-1`,
+    ),
+    destinationUpdatedAt: new Date(),
+    createdAt: new Date(),
+    updatedAt: new Date(),
   };
   const prisma = {
     membership: { findUnique: vi.fn().mockResolvedValue({ id: 'membership-1' }) },
@@ -25,8 +36,14 @@ function settingsWith(credentials: AssistantCredentials) {
 
 describe('assistant provider settings', () => {
   test('a credential is reported usable only when the current server key can open it', async () => {
-    await expect(settingsWith(new AssistantCredentials(sealingKey)).list(actor)).resolves.toMatchObject({ providers: [{ hasCredential: true }] });
-    await expect(settingsWith(new AssistantCredentials(randomBytes(32).toString('base64'))).list(actor)).resolves.toMatchObject({ providers: [{ hasCredential: false }] });
-    await expect(settingsWith(new AssistantCredentials()).list(actor)).resolves.toMatchObject({ providers: [{ hasCredential: false }] });
+    await expect(
+      settingsWith(new AssistantCredentials(sealingKey)).list(actor),
+    ).resolves.toMatchObject({ providers: [{ hasCredential: true }] });
+    await expect(
+      settingsWith(new AssistantCredentials(randomBytes(32).toString('base64'))).list(actor),
+    ).resolves.toMatchObject({ providers: [{ hasCredential: false }] });
+    await expect(settingsWith(new AssistantCredentials()).list(actor)).resolves.toMatchObject({
+      providers: [{ hasCredential: false }],
+    });
   });
 });

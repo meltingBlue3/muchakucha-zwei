@@ -52,7 +52,9 @@ function useNativeReducedMotion(): boolean {
       .then((enabled) => {
         if (active) setReduced(enabled);
       })
-      .catch(() => { /* Keep default animation when the platform does not report it. */ });
+      .catch(() => {
+        /* Keep default animation when the platform does not report it. */
+      });
     const subscription = AccessibilityInfo.addEventListener?.('reduceMotionChanged', setReduced);
     return () => {
       active = false;
@@ -145,7 +147,8 @@ export function SkeletonBlock({
   const nativeReduced = useNativeReducedMotion();
   const opacity = useNativePulseOpacity(nativeReduced);
   const borderRadius = radius === 'xs' ? theme.borderRadii.sm / 2 : theme.borderRadii[radius];
-  const backgroundColor = tone === 'subtle' ? theme.colors.surfaceSubtle : theme.colors.surfaceMuted;
+  const backgroundColor =
+    tone === 'subtle' ? theme.colors.surfaceSubtle : theme.colors.surfaceMuted;
 
   if (Platform.OS === 'web') {
     ensureWebPulseStyle();
@@ -206,7 +209,9 @@ function SkeletonRow({
   trailing: boolean;
 }) {
   const dense = useDesktopDensity();
-  const rowHeight = dense ? theme.layout.desktopRowHeight : theme.controlSizes.touchTarget + theme.spacing[2];
+  const rowHeight = dense
+    ? theme.layout.desktopRowHeight
+    : theme.controlSizes.touchTarget + theme.spacing[2];
   const titleWidth = TITLE_WIDTHS[index % TITLE_WIDTHS.length] ?? '60%';
   const subtitleWidth = SUBTITLE_WIDTHS[index % SUBTITLE_WIDTHS.length] ?? '36%';
 
@@ -228,11 +233,7 @@ function SkeletonRow({
           radius="full"
         />
       ) : leading === 'dot' ? (
-        <SkeletonBlock
-          width={theme.spacing[3]}
-          height={theme.spacing[3]}
-          radius="full"
-        />
+        <SkeletonBlock width={theme.spacing[3]} height={theme.spacing[3]} radius="full" />
       ) : leading === 'time' ? (
         <SkeletonBlock
           width={theme.layout.timeColumn - theme.spacing[3]}
@@ -302,10 +303,15 @@ function SkeletonListPanel({
             paddingHorizontal: bleed ? 0 : theme.spacing[1],
             marginBottom: bleed ? theme.spacing[1] + 2 : theme.spacing[2],
             marginTop: bleed ? theme.spacing[1] : 0,
-            ...(bleed ? { marginHorizontal: theme.spacing[5] - theme.layout.desktopColumnInset } : {}),
+            ...(bleed
+              ? { marginHorizontal: theme.spacing[5] - theme.layout.desktopColumnInset }
+              : {}),
           }}
         >
-          <SkeletonBlock width={theme.layout.fieldLabelColumn + theme.spacing[4]} height={theme.typography.caption.fontSize} />
+          <SkeletonBlock
+            width={theme.layout.fieldLabelColumn + theme.spacing[4]}
+            height={theme.typography.caption.fontSize}
+          />
         </View>
       ) : null}
       <View
@@ -367,13 +373,7 @@ export function ListSkeleton({
 }
 
 /** Placeholder matching a detail pane or detail screen (title + DetailPanel key-value fields). */
-export function DetailSkeleton({
-  label,
-  fields = 4,
-}: {
-  label: string;
-  fields?: number;
-}) {
+export function DetailSkeleton({ label, fields = 4 }: { label: string; fields?: number }) {
   const desktop = useDesktop();
   const rowHeight = desktop ? theme.layout.desktopField : theme.typography.body.lineHeight;
 
@@ -383,7 +383,9 @@ export function DetailSkeleton({
         <Stack gap={2}>
           <SkeletonBlock
             width="66%"
-            height={desktop ? theme.typography.paneTitle.fontSize + 2 : theme.typography.heading.fontSize}
+            height={
+              desktop ? theme.typography.paneTitle.fontSize + 2 : theme.typography.heading.fontSize
+            }
           />
           <SkeletonBlock width="32%" height={theme.typography.meta.fontSize} tone="subtle" />
         </Stack>
@@ -418,7 +420,9 @@ export function DetailSkeleton({
               <View style={{ flex: 1, minWidth: 0 }}>
                 <SkeletonBlock
                   width={FIELD_VALUE_WIDTHS[index % FIELD_VALUE_WIDTHS.length] ?? '52%'}
-                  height={desktop ? theme.typography.bodySm.fontSize : theme.typography.body.fontSize}
+                  height={
+                    desktop ? theme.typography.bodySm.fontSize : theme.typography.body.fontSize
+                  }
                 />
               </View>
             </View>
@@ -445,17 +449,35 @@ export function NoteSkeleton({ label }: { label: string }) {
       >
         <SkeletonBlock width="52%" height={theme.typography.readingTitle.fontSize} radius="sm" />
         <View style={{ flexDirection: 'row', gap: theme.spacing[2] }}>
-          <SkeletonBlock width={theme.layout.fieldLabelColumn} height={theme.spacing[6]} radius="full" tone="subtle" />
-          <SkeletonBlock width={theme.layout.fieldLabelColumn + theme.spacing[4]} height={theme.spacing[6]} radius="full" tone="subtle" />
+          <SkeletonBlock
+            width={theme.layout.fieldLabelColumn}
+            height={theme.spacing[6]}
+            radius="full"
+            tone="subtle"
+          />
+          <SkeletonBlock
+            width={theme.layout.fieldLabelColumn + theme.spacing[4]}
+            height={theme.spacing[6]}
+            radius="full"
+            tone="subtle"
+          />
         </View>
         <Stack gap={3}>
           {NOTE_PARAGRAPH_ONE.map((width, index) => (
-            <SkeletonBlock key={`p1-${index}`} width={width} height={theme.typography.bodySm.fontSize} />
+            <SkeletonBlock
+              key={`p1-${index}`}
+              width={width}
+              height={theme.typography.bodySm.fontSize}
+            />
           ))}
         </Stack>
         <Stack gap={3}>
           {NOTE_PARAGRAPH_TWO.map((width, index) => (
-            <SkeletonBlock key={`p2-${index}`} width={width} height={theme.typography.bodySm.fontSize} />
+            <SkeletonBlock
+              key={`p2-${index}`}
+              width={width}
+              height={theme.typography.bodySm.fontSize}
+            />
           ))}
         </Stack>
       </Stack>
@@ -472,22 +494,55 @@ export function TodaySkeleton({ label }: { label: string }) {
     return (
       <SkeletonRegion label={label}>
         <Stack gap={6}>
-          <SkeletonListPanel rows={3} flush={false} leading="time" subtitle trailing={false} groupLabel />
-          <SkeletonListPanel rows={3} flush={false} leading="circle" subtitle trailing={false} groupLabel />
+          <SkeletonListPanel
+            rows={3}
+            flush={false}
+            leading="time"
+            subtitle
+            trailing={false}
+            groupLabel
+          />
+          <SkeletonListPanel
+            rows={3}
+            flush={false}
+            leading="circle"
+            subtitle
+            trailing={false}
+            groupLabel
+          />
         </Stack>
       </SkeletonRegion>
     );
   }
 
-  const todoWidth = compact ? theme.layout.todayTodoWidth - theme.spacing[10] : theme.layout.todayTodoWidth;
+  const todoWidth = compact
+    ? theme.layout.todayTodoWidth - theme.spacing[10]
+    : theme.layout.todayTodoWidth;
 
   return (
     <SkeletonRegion label={label} style={{ flex: 1, minHeight: 0 }}>
       <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }}>
-        <View style={{ flex: 1, minWidth: 0, paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[4] }}>
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            paddingHorizontal: theme.spacing[5],
+            paddingTop: theme.spacing[4],
+          }}
+        >
           <Stack gap={4}>
-            <SkeletonBlock width={theme.layout.fieldLabelColumn + theme.spacing[4]} height={theme.typography.label.fontSize} />
-            <SkeletonListPanel rows={5} flush={false} leading="time" subtitle trailing={false} groupLabel={false} />
+            <SkeletonBlock
+              width={theme.layout.fieldLabelColumn + theme.spacing[4]}
+              height={theme.typography.label.fontSize}
+            />
+            <SkeletonListPanel
+              rows={5}
+              flush={false}
+              leading="time"
+              subtitle
+              trailing={false}
+              groupLabel={false}
+            />
           </Stack>
         </View>
 
@@ -501,8 +556,18 @@ export function TodaySkeleton({ label }: { label: string }) {
           }}
         >
           <Stack gap={4}>
-            <SkeletonBlock width={theme.layout.fieldLabelColumn} height={theme.typography.label.fontSize} />
-            <SkeletonListPanel rows={4} flush leading="circle" subtitle trailing={false} groupLabel={false} />
+            <SkeletonBlock
+              width={theme.layout.fieldLabelColumn}
+              height={theme.typography.label.fontSize}
+            />
+            <SkeletonListPanel
+              rows={4}
+              flush
+              leading="circle"
+              subtitle
+              trailing={false}
+              groupLabel={false}
+            />
           </Stack>
         </View>
 
@@ -517,7 +582,10 @@ export function TodaySkeleton({ label }: { label: string }) {
             }}
           >
             <Stack gap={5}>
-              <SkeletonBlock width={theme.layout.fieldLabelColumn + theme.spacing[4]} height={theme.typography.label.fontSize} />
+              <SkeletonBlock
+                width={theme.layout.fieldLabelColumn + theme.spacing[4]}
+                height={theme.typography.label.fontSize}
+              />
               <SkeletonBlock height={theme.layout.desktopRowHeight * 5} radius="md" tone="subtle" />
               <View
                 style={{
@@ -527,7 +595,10 @@ export function TodaySkeleton({ label }: { label: string }) {
                 }}
               >
                 <Stack gap={3}>
-                  <SkeletonBlock width={theme.layout.fieldLabelColumn + theme.spacing[4]} height={theme.typography.label.fontSize} />
+                  <SkeletonBlock
+                    width={theme.layout.fieldLabelColumn + theme.spacing[4]}
+                    height={theme.typography.label.fontSize}
+                  />
                   <SkeletonBlock width="84%" height={theme.typography.bodySm.fontSize} />
                   <SkeletonBlock width="68%" height={theme.typography.bodySm.fontSize} />
                   <SkeletonBlock width="74%" height={theme.typography.bodySm.fontSize} />

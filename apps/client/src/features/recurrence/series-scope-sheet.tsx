@@ -8,14 +8,24 @@ import { Banner, ConfirmActions, Stack, Text } from '../../ui/primitives';
 export type SeriesScope = 'this_only' | 'this_and_following';
 export type SeriesScopeMode = 'edit' | 'delete' | 'rule-change';
 
-export function seriesScopeTitle(mode: SeriesScopeMode): string { return i18n.t(`recurrence:scope.${mode}.title`); }
+export function seriesScopeTitle(mode: SeriesScopeMode): string {
+  return i18n.t(`recurrence:scope.${mode}.title`);
+}
 
 /**
  * The scope step shown inside the host window, as in a system calendar: pick
  * 仅此一次 or 此后所有, then confirm. A rule change can only apply from this
  * occurrence on, so 仅此一次 stays visible but unavailable, with the reason.
  */
-export function SeriesScopeContent({ mode, error, onClose, onSelect, submitting = null, confirmLabel, confirmDisabled = false }: {
+export function SeriesScopeContent({
+  mode,
+  error,
+  onClose,
+  onSelect,
+  submitting = null,
+  confirmLabel,
+  confirmDisabled = false,
+}: {
   mode: SeriesScopeMode;
   error?: string | null;
   onClose(): void;
@@ -26,13 +36,19 @@ export function SeriesScopeContent({ mode, error, onClose, onSelect, submitting 
   confirmDisabled?: boolean;
 }) {
   const { t } = useTranslation(['recurrence', 'common', 'deleteContent']);
-  const [scope, setScope] = useState<SeriesScope>(mode === 'rule-change' ? 'this_and_following' : 'this_only');
+  const [scope, setScope] = useState<SeriesScope>(
+    mode === 'rule-change' ? 'this_and_following' : 'this_only',
+  );
   const busy = submitting !== null;
   const deleting = mode === 'delete';
   const rangeLabel = t(deleting ? 'scope.delete.range' : 'scope.range');
   return (
     <Stack gap={3}>
-      {deleting ? <Text variant="label">{rangeLabel}</Text> : <Text>{t(`scope.${mode}.body`)}</Text>}
+      {deleting ? (
+        <Text variant="label">{rangeLabel}</Text>
+      ) : (
+        <Text>{t(`scope.${mode}.body`)}</Text>
+      )}
       <View accessibilityRole="radiogroup" accessibilityLabel={rangeLabel}>
         <OptionRow
           label={t(deleting ? 'scope.delete.thisOnly' : 'scope.thisOnly')}
@@ -51,7 +67,11 @@ export function SeriesScopeContent({ mode, error, onClose, onSelect, submitting 
           onPress={() => setScope('this_and_following')}
         />
       </View>
-      {deleting ? <Text variant="bodySm" color="inkMuted">{t('deleteContent:warning')}</Text> : null}
+      {deleting ? (
+        <Text variant="bodySm" color="inkMuted">
+          {t('deleteContent:warning')}
+        </Text>
+      ) : null}
       {error ? <Banner>{error}</Banner> : null}
       <ConfirmActions
         confirmLabel={confirmLabel ?? (deleting ? t('common:delete') : t('common:save'))}

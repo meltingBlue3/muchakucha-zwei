@@ -12,7 +12,13 @@ import { useTheme } from '@shopify/restyle';
 import type { CreateEventDto, EventResponseDto } from '@muchakucha/api-client';
 import type { Theme } from '../../ui/theme';
 import { Stack, Text, FormActions } from '../../ui/primitives';
-import { FormRow, FormSection, RowMessage, rowIcon, useComposeInputStyles } from '../../ui/compose-rows';
+import {
+  FormRow,
+  FormSection,
+  RowMessage,
+  rowIcon,
+  useComposeInputStyles,
+} from '../../ui/compose-rows';
 import { useDesktopDensity } from '../../ui/use-desktop';
 import { DateField } from '../../ui/date-field';
 import { LabelPicker } from '../labels/label-picker';
@@ -26,7 +32,16 @@ import {
 import { RecurrenceField } from '../recurrence/recurrence-field';
 import { toDateIso } from './calendar-utils';
 import { ReminderField } from '../reminders/reminder-field';
-import { alarmValue, choiceFromValue, choiceValue, DEFAULT_REMINDER, fitChoice, sameChoice, type AlarmOptionValue, type ReminderOptionValue } from '../reminders/reminder-rules';
+import {
+  alarmValue,
+  choiceFromValue,
+  choiceValue,
+  DEFAULT_REMINDER,
+  fitChoice,
+  sameChoice,
+  type AlarmOptionValue,
+  type ReminderOptionValue,
+} from '../reminders/reminder-rules';
 
 type EventInput = Omit<CreateEventDto, 'startTime' | 'endTime' | 'allDay' | 'recurrence'> & {
   startDate: string;
@@ -60,7 +75,10 @@ function localDateTime(date: string, time: string): Date {
  * Moving the start carries the end along so the event keeps its length, as
  * in Google Calendar. An end already before the start is left for the user.
  */
-export function moveEventStart(span: EventSpan, next: Partial<Pick<EventSpan, 'startDate' | 'startTime'>>): EventSpan {
+export function moveEventStart(
+  span: EventSpan,
+  next: Partial<Pick<EventSpan, 'startDate' | 'startTime'>>,
+): EventSpan {
   const moved = { ...span, ...next };
   const oldStart = localDateTime(span.startDate, span.startTime);
   const oldEnd = localDateTime(span.endDate, span.endTime);
@@ -80,7 +98,11 @@ function formOnEntryDate(draft: EventInput, date: string | undefined): EventInpu
   // Date-only arithmetic preserves the number of calendar days across DST.
   const daySpan = Date.parse(draft.endDate) - Date.parse(draft.startDate);
   const end = new Date(Date.parse(date) + daySpan);
-  return { ...draft, startDate: date, endDate: Number.isFinite(end.getTime()) ? end.toISOString().slice(0, 10) : date };
+  return {
+    ...draft,
+    startDate: date,
+    endDate: Number.isFinite(end.getTime()) ? end.toISOString().slice(0, 10) : date,
+  };
 }
 
 interface EventFormProps {
@@ -117,7 +139,18 @@ function eventInputFrom(initial: EventResponseDto): EventInput {
   };
 }
 
-export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, submitLabel, isSubmitting, householdId, selectedLabelIds, onLabelChange }: EventFormProps) {
+export function EventForm({
+  draftKey,
+  initial,
+  defaultDate,
+  onSubmit,
+  onCancel,
+  submitLabel,
+  isSubmitting,
+  householdId,
+  selectedLabelIds,
+  onLabelChange,
+}: EventFormProps) {
   const { t } = useTranslation(['events', 'tasks']);
   const activeTheme = useTheme<Theme>();
   const inputs = useComposeInputStyles();
@@ -135,42 +168,63 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
     return { ...EMPTY_INPUT, startDate: date, endDate: date };
   });
   const form = useMemo(() => formOnEntryDate(draft, defaultDate), [draft, defaultDate]);
-  const setForm = useCallback((update: (current: EventInput) => EventInput) => {
-    setDraft(current => {
-      const next = update(formOnEntryDate(current, defaultDate));
-      return defaultDate ? { ...next, draftEntryDate: defaultDate } : next;
-    });
-  }, [defaultDate, setDraft]);
-  const baseline = useMemo(() => initial ? eventInputFrom(initial) : null, [initial]);
+  const setForm = useCallback(
+    (update: (current: EventInput) => EventInput) => {
+      setDraft((current) => {
+        const next = update(formOnEntryDate(current, defaultDate));
+        return defaultDate ? { ...next, draftEntryDate: defaultDate } : next;
+      });
+    },
+    [defaultDate, setDraft],
+  );
+  const baseline = useMemo(() => (initial ? eventInputFrom(initial) : null), [initial]);
   // Drafts of their own, so the shape of saved form drafts stays as it was.
-  const [reminder, setReminder] = useWorkspaceState<ReminderOptionValue>(draftKey === undefined ? undefined : `${draftKey}:reminder`, () => choiceValue(initial?.myReminder ?? DEFAULT_REMINDER));
-  const [alarm, setAlarm] = useWorkspaceState<AlarmOptionValue>(draftKey === undefined ? undefined : `${draftKey}:alarm`, () => alarmValue(initial?.myReminder ?? DEFAULT_REMINDER));
+  const [reminder, setReminder] = useWorkspaceState<ReminderOptionValue>(
+    draftKey === undefined ? undefined : `${draftKey}:reminder`,
+    () => choiceValue(initial?.myReminder ?? DEFAULT_REMINDER),
+  );
+  const [alarm, setAlarm] = useWorkspaceState<AlarmOptionValue>(
+    draftKey === undefined ? undefined : `${draftKey}:alarm`,
+    () => alarmValue(initial?.myReminder ?? DEFAULT_REMINDER),
+  );
   // An existing series keeps its own anchor when just this occurrence moves.
   // New repeats still follow the event's first date.
   const recurrenceStart = initial?.recurrence?.startsOn ?? form.startDate;
   const [error, setError] = useState<'tasks:saveNetwork' | null>(null);
   const [titleError, setTitleError] = useState<'titleRequired' | null>(null);
   // Start and end checks, shown under the end row.
-  const [timeError, setTimeError] = useState<'invalidTime' | 'endBeforeStart' | 'recurringTooLong' | null>(null);
+  const [timeError, setTimeError] = useState<
+    'invalidTime' | 'endBeforeStart' | 'recurringTooLong' | null
+  >(null);
   const titleInput = useRef<TextInput>(null);
   const titleErrorId = `event-title-error-${useId()}`;
   const [recurrenceErrors, setRecurrenceErrors] = useState<Record<string, RecurrenceErrorKey>>({});
 
-  const updateField = useCallback(<K extends keyof EventInput>(key: K, value: EventInput[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setError(null);
-    if (key === 'title' && typeof value === 'string' && value.trim() !== '') setTitleError(null);
-    if (key === 'endDate' || key === 'endTime' || key === 'allDay' || key === 'recurrence') setTimeError(null);
-    if (key === 'recurrence') setRecurrenceErrors({});
-  }, [setForm]);
+  const updateField = useCallback(
+    <K extends keyof EventInput>(key: K, value: EventInput[K]) => {
+      setForm((prev) => ({ ...prev, [key]: value }));
+      setError(null);
+      if (key === 'title' && typeof value === 'string' && value.trim() !== '') setTitleError(null);
+      if (key === 'endDate' || key === 'endTime' || key === 'allDay' || key === 'recurrence')
+        setTimeError(null);
+      if (key === 'recurrence') setRecurrenceErrors({});
+    },
+    [setForm],
+  );
 
-  const setRecurrence = useCallback((next: RecurrenceInput | null) => updateField('recurrence', next), [updateField]);
-  const moveStart = useCallback((next: Partial<Pick<EventSpan, 'startDate' | 'startTime'>>) => {
-    setForm((prev) => ({ ...prev, ...moveEventStart(prev, next) }));
-    setError(null);
-    setTimeError(null);
-    setRecurrenceErrors({});
-  }, [setForm]);
+  const setRecurrence = useCallback(
+    (next: RecurrenceInput | null) => updateField('recurrence', next),
+    [updateField],
+  );
+  const moveStart = useCallback(
+    (next: Partial<Pick<EventSpan, 'startDate' | 'startTime'>>) => {
+      setForm((prev) => ({ ...prev, ...moveEventStart(prev, next) }));
+      setError(null);
+      setTimeError(null);
+      setRecurrenceErrors({});
+    },
+    [setForm],
+  );
 
   const handleSubmit = useCallback(async () => {
     if (form.title.trim().length === 0) {
@@ -185,14 +239,10 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
 
     // Validate end is after start
     const startDateTime = new Date(
-      form.allDay
-        ? `${form.startDate}T00:00:00`
-        : `${form.startDate}T${form.startTime}:00`,
+      form.allDay ? `${form.startDate}T00:00:00` : `${form.startDate}T${form.startTime}:00`,
     );
     const endDateTime = new Date(
-      form.allDay
-        ? `${form.endDate}T23:59:59`
-        : `${form.endDate}T${form.endTime}:00`,
+      form.allDay ? `${form.endDate}T23:59:59` : `${form.endDate}T${form.endTime}:00`,
     );
     if (!Number.isFinite(startDateTime.getTime()) || !Number.isFinite(endDateTime.getTime())) {
       setTimeError('invalidTime');
@@ -207,7 +257,10 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
     // before the round trip rather than after a 400 comes back. A
     // non-recurring event has no such cap — only the recurring branch
     // derives a per-occurrence duration from this span.
-    if (form.recurrence !== null && endDateTime.getTime() - startDateTime.getTime() > 24 * 60 * 60 * 1000) {
+    if (
+      form.recurrence !== null &&
+      endDateTime.getTime() - startDateTime.getTime() > 24 * 60 * 60 * 1000
+    ) {
       setTimeError('recurringTooLong');
       return;
     }
@@ -231,10 +284,13 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
     data.description = (form.description ?? '').trim();
     data.location = (form.location ?? '').trim();
     const myReminder = fitChoice(choiceFromValue(reminder, alarm), form.allDay);
-    if (initial !== undefined || !sameChoice(myReminder, DEFAULT_REMINDER)) data.myReminder = myReminder;
+    if (initial !== undefined || !sameChoice(myReminder, DEFAULT_REMINDER))
+      data.myReminder = myReminder;
 
     try {
-      await onSubmit(data, { contentChanged: baseline === null || JSON.stringify(form) !== JSON.stringify(baseline) });
+      await onSubmit(data, {
+        contentChanged: baseline === null || JSON.stringify(form) !== JSON.stringify(baseline),
+      });
     } catch (submitError: unknown) {
       const fieldErrors = recurrenceErrorsFromApi(submitError);
       if (Object.keys(fieldErrors).length > 0) {
@@ -261,14 +317,18 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
           maxLength={200}
           accessibilityLabel={t('titleField')}
           aria-invalid={titleError !== null}
-          {...(titleError === null ? {} : { 'aria-describedby': titleErrorId, accessibilityHint: t(titleError) })}
+          {...(titleError === null
+            ? {}
+            : { 'aria-describedby': titleErrorId, accessibilityHint: t(titleError) })}
         />
       </FormRow>
       {titleError !== null ? <RowMessage id={titleErrorId}>{t(titleError)}</RowMessage> : null}
 
       <FormSection>
         <FormRow icon={rowIcon(Clock)}>
-          <Text variant={dense ? 'bodySm' : 'body'} style={{ flex: 1 }}>{t('allDay')}</Text>
+          <Text variant={dense ? 'bodySm' : 'body'} style={{ flex: 1 }}>
+            {t('allDay')}
+          </Text>
           <Switch
             disabled={isSubmitting}
             accessibilityLabel={t('allDayField')}
@@ -281,15 +341,49 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
           />
         </FormRow>
         <FormRow>
-          <DateField appearance="plain" disabled={isSubmitting} value={form.startDate} onChange={(v) => moveStart({ startDate: v })} mode="date" placeholder={t('selectStartDate')} accessibilityLabel={t('startDate')} />
+          <DateField
+            appearance="plain"
+            disabled={isSubmitting}
+            value={form.startDate}
+            onChange={(v) => moveStart({ startDate: v })}
+            mode="date"
+            placeholder={t('selectStartDate')}
+            accessibilityLabel={t('startDate')}
+          />
           {!form.allDay && (
-            <DateField appearance="plain" align="end" disabled={isSubmitting} value={form.startTime} onChange={(v) => moveStart({ startTime: v })} mode="time" placeholder={t('startTime')} accessibilityLabel={t('startTime')} />
+            <DateField
+              appearance="plain"
+              align="end"
+              disabled={isSubmitting}
+              value={form.startTime}
+              onChange={(v) => moveStart({ startTime: v })}
+              mode="time"
+              placeholder={t('startTime')}
+              accessibilityLabel={t('startTime')}
+            />
           )}
         </FormRow>
         <FormRow>
-          <DateField appearance="plain" disabled={isSubmitting} value={form.endDate} onChange={(v) => updateField('endDate', v)} mode="date" placeholder={t('selectEndDate')} accessibilityLabel={t('endDate')} />
+          <DateField
+            appearance="plain"
+            disabled={isSubmitting}
+            value={form.endDate}
+            onChange={(v) => updateField('endDate', v)}
+            mode="date"
+            placeholder={t('selectEndDate')}
+            accessibilityLabel={t('endDate')}
+          />
           {!form.allDay && (
-            <DateField appearance="plain" align="end" disabled={isSubmitting} value={form.endTime} onChange={(v) => updateField('endTime', v)} mode="time" placeholder={t('endTime')} accessibilityLabel={t('endTime')} />
+            <DateField
+              appearance="plain"
+              align="end"
+              disabled={isSubmitting}
+              value={form.endTime}
+              onChange={(v) => updateField('endTime', v)}
+              mode="time"
+              placeholder={t('endTime')}
+              accessibilityLabel={t('endTime')}
+            />
           )}
         </FormRow>
         {timeError !== null ? <RowMessage>{t(timeError)}</RowMessage> : null}
@@ -310,7 +404,10 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
           recurring={form.recurrence !== null}
           value={choiceFromValue(reminder, alarm)}
           disabled={isSubmitting}
-          onChange={(choice) => { setReminder(choiceValue(choice)); setAlarm(alarmValue(choice)); }}
+          onChange={(choice) => {
+            setReminder(choiceValue(choice));
+            setAlarm(alarmValue(choice));
+          }}
         />
       </FormSection>
 
@@ -337,7 +434,13 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
             onChangeText={(v) => updateField('description', v)}
             placeholder={t('tasks:addDescription')}
             placeholderTextColor={activeTheme.colors.inkMuted}
-            style={[inputs.row, { minHeight: activeTheme.spacing[16] + activeTheme.spacing[4], textAlignVertical: 'top' }]}
+            style={[
+              inputs.row,
+              {
+                minHeight: activeTheme.spacing[16] + activeTheme.spacing[4],
+                textAlignVertical: 'top',
+              },
+            ]}
             multiline
             numberOfLines={4}
             accessibilityLabel={t('descriptionField')}
@@ -345,28 +448,40 @@ export function EventForm({ draftKey, initial, defaultDate, onSubmit, onCancel, 
         </FormRow>
       </FormSection>
 
-      {householdId !== undefined && selectedLabelIds !== undefined && onLabelChange !== undefined && (
-        <FormSection>
-          <FormRow align="start" icon={rowIcon(Tag)}>
-            <View style={{ flex: 1, paddingVertical: activeTheme.spacing[3] }}>
-              <LabelPicker
-                householdId={householdId}
-                selectedLabelIds={selectedLabelIds}
-                onChange={onLabelChange}
-              />
-            </View>
-          </FormRow>
-        </FormSection>
-      )}
+      {householdId !== undefined &&
+        selectedLabelIds !== undefined &&
+        onLabelChange !== undefined && (
+          <FormSection>
+            <FormRow align="start" icon={rowIcon(Tag)}>
+              <View style={{ flex: 1, paddingVertical: activeTheme.spacing[3] }}>
+                <LabelPicker
+                  householdId={householdId}
+                  selectedLabelIds={selectedLabelIds}
+                  onChange={onLabelChange}
+                />
+              </View>
+            </FormRow>
+          </FormSection>
+        )}
 
       {/* Error */}
       {error !== null && (
-        <Text variant="bodySm" color="destructive" accessibilityRole="alert" style={{ marginTop: activeTheme.spacing[4] }}>
+        <Text
+          variant="bodySm"
+          color="destructive"
+          accessibilityRole="alert"
+          style={{ marginTop: activeTheme.spacing[4] }}
+        >
           {t(error)}
         </Text>
       )}
 
-      <FormActions onCancel={onCancel} onSubmit={() => void handleSubmit()} submitting={isSubmitting} submitLabel={submitLabel} />
+      <FormActions
+        onCancel={onCancel}
+        onSubmit={() => void handleSubmit()}
+        submitting={isSubmitting}
+        submitLabel={submitLabel}
+      />
     </Stack>
   );
 }

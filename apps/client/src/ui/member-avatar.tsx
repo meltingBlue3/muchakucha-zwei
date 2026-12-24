@@ -27,7 +27,12 @@ export function memberInitial(name: string): string {
  * A family member as a colored circle with their initial. Decorative by
  * default: the surrounding text or the group label names the person.
  */
-export function MemberAvatar({ id, name, size = 'md', ring = false }: {
+export function MemberAvatar({
+  id,
+  name,
+  size = 'md',
+  ring = false,
+}: {
   id: string;
   name: string;
   size?: AvatarSize;
@@ -47,7 +52,9 @@ export function MemberAvatar({ id, name, size = 'md', ring = false }: {
         backgroundColor: memberColor(id),
         alignItems: 'center',
         justifyContent: 'center',
-        ...(ring ? { borderWidth: theme.borderWidths.focus, borderColor: theme.colors.surface } : {}),
+        ...(ring
+          ? { borderWidth: theme.borderWidths.focus, borderColor: theme.colors.surface }
+          : {}),
       }}
     >
       <Text
@@ -66,7 +73,11 @@ export function MemberAvatar({ id, name, size = 'md', ring = false }: {
  * Who an item belongs to, as overlapping avatars. Announced once as
  * "负责人：小林、妈妈" so the circles never need to be read one by one.
  */
-export function AvatarStack({ members, max = 3, label }: {
+export function AvatarStack({
+  members,
+  max = 3,
+  label,
+}: {
   members: Array<{ id: string; name: string }>;
   max?: number;
   label?: string;
@@ -79,7 +90,10 @@ export function AvatarStack({ members, max = 3, label }: {
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={t('common:fieldValue', { label: label ?? t('assignee'), value: members.map(member => member.name).join('、') })}
+      accessibilityLabel={t('common:fieldValue', {
+        label: label ?? t('assignee'),
+        value: members.map((member) => member.name).join('、'),
+      })}
       style={{ flexDirection: 'row', alignItems: 'center' }}
     >
       {shown.map((member, index) => (
@@ -87,7 +101,11 @@ export function AvatarStack({ members, max = 3, label }: {
           <MemberAvatar id={member.id} name={member.name} size="sm" ring />
         </View>
       ))}
-      {hidden > 0 ? <Text variant="caption" style={{ marginLeft: theme.spacing[1] }}>+{hidden}</Text> : null}
+      {hidden > 0 ? (
+        <Text variant="caption" style={{ marginLeft: theme.spacing[1] }}>
+          +{hidden}
+        </Text>
+      ) : null}
     </View>
   );
 }

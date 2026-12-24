@@ -9,7 +9,8 @@ export function useResourceNavigation() {
   const desktop = useDesktop();
   return (href: `/households/${string}`) => {
     rememberRouteTrigger();
-    if (desktop && /\/(tasks|events|notes|recurrence-rules)\/[^/]+(?:\/edit)?$/.test(pathname)) router.replace(href);
+    if (desktop && /\/(tasks|events|notes|recurrence-rules)\/[^/]+(?:\/edit)?$/.test(pathname))
+      router.replace(href);
     else router.push(href);
   };
 }

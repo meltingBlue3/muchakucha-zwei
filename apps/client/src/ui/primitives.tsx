@@ -1,6 +1,14 @@
 import { ThemeProvider, createBox, createText, useTheme } from '@shopify/restyle';
 import type { PropsWithChildren, ReactElement, ReactNode } from 'react';
-import React, { createContext, forwardRef, useContext, useEffect, useId, useRef, useState } from 'react';
+import React, {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -84,10 +92,7 @@ export const Inline = ({ children, gap = 2, style, ...props }: LayoutProps) => {
   return (
     <View
       {...props}
-      style={[
-        { alignItems: 'center', flexDirection: 'row', gap: activeTheme.spacing[gap] },
-        style,
-      ]}
+      style={[{ alignItems: 'center', flexDirection: 'row', gap: activeTheme.spacing[gap] }, style]}
     >
       {children}
     </View>
@@ -126,7 +131,13 @@ const defaultHeadingLevel = (variant: TextVariant): 1 | 2 | 3 =>
 
 export const Heading = forwardRef<React.ElementRef<typeof RestyleText>, HeadingProps>(
   ({ variant = 'heading', level, ...props }, ref) => (
-    <Text accessibilityRole="header" aria-level={level ?? defaultHeadingLevel(variant)} ref={ref} variant={variant} {...props} />
+    <Text
+      accessibilityRole="header"
+      aria-level={level ?? defaultHeadingLevel(variant)}
+      ref={ref}
+      variant={variant}
+      {...props}
+    />
   ),
 );
 
@@ -136,9 +147,28 @@ Heading.displayName = 'Heading';
  * A one-word tag beside a title or a date, such as 高, 紧急 or 今天: muted for
  * a plain fact, vermilion on its soft wash when it asks for attention.
  */
-export const Chip = ({ children, tone = 'muted' }: { children: string; tone?: 'muted' | 'accent' }) => (
-  <View style={{ borderRadius: theme.borderRadii.sm / 2, paddingHorizontal: theme.spacing[1] + 1, backgroundColor: tone === 'accent' ? theme.colors.accentSoft : theme.colors.surfaceMuted, flexShrink: 0 }}>
-    <Text variant="caption" color={tone === 'accent' ? 'accentStrong' : 'inkMuted'} style={theme.typography.tag}>{children}</Text>
+export const Chip = ({
+  children,
+  tone = 'muted',
+}: {
+  children: string;
+  tone?: 'muted' | 'accent';
+}) => (
+  <View
+    style={{
+      borderRadius: theme.borderRadii.sm / 2,
+      paddingHorizontal: theme.spacing[1] + 1,
+      backgroundColor: tone === 'accent' ? theme.colors.accentSoft : theme.colors.surfaceMuted,
+      flexShrink: 0,
+    }}
+  >
+    <Text
+      variant="caption"
+      color={tone === 'accent' ? 'accentStrong' : 'inkMuted'}
+      style={theme.typography.tag}
+    >
+      {children}
+    </Text>
   </View>
 );
 
@@ -177,12 +207,19 @@ type ButtonProps = Omit<PressableProps, 'children'> & {
   trailingIcon?: (color: string) => React.ReactNode;
 };
 
-export const getButtonFill = (state: { disabled: boolean; pressed: boolean }, tone: Exclude<ButtonTone, 'secondary'> = 'primary'): string =>
+export const getButtonFill = (
+  state: { disabled: boolean; pressed: boolean },
+  tone: Exclude<ButtonTone, 'secondary'> = 'primary',
+): string =>
   state.disabled
     ? theme.colors.disabled
     : tone === 'destructive'
-      ? state.pressed ? theme.colors.destructivePressed : theme.colors.destructive
-      : state.pressed ? theme.colors.primaryPressed : theme.colors.primary;
+      ? state.pressed
+        ? theme.colors.destructivePressed
+        : theme.colors.destructive
+      : state.pressed
+        ? theme.colors.primaryPressed
+        : theme.colors.primary;
 
 /**
  * Button's Web focus ring: a vermilion outline drawn outside the pill, so
@@ -191,10 +228,26 @@ export const getButtonFill = (state: { disabled: boolean; pressed: boolean }, to
  */
 const webFocusRing = (focused: boolean) =>
   Platform.OS === 'web' && focused
-    ? { outlineColor: theme.colors.focusRing, outlineOffset: theme.focus.offset, outlineStyle: 'solid' as const, outlineWidth: theme.focus.width }
+    ? {
+        outlineColor: theme.colors.focusRing,
+        outlineOffset: theme.focus.offset,
+        outlineStyle: 'solid' as const,
+        outlineWidth: theme.focus.width,
+      }
     : {};
 
-export const Button = ({ disabled, label, loading = false, tone = 'primary', expanded, size = 'regular', icon, trailingIcon, style, ...props }: ButtonProps) => {
+export const Button = ({
+  disabled,
+  label,
+  loading = false,
+  tone = 'primary',
+  expanded,
+  size = 'regular',
+  icon,
+  trailingIcon,
+  style,
+  ...props
+}: ButtonProps) => {
   const activeTheme = useTheme<Theme>();
   const { t } = useTranslation();
   const dense = useDesktopDensity();
@@ -210,7 +263,11 @@ export const Button = ({ disabled, label, loading = false, tone = 'primary', exp
       {...pressableProps}
       accessibilityLabel={pressableProps.accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ busy: loading, disabled: unavailable, ...(expanded === undefined ? {} : { expanded }) }}
+      accessibilityState={{
+        busy: loading,
+        disabled: unavailable,
+        ...(expanded === undefined ? {} : { expanded }),
+      }}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
       disabled={unavailable}
       onBlur={(event) => {
@@ -224,35 +281,81 @@ export const Button = ({ disabled, label, loading = false, tone = 'primary', exp
       style={(state) => [
         {
           alignItems: 'center',
-          backgroundColor: tone === 'secondary' && !unavailable
-            ? state.pressed ? activeTheme.colors.surfaceMuted : activeTheme.colors.surface
-            : getButtonFill({ disabled: unavailable, pressed: state.pressed }, tone === 'destructive' ? 'destructive' : 'primary'),
+          backgroundColor:
+            tone === 'secondary' && !unavailable
+              ? state.pressed
+                ? activeTheme.colors.surfaceMuted
+                : activeTheme.colors.surface
+              : getButtonFill(
+                  { disabled: unavailable, pressed: state.pressed },
+                  tone === 'destructive' ? 'destructive' : 'primary',
+                ),
           // A secondary button on a white surface needs an edge to read as a button; focus still wins.
-          borderColor: focused ? activeTheme.colors.focusRing : tone === 'secondary' && !unavailable ? activeTheme.colors.outline : activeTheme.colors.transparent,
+          borderColor: focused
+            ? activeTheme.colors.focusRing
+            : tone === 'secondary' && !unavailable
+              ? activeTheme.colors.outline
+              : activeTheme.colors.transparent,
           borderRadius: activeTheme.borderRadii.full,
           borderWidth: activeTheme.borderWidths.default,
           flexDirection: 'row',
           gap: activeTheme.spacing[2],
           justifyContent: 'center',
-          minHeight: auth ? activeTheme.layout.authControl : dense ? activeTheme.layout.desktopControl : compact ? activeTheme.controlSizes.compact : activeTheme.controlSizes.primary,
-          minWidth: dense ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget,
-          paddingHorizontal: dense ? activeTheme.spacing[3] + 2 : compact ? activeTheme.spacing[4] : activeTheme.spacing[5],
-          ...(dense && icon ? { paddingLeft: activeTheme.spacing[3], gap: activeTheme.spacing[1] + 2 } : {}),
+          minHeight: auth
+            ? activeTheme.layout.authControl
+            : dense
+              ? activeTheme.layout.desktopControl
+              : compact
+                ? activeTheme.controlSizes.compact
+                : activeTheme.controlSizes.primary,
+          minWidth: dense
+            ? activeTheme.layout.desktopControl
+            : activeTheme.controlSizes.touchTarget,
+          paddingHorizontal: dense
+            ? activeTheme.spacing[3] + 2
+            : compact
+              ? activeTheme.spacing[4]
+              : activeTheme.spacing[5],
+          ...(dense && icon
+            ? { paddingLeft: activeTheme.spacing[3], gap: activeTheme.spacing[1] + 2 }
+            : {}),
           ...webFocusRing(focused),
         },
         typeof style === 'function' ? style(state) : style,
       ]}
     >
-      {loading ? <Spinner inverse={tone !== 'secondary'} label={t('labelProcessing', { label })} /> : null}
-      {icon && !loading ? icon(unavailable ? activeTheme.colors.inkMuted : tone === 'secondary' ? activeTheme.colors.ink : activeTheme.colors.surface) : null}
+      {loading ? (
+        <Spinner inverse={tone !== 'secondary'} label={t('labelProcessing', { label })} />
+      ) : null}
+      {icon && !loading
+        ? icon(
+            unavailable
+              ? activeTheme.colors.inkMuted
+              : tone === 'secondary'
+                ? activeTheme.colors.ink
+                : activeTheme.colors.surface,
+          )
+        : null}
       {/* Desktop controls are 32px pills, so their labels drop to 13. */}
-      <Text variant={compact || dense ? 'label' : 'button'} color={unavailable ? 'inkMuted' : tone === 'secondary' ? 'ink' : 'surface'} style={dense ? { fontSize: activeTheme.textVariants.meta.fontSize } : undefined}>{label}</Text>
+      <Text
+        variant={compact || dense ? 'label' : 'button'}
+        color={unavailable ? 'inkMuted' : tone === 'secondary' ? 'ink' : 'surface'}
+        style={dense ? { fontSize: activeTheme.textVariants.meta.fontSize } : undefined}
+      >
+        {label}
+      </Text>
       {trailingIcon ? trailingIcon(activeTheme.colors.inkMuted) : null}
     </Pressable>
   );
 };
 
-export function FormActions({ onCancel, onSubmit, submitting, submitLabel, disabled = false }: {
+export function FormActions({
+  onCancel,
+  onSubmit,
+  submitting,
+  submitLabel,
+  disabled = false,
+}: {
   onCancel(): void;
   onSubmit(): void;
   submitting: boolean;
@@ -268,15 +371,33 @@ export function FormActions({ onCancel, onSubmit, submitting, submitLabel, disab
   cancel.current = onCancel;
   useEffect(() => {
     if (!sheet) return;
-    sheet({ label: submitLabel, submitting, disabled, onPress: () => submit.current(), onCancel: () => cancel.current() });
+    sheet({
+      label: submitLabel,
+      submitting,
+      disabled,
+      onPress: () => submit.current(),
+      onCancel: () => cancel.current(),
+    });
     return () => sheet(null);
   }, [sheet, submitLabel, submitting, disabled]);
   // A compact editor sheet shows the submit in its header and cancels through its close button.
   if (sheet) return null;
   return (
     <Inline gap={3} style={{ marginTop: theme.spacing[4] }}>
-      <Button label={t('cancel')} tone="secondary" disabled={submitting} onPress={onCancel} style={{ flex: 1 }} />
-      <Button label={submitLabel} loading={submitting} disabled={disabled} onPress={onSubmit} style={{ flex: 2 }} />
+      <Button
+        label={t('cancel')}
+        tone="secondary"
+        disabled={submitting}
+        onPress={onCancel}
+        style={{ flex: 1 }}
+      />
+      <Button
+        label={submitLabel}
+        loading={submitting}
+        disabled={disabled}
+        onPress={onSubmit}
+        style={{ flex: 2 }}
+      />
     </Inline>
   );
 }
@@ -318,7 +439,14 @@ export function ConfirmActions({
   const { t } = useTranslation();
   const cancelFocus = useContext(ConfirmCancelFocus);
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: alignEnd ? 'flex-end' : 'flex-start', gap: theme.spacing[3] }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: alignEnd ? 'flex-end' : 'flex-start',
+        gap: theme.spacing[3],
+      }}
+    >
       <Button
         ref={cancelFocus}
         label={cancelLabel ?? t('cancel')}
@@ -350,7 +478,14 @@ type IconButtonProps = Omit<PressableProps, 'children'> & {
   appearance?: 'outlined' | 'plain';
 };
 
-export const IconButton = ({ icon, label, style, visibleLabel = false, appearance = 'outlined', ...props }: IconButtonProps) => {
+export const IconButton = ({
+  icon,
+  label,
+  style,
+  visibleLabel = false,
+  appearance = 'outlined',
+  ...props
+}: IconButtonProps) => {
   const activeTheme = useTheme<Theme>();
   const dense = useDesktopDensity();
   return (
@@ -361,15 +496,24 @@ export const IconButton = ({ icon, label, style, visibleLabel = false, appearanc
       style={(state) => [
         {
           alignItems: 'center',
-          backgroundColor: state.pressed ? activeTheme.colors.surfaceMuted : appearance === 'plain' ? activeTheme.colors.transparent : activeTheme.colors.surface,
-          borderColor: appearance === 'plain' ? activeTheme.colors.transparent : activeTheme.colors.outline,
+          backgroundColor: state.pressed
+            ? activeTheme.colors.surfaceMuted
+            : appearance === 'plain'
+              ? activeTheme.colors.transparent
+              : activeTheme.colors.surface,
+          borderColor:
+            appearance === 'plain' ? activeTheme.colors.transparent : activeTheme.colors.outline,
           borderRadius: activeTheme.borderRadii.full,
           borderWidth: activeTheme.borderWidths.default,
           flexDirection: 'row',
           gap: activeTheme.spacing[2],
           justifyContent: 'center',
-          minHeight: dense ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget,
-          minWidth: dense ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget,
+          minHeight: dense
+            ? activeTheme.layout.desktopControl
+            : activeTheme.controlSizes.touchTarget,
+          minWidth: dense
+            ? activeTheme.layout.desktopControl
+            : activeTheme.controlSizes.touchTarget,
         },
         typeof style === 'function' ? style(state) : style,
       ]}
@@ -393,10 +537,32 @@ type FieldProps = TextInputProps & {
 };
 
 /** Kept for screen readers and `aria-labelledby`, out of sight. */
-const visuallyHidden = { position: 'absolute' as const, width: 1, height: 1, overflow: 'hidden' as const, opacity: 0 };
+const visuallyHidden = {
+  position: 'absolute' as const,
+  width: 1,
+  height: 1,
+  overflow: 'hidden' as const,
+  opacity: 0,
+};
 
 export const TextField = forwardRef<NativeTextInput, FieldProps>(
-  ({ disabled, error, hint, submitAttempt, trailing, label, hideLabel = false, nativeID, onBlur, onFocus, style, ...props }, ref) => {
+  (
+    {
+      disabled,
+      error,
+      hint,
+      submitAttempt,
+      trailing,
+      label,
+      hideLabel = false,
+      nativeID,
+      onBlur,
+      onFocus,
+      style,
+      ...props
+    },
+    ref,
+  ) => {
     const activeTheme = useTheme<Theme>();
     const dense = useDesktopDensity();
     const auth = useContext(AuthControlSizes);
@@ -420,61 +586,87 @@ export const TextField = forwardRef<NativeTextInput, FieldProps>(
     }, [error, submitAttempt]);
     return (
       <Stack gap={2}>
-        <Text nativeID={`${inputId}-label`} variant="label" style={hideLabel ? visuallyHidden : undefined}>
+        <Text
+          nativeID={`${inputId}-label`}
+          variant="label"
+          style={hideLabel ? visuallyHidden : undefined}
+        >
           {label}
         </Text>
         <View>
-        <NativeTextInput
-          {...props}
-          accessibilityLabel={label}
-          accessibilityState={{ disabled }}
-          aria-describedby={error ? errorId : hint ? `${inputId}-hint` : undefined}
-          aria-invalid={Boolean(error)}
-          aria-labelledby={`${inputId}-label`}
-          editable={!disabled}
-          nativeID={inputId}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          ref={ref}
-          style={[
-            {
-              backgroundColor: disabled ? activeTheme.colors.surfaceMuted : activeTheme.colors.surface,
-              borderColor: error
-                ? activeTheme.colors.destructive
-                : focused
-                  ? activeTheme.colors.ink
-                  : activeTheme.colors.border,
-              borderRadius: activeTheme.borderRadii.md,
-              borderWidth: focused
-                ? activeTheme.borderWidths.focus
-                : activeTheme.borderWidths.default,
-              color: activeTheme.colors.ink,
-              fontFamily: activeTheme.fontFamilies.regular,
-              fontSize: activeTheme.typography.body.fontSize,
-              lineHeight: activeTheme.typography.body.lineHeight,
-              minHeight: auth ? activeTheme.layout.authControl : dense ? activeTheme.layout.desktopField : activeTheme.controlSizes.field,
-              paddingHorizontal: activeTheme.spacing[4],
-              ...(trailing ? { paddingRight: activeTheme.spacing[16] } : {}),
-              ...(Platform.OS === 'web' && preferences.forcedColors
-                ? {
-                    outlineColor: 'CanvasText',
-                    outlineStyle: 'solid',
-                    outlineWidth: activeTheme.borderWidths.focus,
-                  }
-                : {}),
-            },
-            style,
-          ]}
-        />
-        {trailing ? <View style={{ position: 'absolute', right: activeTheme.spacing[1], top: activeTheme.spacing[0], height: activeTheme.controlSizes.field, justifyContent: 'center' }}>{trailing}</View> : null}
+          <NativeTextInput
+            {...props}
+            accessibilityLabel={label}
+            accessibilityState={{ disabled }}
+            aria-describedby={error ? errorId : hint ? `${inputId}-hint` : undefined}
+            aria-invalid={Boolean(error)}
+            aria-labelledby={`${inputId}-label`}
+            editable={!disabled}
+            nativeID={inputId}
+            onBlur={(event) => {
+              setFocused(false);
+              onBlur?.(event);
+            }}
+            onFocus={(event) => {
+              setFocused(true);
+              onFocus?.(event);
+            }}
+            ref={ref}
+            style={[
+              {
+                backgroundColor: disabled
+                  ? activeTheme.colors.surfaceMuted
+                  : activeTheme.colors.surface,
+                borderColor: error
+                  ? activeTheme.colors.destructive
+                  : focused
+                    ? activeTheme.colors.ink
+                    : activeTheme.colors.border,
+                borderRadius: activeTheme.borderRadii.md,
+                borderWidth: focused
+                  ? activeTheme.borderWidths.focus
+                  : activeTheme.borderWidths.default,
+                color: activeTheme.colors.ink,
+                fontFamily: activeTheme.fontFamilies.regular,
+                fontSize: activeTheme.typography.body.fontSize,
+                lineHeight: activeTheme.typography.body.lineHeight,
+                minHeight: auth
+                  ? activeTheme.layout.authControl
+                  : dense
+                    ? activeTheme.layout.desktopField
+                    : activeTheme.controlSizes.field,
+                paddingHorizontal: activeTheme.spacing[4],
+                ...(trailing ? { paddingRight: activeTheme.spacing[16] } : {}),
+                ...(Platform.OS === 'web' && preferences.forcedColors
+                  ? {
+                      outlineColor: 'CanvasText',
+                      outlineStyle: 'solid',
+                      outlineWidth: activeTheme.borderWidths.focus,
+                    }
+                  : {}),
+              },
+              style,
+            ]}
+          />
+          {trailing ? (
+            <View
+              style={{
+                position: 'absolute',
+                right: activeTheme.spacing[1],
+                top: activeTheme.spacing[0],
+                height: activeTheme.controlSizes.field,
+                justifyContent: 'center',
+              }}
+            >
+              {trailing}
+            </View>
+          ) : null}
         </View>
-        {hint && !error ? <Text nativeID={`${inputId}-hint`} variant="caption">{hint}</Text> : null}
+        {hint && !error ? (
+          <Text nativeID={`${inputId}-hint`} variant="caption">
+            {hint}
+          </Text>
+        ) : null}
         {error ? <FormMessage id={errorId}>{error}</FormMessage> : null}
       </Stack>
     );
@@ -493,7 +685,9 @@ export const PasswordField = forwardRef<NativeTextInput, FieldProps>((props, for
     else if (forwardedRef) forwardedRef.current = node;
   };
   const { t } = useTranslation();
-  const actionLabel = revealed ? t('hideField', { label: props.label }) : t('showField', { label: props.label });
+  const actionLabel = revealed
+    ? t('hideField', { label: props.label })
+    : t('showField', { label: props.label });
   return (
     <TextField
       {...props}
@@ -509,9 +703,18 @@ export const PasswordField = forwardRef<NativeTextInput, FieldProps>((props, for
             setRevealed((current) => !current);
             internalRef.current?.focus();
           }}
-          style={{ minWidth: activeTheme.controlSizes.touchTarget, minHeight: activeTheme.controlSizes.touchTarget, alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            minWidth: activeTheme.controlSizes.touchTarget,
+            minHeight: activeTheme.controlSizes.touchTarget,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          {revealed ? <EyeOff color={activeTheme.colors.inkMuted} size={activeTheme.controlSizes.icon} /> : <Eye color={activeTheme.colors.inkMuted} size={activeTheme.controlSizes.icon} />}
+          {revealed ? (
+            <EyeOff color={activeTheme.colors.inkMuted} size={activeTheme.controlSizes.icon} />
+          ) : (
+            <Eye color={activeTheme.colors.inkMuted} size={activeTheme.controlSizes.icon} />
+          )}
         </Pressable>
       }
     />
@@ -522,7 +725,11 @@ PasswordField.displayName = 'PasswordField';
 
 export const FormMessage = ({ children, id }: PropsWithChildren<{ id?: string }>) => (
   <Inline accessibilityLiveRegion="polite" gap={1} nativeID={id}>
-    <CircleAlert color={theme.colors.destructive} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+    <CircleAlert
+      color={theme.colors.destructive}
+      size={theme.controlSizes.icon}
+      strokeWidth={theme.controlSizes.iconStroke}
+    />
     <Text color="destructive" variant="bodySm">
       {children}
     </Text>
@@ -541,11 +748,17 @@ export const Banner = ({ children, title, action }: BannerProps) => (
   >
     {/* Top-aligned: the icon sits beside the first line however tall the message grows. */}
     <Inline gap={2} style={{ alignItems: 'flex-start' }}>
-      <CircleAlert color={theme.colors.destructive} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+      <CircleAlert
+        color={theme.colors.destructive}
+        size={theme.controlSizes.icon}
+        strokeWidth={theme.controlSizes.iconStroke}
+      />
       <Stack gap={1} style={{ flex: 1 }}>
         {title ? <Text variant="label">{title}</Text> : null}
         <Text variant="bodySm">{children}</Text>
-        {action ? <View style={{ alignSelf: 'flex-start', marginTop: theme.spacing[2] }}>{action}</View> : null}
+        {action ? (
+          <View style={{ alignSelf: 'flex-start', marginTop: theme.spacing[2] }}>{action}</View>
+        ) : null}
       </Stack>
     </Inline>
   </Box>
@@ -555,7 +768,15 @@ export const Banner = ({ children, title, action }: BannerProps) => (
  * A failed load: what went wrong and a way to try again, in one place. Screens
  * keep showing any content they already have beneath it.
  */
-export const LoadError = ({ title, message, onRetry, retryLabel, retryAccessibilityLabel, retrying = false, disabled = false }: {
+export const LoadError = ({
+  title,
+  message,
+  onRetry,
+  retryLabel,
+  retryAccessibilityLabel,
+  retrying = false,
+  disabled = false,
+}: {
   title?: string;
   message: string;
   onRetry(): void;
@@ -596,18 +817,32 @@ export const LoadingState = ({ label }: { label: string }) => (
  * Nothing to show yet. Aligned with the page's text edge; an optional action
  * offers the obvious next step, such as clearing a filter.
  */
-export const EmptyState = ({ title, message, action }: { title?: string; message: string; action?: ReactNode }) => (
+export const EmptyState = ({
+  title,
+  message,
+  action,
+}: {
+  title?: string;
+  message: string;
+  action?: ReactNode;
+}) => (
   <Stack gap={2} style={{ paddingVertical: theme.spacing[4] }}>
     {title ? <Text variant="section">{title}</Text> : null}
-    <Text variant="bodySm" color="inkMuted">{message}</Text>
-    {action ? <View style={{ alignSelf: 'flex-start', marginTop: theme.spacing[1] }}>{action}</View> : null}
+    <Text variant="bodySm" color="inkMuted">
+      {message}
+    </Text>
+    {action ? (
+      <View style={{ alignSelf: 'flex-start', marginTop: theme.spacing[1] }}>{action}</View>
+    ) : null}
   </Stack>
 );
 
 export const BrandMark = () => (
   <Inline accessibilityLabel="Muchakucha Zwei" gap={2}>
     <BrandLogo />
-    <Text variant="section" style={{ flexShrink: 1 }}>Muchakucha Zwei</Text>
+    <Text variant="section" style={{ flexShrink: 1 }}>
+      Muchakucha Zwei
+    </Text>
   </Inline>
 );
 
@@ -653,47 +888,106 @@ export const AuthShell = ({ children }: PropsWithChildren) => {
   const split = Platform.OS === 'web' && width >= theme.layout.navigationBreakpoint;
   const roomy = width >= theme.layout.railBreakpoint;
   // Wide: the brand, a headline and a sample day on paper; the form on a floating white panel.
-  if (split) return <SafeAreaView role="main" style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.colors.canvas }}>
-    <View style={{ flex: 1, minWidth: 0, paddingHorizontal: roomy ? theme.layout.authBrandInset : theme.spacing[10], paddingVertical: theme.spacing[12] }}>
-      <BrandMark />
-      <View style={{ flex: 1, justifyContent: 'center', paddingVertical: theme.spacing[8] }}>
-        <Text style={roomy ? theme.typography.authHero : theme.typography.authHeroCompact}>{t('hero')}</Text>
-        <Text color="inkMuted" style={{ marginTop: theme.spacing[4], fontSize: theme.typography.readingBody.fontSize }}>{t('heroDestinations')}</Text>
-        {preferences.forcedColors ? null : <View style={{ marginTop: theme.spacing[10] }}><AuthTodaySample /></View>}
-      </View>
-    </View>
-    <View style={{ width: theme.layout.authPanelWidth, margin: theme.layout.workspaceInset, marginLeft: 0, borderRadius: theme.layout.workspaceRadius, borderWidth: theme.borderWidths.default, borderColor: theme.colors.separator, backgroundColor: theme.colors.surface, overflow: 'hidden' }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: theme.spacing[10] }}><View testID="auth-shell" style={{ width: '100%', maxWidth: theme.layout.authFormWidth, alignSelf: 'center' }}><AuthControlSizes.Provider value>{children}</AuthControlSizes.Provider></View></ScrollView>
-    </View>
-  </SafeAreaView>;
+  if (split)
+    return (
+      <SafeAreaView
+        role="main"
+        style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.colors.canvas }}
+      >
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            paddingHorizontal: roomy ? theme.layout.authBrandInset : theme.spacing[10],
+            paddingVertical: theme.spacing[12],
+          }}
+        >
+          <BrandMark />
+          <View style={{ flex: 1, justifyContent: 'center', paddingVertical: theme.spacing[8] }}>
+            <Text style={roomy ? theme.typography.authHero : theme.typography.authHeroCompact}>
+              {t('hero')}
+            </Text>
+            <Text
+              color="inkMuted"
+              style={{
+                marginTop: theme.spacing[4],
+                fontSize: theme.typography.readingBody.fontSize,
+              }}
+            >
+              {t('heroDestinations')}
+            </Text>
+            {preferences.forcedColors ? null : (
+              <View style={{ marginTop: theme.spacing[10] }}>
+                <AuthTodaySample />
+              </View>
+            )}
+          </View>
+        </View>
+        <View
+          style={{
+            width: theme.layout.authPanelWidth,
+            margin: theme.layout.workspaceInset,
+            marginLeft: 0,
+            borderRadius: theme.layout.workspaceRadius,
+            borderWidth: theme.borderWidths.default,
+            borderColor: theme.colors.separator,
+            backgroundColor: theme.colors.surface,
+            overflow: 'hidden',
+          }}
+        >
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: 'center',
+              padding: theme.spacing[10],
+            }}
+          >
+            <View
+              testID="auth-shell"
+              style={{ width: '100%', maxWidth: theme.layout.authFormWidth, alignSelf: 'center' }}
+            >
+              <AuthControlSizes.Provider value>{children}</AuthControlSizes.Provider>
+            </View>
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+    );
   return (
     <Screen>
-      <View style={{ flex: 1, width: '100%', maxWidth: theme.layout.authCardMaxWidth, alignSelf: 'center', justifyContent: 'center', gap: theme.spacing[8] }}>
-        <BrandMark />
-      <Box
-        alignSelf="center"
-        maxWidth={theme.layout.authCardMaxWidth}
-        testID="auth-shell"
-        backgroundColor="surface"
-        borderRadius="xl"
-        borderColor="separator"
-        borderWidth={theme.borderWidths.default}
-        padding={6}
-        width="100%"
-        {...(Platform.OS === 'web'
-          ? {
-              style: {
-                transform: 'none',
-                transitionDuration: `${duration}ms`,
-                transitionProperty: 'opacity',
-              } as never,
-            }
-          : {})}
+      <View
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: theme.layout.authCardMaxWidth,
+          alignSelf: 'center',
+          justifyContent: 'center',
+          gap: theme.spacing[8],
+        }}
       >
-        <Stack gap={8}>
-          {children}
-        </Stack>
-      </Box>
+        <BrandMark />
+        <Box
+          alignSelf="center"
+          maxWidth={theme.layout.authCardMaxWidth}
+          testID="auth-shell"
+          backgroundColor="surface"
+          borderRadius="xl"
+          borderColor="separator"
+          borderWidth={theme.borderWidths.default}
+          padding={6}
+          width="100%"
+          {...(Platform.OS === 'web'
+            ? {
+                style: {
+                  transform: 'none',
+                  transitionDuration: `${duration}ms`,
+                  transitionProperty: 'opacity',
+                } as never,
+              }
+            : {})}
+        >
+          <Stack gap={8}>{children}</Stack>
+        </Box>
       </View>
     </Screen>
   );
@@ -729,15 +1023,38 @@ export const AuthTitle = ({ title, children }: { title: string; children: ReactN
   return (
     <Stack gap={wide ? 1 : 2}>
       <Heading style={wide ? theme.typography.authTitle : undefined}>{title}</Heading>
-      <Text color="inkMuted" variant={wide ? 'bodySm' : 'body'}>{children}</Text>
+      <Text color="inkMuted" variant={wide ? 'bodySm' : 'body'}>
+        {children}
+      </Text>
     </Stack>
   );
 };
 
 /** The end of a sign-in form, below a hairline: a question and the link to the other form. */
-export const AuthSwitch = ({ prompt, label, onPress }: { prompt: string; label: string; onPress(): void }) => (
-  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: theme.spacing[1], paddingTop: theme.spacing[1], borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator }}>
-    <Text variant="bodySm" color="inkMuted">{prompt}</Text>
+export const AuthSwitch = ({
+  prompt,
+  label,
+  onPress,
+}: {
+  prompt: string;
+  label: string;
+  onPress(): void;
+}) => (
+  <View
+    style={{
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      alignItems: 'center',
+      columnGap: theme.spacing[1],
+      paddingTop: theme.spacing[1],
+      borderTopWidth: theme.borderWidths.default,
+      borderTopColor: theme.colors.separator,
+    }}
+  >
+    <Text variant="bodySm" color="inkMuted">
+      {prompt}
+    </Text>
     <LinkText onPress={onPress}>{label}</LinkText>
   </View>
 );
@@ -751,25 +1068,43 @@ type StatusPanelProps = {
   kind: StatusKind;
 };
 
-export const StatusPanel = ({ action, body, focusHeading = true, heading, kind }: StatusPanelProps) => {
+export const StatusPanel = ({
+  action,
+  body,
+  focusHeading = true,
+  heading,
+  kind,
+}: StatusPanelProps) => {
   const activeTheme = useTheme<Theme>();
   const headingRef = useRef<React.ElementRef<typeof RestyleText>>(null);
   const success = kind === 'success' || kind === 'resetSuccess';
   const Icon = success ? CircleCheck : kind === 'offline' ? Info : CircleAlert;
-  const color = success ? activeTheme.colors.success : kind === 'expired' ? activeTheme.colors.destructive : activeTheme.colors.ink;
+  const color = success
+    ? activeTheme.colors.success
+    : kind === 'expired'
+      ? activeTheme.colors.destructive
+      : activeTheme.colors.ink;
   useEffect(() => {
     if (focusHeading) focusElement(headingRef.current);
   }, [focusHeading]);
   return (
     <Box
       accessibilityLiveRegion="polite"
-      backgroundColor={success ? 'successSoft' : kind === 'expired' ? 'destructiveSoft' : 'surfaceMuted'}
+      backgroundColor={
+        success ? 'successSoft' : kind === 'expired' ? 'destructiveSoft' : 'surfaceMuted'
+      }
       borderRadius="lg"
       padding={6}
     >
       <Stack gap={4}>
-        <Icon color={color} size={activeTheme.spacing[6]} strokeWidth={activeTheme.controlSizes.iconStroke} />
-        <Heading ref={headingRef} tabIndex={-1}>{heading}</Heading>
+        <Icon
+          color={color}
+          size={activeTheme.spacing[6]}
+          strokeWidth={activeTheme.controlSizes.iconStroke}
+        />
+        <Heading ref={headingRef} tabIndex={-1}>
+          {heading}
+        </Heading>
         <Text>{body}</Text>
         {action}
       </Stack>

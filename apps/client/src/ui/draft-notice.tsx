@@ -8,7 +8,11 @@ import { useTranslation } from '../i18n';
 export function DraftNotice({ style }: { style?: StyleProp<TextStyle> } = {}) {
   const { t } = useTranslation('shared');
   const store = useWorkspaceStore();
-  const failed = useSyncExternalStore(store.subscribe, store.persistenceFailed, store.persistenceFailed);
+  const failed = useSyncExternalStore(
+    store.subscribe,
+    store.persistenceFailed,
+    store.persistenceFailed,
+  );
   if (!failed) return null;
   return (
     <Text variant="caption" color="destructive" style={style}>

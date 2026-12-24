@@ -1,4 +1,7 @@
-export interface ChangedLine { kind: 'added' | 'removed'; text: string }
+export interface ChangedLine {
+  kind: 'added' | 'removed';
+  text: string;
+}
 
 // Beyond this many line pairs a line-by-line comparison is too slow for a confirmation screen.
 const MAX_COMPARED_PAIRS = 250_000;
@@ -15,15 +18,24 @@ export function changedLines(before: string, after: string): ChangedLine[] | nul
   const common = new Uint32Array((left.length + 1) * width);
   for (let i = left.length - 1; i >= 0; i--) {
     for (let j = right.length - 1; j >= 0; j--) {
-      common[i * width + j] = left[i] === right[j] ? common[(i + 1) * width + j + 1]! + 1 : Math.max(common[(i + 1) * width + j]!, common[i * width + j + 1]!);
+      common[i * width + j] =
+        left[i] === right[j]
+          ? common[(i + 1) * width + j + 1]! + 1
+          : Math.max(common[(i + 1) * width + j]!, common[i * width + j + 1]!);
     }
   }
   const lines: ChangedLine[] = [];
   let i = 0;
   let j = 0;
   while (i < left.length || j < right.length) {
-    if (i < left.length && j < right.length && left[i] === right[j]) { i++; j++; }
-    else if (j >= right.length || (i < left.length && common[(i + 1) * width + j]! >= common[i * width + j + 1]!)) lines.push({ kind: 'removed', text: left[i++]! });
+    if (i < left.length && j < right.length && left[i] === right[j]) {
+      i++;
+      j++;
+    } else if (
+      j >= right.length ||
+      (i < left.length && common[(i + 1) * width + j]! >= common[i * width + j + 1]!)
+    )
+      lines.push({ kind: 'removed', text: left[i++]! });
     else lines.push({ kind: 'added', text: right[j++]! });
   }
   return lines;

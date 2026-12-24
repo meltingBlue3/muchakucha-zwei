@@ -10,9 +10,19 @@ test('the chosen labels travel with the one create request', async () => {
   const complete = jest.fn();
   function Editor() {
     const flow = useCreateWithLabels<Draft>({ create, onComplete: complete });
-    return <Button label="创建" onPress={() => void flow.submit({ title: '倒垃圾' }, ['label-a', 'label-b'])} loading={flow.pending} />;
+    return (
+      <Button
+        label="创建"
+        onPress={() => void flow.submit({ title: '倒垃圾' }, ['label-a', 'label-b'])}
+        loading={flow.pending}
+      />
+    );
   }
-  const view = await render(<MuchakuchaThemeProvider><Editor /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <Editor />
+    </MuchakuchaThemeProvider>,
+  );
   await fireEvent.press(view.getByRole('button', { name: '创建' }));
   await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
   expect(create).toHaveBeenCalledTimes(1);
@@ -20,14 +30,36 @@ test('the chosen labels travel with the one create request', async () => {
 });
 
 test('a refused repeat rule goes back to the form; other failures stay a generic message', async () => {
-  const refused = new ApiClientError(400, { error: { code: 'VALIDATION_FAILED', details: [{ field: 'recurrence.endsOn' }] } });
-  const create = jest.fn().mockRejectedValueOnce(refused).mockRejectedValueOnce(new Error('offline'));
+  const refused = new ApiClientError(400, {
+    error: { code: 'VALIDATION_FAILED', details: [{ field: 'recurrence.endsOn' }] },
+  });
+  const create = jest
+    .fn()
+    .mockRejectedValueOnce(refused)
+    .mockRejectedValueOnce(new Error('offline'));
   const outcomes: unknown[] = [];
   function Editor() {
     const flow = useCreateWithLabels<Draft>({ create, onComplete: jest.fn() });
-    return <>{flow.error ? <Text>{flow.error}</Text> : null}<Button label="创建" onPress={() => { flow.submit({ title: 'title' }, []).then(() => outcomes.push('ok'), (failure: unknown) => outcomes.push(failure)); }} /></>;
+    return (
+      <>
+        {flow.error ? <Text>{flow.error}</Text> : null}
+        <Button
+          label="创建"
+          onPress={() => {
+            flow.submit({ title: 'title' }, []).then(
+              () => outcomes.push('ok'),
+              (failure: unknown) => outcomes.push(failure),
+            );
+          }}
+        />
+      </>
+    );
   }
-  const view = await render(<MuchakuchaThemeProvider><Editor /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <Editor />
+    </MuchakuchaThemeProvider>,
+  );
   await fireEvent.press(view.getByRole('button', { name: '创建' }));
   await waitFor(() => expect(outcomes).toEqual([refused]));
   expect(view.queryByText('创建失败，请检查网络后重试。')).toBeNull();
@@ -37,16 +69,30 @@ test('a refused repeat rule goes back to the form; other failures stay a generic
 });
 
 test.each([
-  [new ApiClientError(400, { error: { code: 'VALIDATION_FAILED', details: [{ field: 'title' }] } }), '创建失败，请检查填写的内容后重试。'],
+  [
+    new ApiClientError(400, {
+      error: { code: 'VALIDATION_FAILED', details: [{ field: 'title' }] },
+    }),
+    '创建失败，请检查填写的内容后重试。',
+  ],
   [new ApiClientError(403, {}), '你没有权限在这个家庭创建内容。'],
   [new ApiClientError(500, {}), '创建失败，请稍后重试。'],
 ])('a server answer is not reported as a network problem (%#)', async (failure, message) => {
   const create = jest.fn().mockRejectedValue(failure);
   function Editor() {
     const flow = useCreateWithLabels<Draft>({ create, onComplete: jest.fn() });
-    return <>{flow.error ? <Text>{flow.error}</Text> : null}<Button label="创建" onPress={() => void flow.submit({ title: 'title' }, [])} /></>;
+    return (
+      <>
+        {flow.error ? <Text>{flow.error}</Text> : null}
+        <Button label="创建" onPress={() => void flow.submit({ title: 'title' }, [])} />
+      </>
+    );
   }
-  const view = await render(<MuchakuchaThemeProvider><Editor /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <Editor />
+    </MuchakuchaThemeProvider>,
+  );
   await fireEvent.press(view.getByRole('button', { name: '创建' }));
   await view.findByText(message);
 });

@@ -8,11 +8,17 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 let app: NestFastifyApplication;
 let passwordHash: string;
 
-interface ActorFixture { accessToken: string; userId: string }
+interface ActorFixture {
+  accessToken: string;
+  userId: string;
+}
 
 // Fixture helpers copied verbatim from materializer.int.test.ts. This phase's
 // established convention is per-file fixture duplication rather than a
@@ -20,7 +26,11 @@ interface ActorFixture { accessToken: string; userId: string }
 async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: getTestDatabaseUrl() });
   await client.connect();
-  try { return await run(client); } finally { await client.end(); }
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
 }
 
 async function insertActor(username: string): Promise<ActorFixture> {
@@ -42,26 +52,36 @@ async function insertActor(username: string): Promise<ActorFixture> {
 }
 
 async function createHousehold(accessToken: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    payload: { name: 'Recurring filter household' },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      payload: { name: 'Recurring filter household' },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
 async function createRecurringTask(actor: ActorFixture, householdId: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/households/${householdId}/tasks`,
-    headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
-    payload: {
-      title: 'Recurring filter daily task',
-      recurrence: { freq: 'daily', startsOn: new Date().toISOString().slice(0, 10), timezone: 'UTC' },
-    },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/households/${householdId}/tasks`,
+      headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
+      payload: {
+        title: 'Recurring filter daily task',
+        recurrence: {
+          freq: 'daily',
+          startsOn: new Date().toISOString().slice(0, 10),
+          timezone: 'UTC',
+        },
+      },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json() as { id: string; recurrenceRuleId: string | null };
   expect(body.recurrenceRuleId).not.toBeNull();
@@ -69,19 +89,25 @@ async function createRecurringTask(actor: ActorFixture, householdId: string): Pr
 }
 
 async function createPlainTask(actor: ActorFixture, householdId: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/households/${householdId}/tasks`,
-    headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
-    payload: { title: 'Recurring filter plain task' },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/households/${householdId}/tasks`,
+      headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
+      payload: { title: 'Recurring filter plain task' },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json() as { id: string; recurrenceRuleId: string | null };
   expect(body.recurrenceRuleId).toBeNull();
   return body.id;
 }
 
-interface TaskListResult { tasks: Array<{ id: string; recurrenceRuleId: string | null }>; total: number }
+interface TaskListResult {
+  tasks: Array<{ id: string; recurrenceRuleId: string | null }>;
+  total: number;
+}
 
 async function listTasks(
   actor: ActorFixture,
@@ -89,27 +115,33 @@ async function listTasks(
   recurring?: 'true' | 'false',
 ): Promise<{ statusCode: number; body: unknown }> {
   const qs = recurring === undefined ? '' : `?recurring=${recurring}`;
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'GET',
-    url: `/api/v1/households/${householdId}/tasks${qs}`,
-    headers: { authorization: `Bearer ${actor.accessToken}` },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'GET',
+      url: `/api/v1/households/${householdId}/tasks${qs}`,
+      headers: { authorization: `Bearer ${actor.accessToken}` },
+    });
   return { statusCode: response.statusCode, body: response.json() as unknown };
 }
 
 async function createRecurringEvent(actor: ActorFixture, householdId: string): Promise<string> {
   const today = new Date().toISOString().slice(0, 10);
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/households/${householdId}/events`,
-    headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
-    payload: {
-      title: 'Recurring filter daily event',
-      startTime: `${today}T09:00:00.000Z`,
-      endTime: `${today}T10:00:00.000Z`,
-      recurrence: { freq: 'daily', startsOn: today, timezone: 'UTC' },
-    },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/households/${householdId}/events`,
+      headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
+      payload: {
+        title: 'Recurring filter daily event',
+        startTime: `${today}T09:00:00.000Z`,
+        endTime: `${today}T10:00:00.000Z`,
+        recurrence: { freq: 'daily', startsOn: today, timezone: 'UTC' },
+      },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json() as { id: string; recurrenceRuleId: string | null };
   expect(body.recurrenceRuleId).not.toBeNull();
@@ -118,23 +150,29 @@ async function createRecurringEvent(actor: ActorFixture, householdId: string): P
 
 async function createPlainEvent(actor: ActorFixture, householdId: string): Promise<string> {
   const today = new Date().toISOString().slice(0, 10);
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/households/${householdId}/events`,
-    headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
-    payload: {
-      title: 'Recurring filter plain event',
-      startTime: `${today}T11:00:00.000Z`,
-      endTime: `${today}T12:00:00.000Z`,
-    },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/households/${householdId}/events`,
+      headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
+      payload: {
+        title: 'Recurring filter plain event',
+        startTime: `${today}T11:00:00.000Z`,
+        endTime: `${today}T12:00:00.000Z`,
+      },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json() as { id: string; recurrenceRuleId: string | null };
   expect(body.recurrenceRuleId).toBeNull();
   return body.id;
 }
 
-interface EventListResult { events: Array<{ id: string; recurrenceRuleId: string | null }>; total: number }
+interface EventListResult {
+  events: Array<{ id: string; recurrenceRuleId: string | null }>;
+  total: number;
+}
 
 async function listEvents(
   actor: ActorFixture,
@@ -146,11 +184,14 @@ async function listEvents(
   if (options.startDate !== undefined) params.set('startDate', options.startDate);
   if (options.endDate !== undefined) params.set('endDate', options.endDate);
   const qs = params.toString();
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'GET',
-    url: `/api/v1/households/${householdId}/events${qs ? `?${qs}` : ''}`,
-    headers: { authorization: `Bearer ${actor.accessToken}` },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'GET',
+      url: `/api/v1/households/${householdId}/events${qs ? `?${qs}` : ''}`,
+      headers: { authorization: `Bearer ${actor.accessToken}` },
+    });
   return { statusCode: response.statusCode, body: response.json() as unknown };
 }
 
@@ -171,8 +212,12 @@ beforeAll(async () => {
   await app.getHttpAdapter().getInstance().ready();
 });
 
-afterAll(async () => { await app?.close(); });
-beforeEach(async () => { await resetDatabase(); });
+afterAll(async () => {
+  await app?.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
 
 describe('recurring list filter — tasks', () => {
   test('?recurring=true returns only the recurring task', async () => {

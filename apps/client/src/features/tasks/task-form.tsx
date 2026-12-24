@@ -16,7 +16,15 @@ import { useTheme } from '@shopify/restyle';
 import type { CreateTaskDto, TaskResponseDto } from '@muchakucha/api-client';
 import type { Theme } from '../../ui/theme';
 import { Stack, Text, FormActions } from '../../ui/primitives';
-import { ChoiceField, FormRow, FormSection, ROW_CONTENT_INSET, RowMessage, rowIcon, useComposeInputStyles } from '../../ui/compose-rows';
+import {
+  ChoiceField,
+  FormRow,
+  FormSection,
+  ROW_CONTENT_INSET,
+  RowMessage,
+  rowIcon,
+  useComposeInputStyles,
+} from '../../ui/compose-rows';
 import { DateField } from '../../ui/date-field';
 import { toDateValue, toTimeValue } from '../../ui/date-values';
 import { LabelPicker } from '../labels/label-picker';
@@ -24,7 +32,17 @@ import { focusFieldOnOpen } from '../../platform/keyboard/focus-on-open';
 import { RecurrenceField } from '../recurrence/recurrence-field';
 import { useCurrentUser } from '../auth/use-current-user';
 import { ReminderField } from '../reminders/reminder-field';
-import { alarmValue, choiceFromValue, choiceValue, DEFAULT_REMINDER, fitChoice, isOwnTask, sameChoice, type AlarmOptionValue, type ReminderOptionValue } from '../reminders/reminder-rules';
+import {
+  alarmValue,
+  choiceFromValue,
+  choiceValue,
+  DEFAULT_REMINDER,
+  fitChoice,
+  isOwnTask,
+  sameChoice,
+  type AlarmOptionValue,
+  type ReminderOptionValue,
+} from '../reminders/reminder-rules';
 import {
   followStartDate,
   recurrenceErrorsFromApi,
@@ -108,7 +126,18 @@ function dueFields(iso: string | null | undefined): Pick<TaskInput, 'dueDate' | 
   return { dueDate: toDateValue(date), dueTime: time === '00:00' ? '' : time };
 }
 
-export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submitLabel, isSubmitting, householdId, selectedLabelIds, onLabelChange }: TaskFormProps) {
+export function TaskForm({
+  draftKey,
+  initial,
+  members,
+  onSubmit,
+  onCancel,
+  submitLabel,
+  isSubmitting,
+  householdId,
+  selectedLabelIds,
+  onLabelChange,
+}: TaskFormProps) {
   const { t } = useTranslation(['tasks', 'shared', 'editConflict', 'picker']);
   const activeTheme = useTheme<Theme>();
   const inputs = useComposeInputStyles();
@@ -133,11 +162,22 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   });
-  const [form, setForm] = useWorkspaceState<TaskInput>(draftKey, () => initial ? taskInputFrom(initial, members) : { ...EMPTY_TASK });
-  const baseline = useMemo(() => initial ? taskInputFrom(initial, members) : null, [initial, members]);
+  const [form, setForm] = useWorkspaceState<TaskInput>(draftKey, () =>
+    initial ? taskInputFrom(initial, members) : { ...EMPTY_TASK },
+  );
+  const baseline = useMemo(
+    () => (initial ? taskInputFrom(initial, members) : null),
+    [initial, members],
+  );
   // Drafts of their own, so the shape of saved form drafts stays as it was.
-  const [reminder, setReminder] = useWorkspaceState<ReminderOptionValue>(draftKey === undefined ? undefined : `${draftKey}:reminder`, () => choiceValue(initial?.myReminder ?? DEFAULT_REMINDER));
-  const [alarm, setAlarm] = useWorkspaceState<AlarmOptionValue>(draftKey === undefined ? undefined : `${draftKey}:alarm`, () => alarmValue(initial?.myReminder ?? DEFAULT_REMINDER));
+  const [reminder, setReminder] = useWorkspaceState<ReminderOptionValue>(
+    draftKey === undefined ? undefined : `${draftKey}:reminder`,
+    () => choiceValue(initial?.myReminder ?? DEFAULT_REMINDER),
+  );
+  const [alarm, setAlarm] = useWorkspaceState<AlarmOptionValue>(
+    draftKey === undefined ? undefined : `${draftKey}:alarm`,
+    () => alarmValue(initial?.myReminder ?? DEFAULT_REMINDER),
+  );
   const userId = useCurrentUser()?.id ?? '';
   const [saveFailed, setSaveFailed] = useState(false);
   const [titleInvalid, setTitleInvalid] = useState(false);
@@ -148,14 +188,19 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
 
   // Existing repeats keep their anchor even when this occurrence moves or
   // loses its due date. Other tasks use a nonempty default for the picker.
-  const recurrenceStart = initial?.recurrence?.startsOn ?? (isCreate || form.dueDate === '' ? todayIso : form.dueDate);
+  const recurrenceStart =
+    initial?.recurrence?.startsOn ?? (isCreate || form.dueDate === '' ? todayIso : form.dueDate);
 
-  const updateField = useCallback(<K extends keyof TaskInput>(key: K, value: TaskInput[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setSaveFailed(false);
-    if (key === 'title' && typeof value === 'string' && value.trim() !== '') setTitleInvalid(false);
-    if (key === 'recurrence' || key === 'dueDate') setRecurrenceErrors({});
-  }, [setForm]);
+  const updateField = useCallback(
+    <K extends keyof TaskInput>(key: K, value: TaskInput[K]) => {
+      setForm((prev) => ({ ...prev, [key]: value }));
+      setSaveFailed(false);
+      if (key === 'title' && typeof value === 'string' && value.trim() !== '')
+        setTitleInvalid(false);
+      if (key === 'recurrence' || key === 'dueDate') setRecurrenceErrors({});
+    },
+    [setForm],
+  );
 
   const handleSubmit = useCallback(async () => {
     if (form.title.trim().length === 0) {
@@ -164,7 +209,8 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
       return;
     }
     // A new task's rule carries its own start, chosen on the custom repeat page.
-    const ruleStart = isCreate && form.recurrence !== null ? form.recurrence.startsOn : recurrenceStart;
+    const ruleStart =
+      isCreate && form.recurrence !== null ? form.recurrence.startsOn : recurrenceStart;
     if (form.recurrence?.endsOn !== undefined && form.recurrence.endsOn <= ruleStart) {
       setRecurrenceErrors({ 'recurrence.endsOn': 'endOrder' });
       return;
@@ -193,12 +239,17 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
     // since on a recurring task it belongs to the whole series.
     const firstRule = isCreate ? form.recurrence : null;
     if (firstRule !== null || form.dueDate !== '') {
-      const myReminder = fitChoice(choiceFromValue(reminder, alarm), firstRule !== null ? !firstRule.startTimeLocal : !form.dueTime);
+      const myReminder = fitChoice(
+        choiceFromValue(reminder, alarm),
+        firstRule !== null ? !firstRule.startTimeLocal : !form.dueTime,
+      );
       if (!isCreate || !sameChoice(myReminder, DEFAULT_REMINDER)) data.myReminder = myReminder;
     }
 
     try {
-      await onSubmit(data, { contentChanged: baseline === null || JSON.stringify(form) !== JSON.stringify(baseline) });
+      await onSubmit(data, {
+        contentChanged: baseline === null || JSON.stringify(form) !== JSON.stringify(baseline),
+      });
     } catch (submitError: unknown) {
       const fieldErrors = recurrenceErrorsFromApi(submitError);
       if (Object.keys(fieldErrors).length > 0) {
@@ -209,29 +260,49 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
     }
   }, [alarm, baseline, form, isCreate, onSubmit, recurrenceStart, reminder]);
 
-  const setRecurrence = useCallback((next: RecurrenceInput | null) => updateField('recurrence', next), [updateField]);
+  const setRecurrence = useCallback(
+    (next: RecurrenceInput | null) => updateField('recurrence', next),
+    [updateField],
+  );
   const recurringCreate = isCreate && form.recurrence !== null;
-  const dueRow = recurringCreate && form.recurrence !== null ? {
-    recurring: true,
-    date: form.recurrence.startsOn,
-    time: form.recurrence.startTimeLocal ?? '',
-    setDate: (date: string) => { if (date !== '' && form.recurrence) setRecurrence(followStartDate(form.recurrence, date)); },
-    setTime: (time: string) => { if (form.recurrence) setRecurrence({ ...form.recurrence, startTimeLocal: time }); },
-    // The first day is required; only the time can be cleared.
-    clearable: Boolean(form.recurrence.startTimeLocal),
-    clear: () => { if (form.recurrence) { const { startTimeLocal: _cleared, ...rest } = form.recurrence; setRecurrence(rest); } },
-  } : {
-    recurring: false,
-    date: form.dueDate,
-    time: form.dueTime ?? '',
-    setDate: (date: string) => updateField('dueDate', date),
-    // A time alone means today, as in Google Tasks.
-    setTime: (time: string) => setForm((prev) => ({ ...prev, dueTime: time, dueDate: prev.dueDate || todayIso })),
-    clearable: form.dueDate !== '' || Boolean(form.dueTime),
-    clear: () => setForm((prev) => ({ ...prev, dueDate: '', dueTime: '' })),
-  };
-  const memberNames = new Map(members.map(member => [member.userId, member.displayName]));
-  const assigneeSummary = form.assigneeIds.map(id => memberNames.get(id)).filter(Boolean).join('、');
+  const dueRow =
+    recurringCreate && form.recurrence !== null
+      ? {
+          recurring: true,
+          date: form.recurrence.startsOn,
+          time: form.recurrence.startTimeLocal ?? '',
+          setDate: (date: string) => {
+            if (date !== '' && form.recurrence)
+              setRecurrence(followStartDate(form.recurrence, date));
+          },
+          setTime: (time: string) => {
+            if (form.recurrence) setRecurrence({ ...form.recurrence, startTimeLocal: time });
+          },
+          // The first day is required; only the time can be cleared.
+          clearable: Boolean(form.recurrence.startTimeLocal),
+          clear: () => {
+            if (form.recurrence) {
+              const { startTimeLocal: _cleared, ...rest } = form.recurrence;
+              setRecurrence(rest);
+            }
+          },
+        }
+      : {
+          recurring: false,
+          date: form.dueDate,
+          time: form.dueTime ?? '',
+          setDate: (date: string) => updateField('dueDate', date),
+          // A time alone means today, as in Google Tasks.
+          setTime: (time: string) =>
+            setForm((prev) => ({ ...prev, dueTime: time, dueDate: prev.dueDate || todayIso })),
+          clearable: form.dueDate !== '' || Boolean(form.dueTime),
+          clear: () => setForm((prev) => ({ ...prev, dueDate: '', dueTime: '' })),
+        };
+  const memberNames = new Map(members.map((member) => [member.userId, member.displayName]));
+  const assigneeSummary = form.assigneeIds
+    .map((id) => memberNames.get(id))
+    .filter(Boolean)
+    .join('、');
   const status = statusLabel(form.status);
   const priority = priorityLabel(form.priority);
 
@@ -251,7 +322,9 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
           maxLength={200}
           accessibilityLabel={t('titleField')}
           aria-invalid={titleError !== null}
-          {...(titleError === null ? {} : { 'aria-describedby': titleErrorId, accessibilityHint: titleError })}
+          {...(titleError === null
+            ? {}
+            : { 'aria-describedby': titleErrorId, accessibilityHint: titleError })}
         />
       </FormRow>
       {titleError !== null ? <RowMessage id={titleErrorId}>{titleError}</RowMessage> : null}
@@ -290,9 +363,22 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
               accessibilityLabel={dueRow.recurring ? t('clearOccurrenceTime') : t('clearDueDate')}
               disabled={isSubmitting}
               onPress={dueRow.clear}
-              style={({ pressed }) => ({ width: activeTheme.controlSizes.touchTarget, height: activeTheme.controlSizes.touchTarget, borderRadius: activeTheme.borderRadii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? activeTheme.colors.surfaceMuted : activeTheme.colors.transparent })}
+              style={({ pressed }) => ({
+                width: activeTheme.controlSizes.touchTarget,
+                height: activeTheme.controlSizes.touchTarget,
+                borderRadius: activeTheme.borderRadii.full,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed
+                  ? activeTheme.colors.surfaceMuted
+                  : activeTheme.colors.transparent,
+              })}
             >
-              <X size={activeTheme.controlSizes.icon} color={activeTheme.colors.inkMuted} strokeWidth={activeTheme.controlSizes.iconStroke} />
+              <X
+                size={activeTheme.controlSizes.icon}
+                color={activeTheme.colors.inkMuted}
+                strokeWidth={activeTheme.controlSizes.iconStroke}
+              />
             </Pressable>
           ) : null}
         </FormRow>
@@ -310,12 +396,18 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
         {dueRow.date !== '' ? (
           <ReminderField
             kind="task"
-            own={isOwnTask({ assigneeIds: form.assigneeIds, createdBy: initial?.createdBy ?? userId }, userId)}
+            own={isOwnTask(
+              { assigneeIds: form.assigneeIds, createdBy: initial?.createdBy ?? userId },
+              userId,
+            )}
             dateOnly={dueRow.time === ''}
             recurring={form.recurrence !== null}
             value={choiceFromValue(reminder, alarm)}
             disabled={isSubmitting}
-            onChange={(choice) => { setReminder(choiceValue(choice)); setAlarm(alarmValue(choice)); }}
+            onChange={(choice) => {
+              setReminder(choiceValue(choice));
+              setAlarm(alarmValue(choice));
+            }}
           />
         ) : null}
       </FormSection>
@@ -329,31 +421,56 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
           muted={assigneeSummary === ''}
           multiple
           emptyValue={UNASSIGNED}
-          options={[{ value: UNASSIGNED, label: t('unassigned') }, ...members.map(member => ({ value: member.userId, label: member.displayName }))]}
+          options={[
+            { value: UNASSIGNED, label: t('unassigned') },
+            ...members.map((member) => ({ value: member.userId, label: member.displayName })),
+          ]}
           value={form.assigneeIds}
           disabled={isSubmitting}
-          onChange={(ids) => updateField('assigneeIds', ids.filter(id => id !== UNASSIGNED))}
+          onChange={(ids) =>
+            updateField(
+              'assigneeIds',
+              ids.filter((id) => id !== UNASSIGNED),
+            )
+          }
         />
         <ChoiceField
           name={t('statusField')}
           title={t('editConflict:status')}
           icon={rowIcon(CircleCheck)}
           summary={status}
-          options={STATUSES.map(value => ({ value, label: statusLabel(value) }))}
+          options={STATUSES.map((value) => ({ value, label: statusLabel(value) }))}
           value={[form.status]}
           disabled={isSubmitting}
-          onChange={([status]) => { if (status) updateField('status', status); }}
+          onChange={([status]) => {
+            if (status) updateField('status', status);
+          }}
         />
         {form.status === 'cancelled' ? (
-          <View style={{ paddingLeft: ROW_CONTENT_INSET, flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[2] }}>
-            <Text variant="bodySm" style={{ flex: 1 }}>{t('occurrenceCancelled')}</Text>
+          <View
+            style={{
+              paddingLeft: ROW_CONTENT_INSET,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: activeTheme.spacing[2],
+            }}
+          >
+            <Text variant="bodySm" style={{ flex: 1 }}>
+              {t('occurrenceCancelled')}
+            </Text>
             <Pressable
               accessibilityLabel={t('restoreOccurrence')}
               accessibilityRole="button"
               onPress={() => updateField('status', 'pending')}
-              style={({ pressed }) => ({ justifyContent: 'center', minHeight: activeTheme.controlSizes.touchTarget, opacity: pressed ? 0.7 : 1 })}
+              style={({ pressed }) => ({
+                justifyContent: 'center',
+                minHeight: activeTheme.controlSizes.touchTarget,
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
-              <Text variant="label" color="link">{t('restoreOccurrence')}</Text>
+              <Text variant="label" color="link">
+                {t('restoreOccurrence')}
+              </Text>
             </Pressable>
           </View>
         ) : null}
@@ -362,10 +479,12 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
           title={t('editConflict:priority')}
           icon={rowIcon(Flag)}
           summary={t('prioritySummary', { label: priority })}
-          options={PRIORITIES.map(value => ({ value, label: priorityLabel(value) }))}
+          options={PRIORITIES.map((value) => ({ value, label: priorityLabel(value) }))}
           value={[form.priority]}
           disabled={isSubmitting}
-          onChange={([priority]) => { if (priority) updateField('priority', priority); }}
+          onChange={([priority]) => {
+            if (priority) updateField('priority', priority);
+          }}
         />
       </FormSection>
 
@@ -377,7 +496,13 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
             onChangeText={(v) => updateField('description', v)}
             placeholder={t('addDescription')}
             placeholderTextColor={activeTheme.colors.inkMuted}
-            style={[inputs.row, { minHeight: activeTheme.spacing[16] + activeTheme.spacing[4], textAlignVertical: 'top' }]}
+            style={[
+              inputs.row,
+              {
+                minHeight: activeTheme.spacing[16] + activeTheme.spacing[4],
+                textAlignVertical: 'top',
+              },
+            ]}
             multiline
             numberOfLines={4}
             accessibilityLabel={t('descriptionField')}
@@ -385,27 +510,39 @@ export function TaskForm({ draftKey, initial, members, onSubmit, onCancel, submi
         </FormRow>
       </FormSection>
 
-      {householdId !== undefined && selectedLabelIds !== undefined && onLabelChange !== undefined && (
-        <FormSection>
-          <FormRow align="start" icon={rowIcon(Tag)}>
-            <View style={{ flex: 1, paddingVertical: activeTheme.spacing[3] }}>
-              <LabelPicker
-                householdId={householdId}
-                selectedLabelIds={selectedLabelIds}
-                onChange={onLabelChange}
-              />
-            </View>
-          </FormRow>
-        </FormSection>
-      )}
+      {householdId !== undefined &&
+        selectedLabelIds !== undefined &&
+        onLabelChange !== undefined && (
+          <FormSection>
+            <FormRow align="start" icon={rowIcon(Tag)}>
+              <View style={{ flex: 1, paddingVertical: activeTheme.spacing[3] }}>
+                <LabelPicker
+                  householdId={householdId}
+                  selectedLabelIds={selectedLabelIds}
+                  onChange={onLabelChange}
+                />
+              </View>
+            </FormRow>
+          </FormSection>
+        )}
 
       {saveFailed && (
-        <Text accessibilityRole="alert" variant="bodySm" color="destructive" style={{ marginTop: activeTheme.spacing[4] }}>
+        <Text
+          accessibilityRole="alert"
+          variant="bodySm"
+          color="destructive"
+          style={{ marginTop: activeTheme.spacing[4] }}
+        >
           {t('saveNetwork')}
         </Text>
       )}
 
-      <FormActions onCancel={onCancel} onSubmit={() => void handleSubmit()} submitting={isSubmitting} submitLabel={submitLabel} />
+      <FormActions
+        onCancel={onCancel}
+        onSubmit={() => void handleSubmit()}
+        submitting={isSubmitting}
+        submitLabel={submitLabel}
+      />
     </Stack>
   );
 }

@@ -114,7 +114,9 @@ async function getHouseholdMemberships(
     { headers: { authorization: `Bearer ${accessToken}` } },
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { members: Array<{ membershipId: string; userId: string; role: string }> };
+  const body = (await response.json()) as {
+    members: Array<{ membershipId: string; userId: string; role: string }>;
+  };
   return body.members;
 }
 
@@ -164,8 +166,10 @@ test('changes a non-owner role', async ({ page, request }) => {
   // ============================================================================
 
   // Find membership IDs from the authoritative roster.
-  const getMember = (members: Array<{ membershipId: string; userId: string; role: string }>, userId: string) =>
-    members.find((m) => m.userId === userId);
+  const getMember = (
+    members: Array<{ membershipId: string; userId: string; role: string }>,
+    userId: string,
+  ) => members.find((m) => m.userId === userId);
 
   let freshRoster = await getHouseholdMemberships(owner.accessToken, household.id);
 
@@ -188,8 +192,12 @@ test('changes a non-owner role', async ({ page, request }) => {
     },
   );
   expect(promoteResponse.status()).toBe(200);
-  const promoteBody = (await promoteResponse.json()) as { members: Array<{ membershipId: string; role: string }> };
-  const promotedMember = promoteBody.members.find((m) => m.membershipId === memberAMembership!.membershipId);
+  const promoteBody = (await promoteResponse.json()) as {
+    members: Array<{ membershipId: string; role: string }>;
+  };
+  const promotedMember = promoteBody.members.find(
+    (m) => m.membershipId === memberAMembership!.membershipId,
+  );
   expect(promotedMember!.role).toBe('ADMIN');
 
   // ---- Owner demotes the same member back to MEMBER ----
@@ -201,8 +209,12 @@ test('changes a non-owner role', async ({ page, request }) => {
     },
   );
   expect(demoteResponse.status()).toBe(200);
-  const demoteBody = (await demoteResponse.json()) as { members: Array<{ membershipId: string; role: string }> };
-  const demotedMember = demoteBody.members.find((m) => m.membershipId === memberAMembership!.membershipId);
+  const demoteBody = (await demoteResponse.json()) as {
+    members: Array<{ membershipId: string; role: string }>;
+  };
+  const demotedMember = demoteBody.members.find(
+    (m) => m.membershipId === memberAMembership!.membershipId,
+  );
   expect(demotedMember!.role).toBe('MEMBER');
 
   // ---- Admin cannot appoint an admin ----
@@ -251,10 +263,16 @@ test('changes a non-owner role', async ({ page, request }) => {
     await loginUsernameFixture(adminPage, admin.username, password);
     await adminPage.goto(`${WEB_ORIGIN}/households/${household.id}/settings`);
     // Members the admin cannot act on get no 「…」 menu at all.
-    await expect(adminPage.getByRole('button', { name: '更多操作：成员：成员乙', exact: true })).toHaveCount(0);
-    await expect(adminPage.getByRole('button', { name: '更多操作：成员：家主', exact: true })).toHaveCount(0);
+    await expect(
+      adminPage.getByRole('button', { name: '更多操作：成员：成员乙', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      adminPage.getByRole('button', { name: '更多操作：成员：家主', exact: true }),
+    ).toHaveCount(0);
     await adminPage.getByRole('button', { name: '更多操作：成员：成员甲', exact: true }).click();
-    await expect(adminPage.getByRole('menuitem', { name: '移除 成员甲', exact: true })).toBeVisible();
+    await expect(
+      adminPage.getByRole('menuitem', { name: '移除 成员甲', exact: true }),
+    ).toBeVisible();
     await expect(adminPage.getByRole('menuitem', { name: /^(提升|降级) / })).toHaveCount(0);
   } finally {
     await adminContext.close();
@@ -287,7 +305,10 @@ test('changes a non-owner role', async ({ page, request }) => {
   const memberGoverning = await request.patch(
     `${API_ORIGIN}/api/v1/households/${encodeURIComponent(household.id)}/members/${encodeURIComponent(someNonOwnerMembership.membershipId)}/role`,
     {
-      headers: { authorization: `Bearer ${memberA.accessToken}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${memberA.accessToken}`,
+        'content-type': 'application/json',
+      },
       data: { role: 'ADMIN' },
     },
   );
@@ -302,7 +323,10 @@ test('changes a non-owner role', async ({ page, request }) => {
   const outsiderResponse = await request.patch(
     `${API_ORIGIN}/api/v1/households/${encodeURIComponent(household.id)}/members/${encodeURIComponent(someNonOwnerMembership.membershipId)}/role`,
     {
-      headers: { authorization: `Bearer ${outsider.accessToken}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${outsider.accessToken}`,
+        'content-type': 'application/json',
+      },
       data: { role: 'ADMIN' },
     },
   );
@@ -332,10 +356,9 @@ test('changes a non-owner role', async ({ page, request }) => {
 
   // Directly demote in DB to simulate stale client state.
   await withDatabase(async (db) => {
-    await db.query(
-      `UPDATE "memberships" SET "role" = 'MEMBER' WHERE "id" = $1`,
-      [targetForStale.membershipId],
-    );
+    await db.query(`UPDATE "memberships" SET "role" = 'MEMBER' WHERE "id" = $1`, [
+      targetForStale.membershipId,
+    ]);
   });
 
   // Try to demote the member using stale role data (loaded as ADMIN, actual is MEMBER).

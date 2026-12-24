@@ -22,19 +22,25 @@ export function setSessionLostHandler(handler: (() => void) | null): void {
 }
 
 // Successful writes that can move a reminder mark this phone's reminders stale.
-export const sessionApiClient = notifyAfterSuccess(withSessionRetry(rawApiClient, {
-  getAccessToken: () => sessionTransport.getAccessToken(),
-  refresh: async () => {
-    const outcome = await sessionTransport.refresh();
-    if (outcome.kind === 'authenticated') sessionStateStore.enterAuthenticated(outcome.session);
-    return outcome;
-  },
-  onSessionLost: (outcome) => {
-    void sessionTransport.clear();
-    sessionStateStore.enterReauthenticationRequired(outcome.kind === 'reauthRequired' ? outcome.reason : 'expired');
-    sessionLostHandler?.();
-  },
-}), REMINDER_INPUT_CALLS, remindersMayHaveChanged);
+export const sessionApiClient = notifyAfterSuccess(
+  withSessionRetry(rawApiClient, {
+    getAccessToken: () => sessionTransport.getAccessToken(),
+    refresh: async () => {
+      const outcome = await sessionTransport.refresh();
+      if (outcome.kind === 'authenticated') sessionStateStore.enterAuthenticated(outcome.session);
+      return outcome;
+    },
+    onSessionLost: (outcome) => {
+      void sessionTransport.clear();
+      sessionStateStore.enterReauthenticationRequired(
+        outcome.kind === 'reauthRequired' ? outcome.reason : 'expired',
+      );
+      sessionLostHandler?.();
+    },
+  }),
+  REMINDER_INPUT_CALLS,
+  remindersMayHaveChanged,
+);
 
 // Session changes are synchronous: account drafts are loaded before protected
 // forms mount, and sign-out clears them even when navigating outside that tree.

@@ -1,5 +1,8 @@
 import { useTranslation } from '../../../../../../src/i18n';
-import { HouseholdActionWindow, useHouseholdActionClose } from '../../../../../../src/features/households/household-action-window';
+import {
+  HouseholdActionWindow,
+  useHouseholdActionClose,
+} from '../../../../../../src/features/households/household-action-window';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -35,11 +38,7 @@ export default function RevokeInvitationPage() {
 
     try {
       const apiClient = new ApiClient(API_ORIGIN);
-      await apiClient.revokeInvitation(
-        accessToken,
-        householdId,
-        invitationId,
-      );
+      await apiClient.revokeInvitation(accessToken, householdId, invitationId);
 
       exitAllowed.current = true;
       close();
@@ -59,11 +58,25 @@ export default function RevokeInvitationPage() {
     return null;
   }
 
-  return <HouseholdActionWindow title={t('governance.revokeTitle')} busy={busy} onClose={handleSafeAction} exitAllowed={exitAllowed}>
-    <Stack gap={4}>
-      {error ? <Banner title={t('governance.revokeFailed')}>{t(error)}</Banner> : null}
-      <Text>{t('governance.revokeDetail')}</Text>
-      <ConfirmActions cancelLabel={t('governance.keepInvitation')} confirmLabel={t('governance.revokeAction')} destructive busy={busy} onCancel={handleSafeAction} onConfirm={() => void handleRevoke()} />
-    </Stack>
-  </HouseholdActionWindow>;
+  return (
+    <HouseholdActionWindow
+      title={t('governance.revokeTitle')}
+      busy={busy}
+      onClose={handleSafeAction}
+      exitAllowed={exitAllowed}
+    >
+      <Stack gap={4}>
+        {error ? <Banner title={t('governance.revokeFailed')}>{t(error)}</Banner> : null}
+        <Text>{t('governance.revokeDetail')}</Text>
+        <ConfirmActions
+          cancelLabel={t('governance.keepInvitation')}
+          confirmLabel={t('governance.revokeAction')}
+          destructive
+          busy={busy}
+          onCancel={handleSafeAction}
+          onConfirm={() => void handleRevoke()}
+        />
+      </Stack>
+    </HouseholdActionWindow>
+  );
 }

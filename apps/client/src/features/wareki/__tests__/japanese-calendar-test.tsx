@@ -3,7 +3,13 @@ import * as SecureStore from 'expo-secure-store';
 
 import { setLanguageChoice } from '../../../i18n';
 import { MuchakuchaThemeProvider, Text } from '../../../ui/primitives';
-import { eraYearOfMonth, holidayLabelOn, holidayNameOn, setJapaneseCalendar, useJapaneseCalendar } from '../japanese-calendar';
+import {
+  eraYearOfMonth,
+  holidayLabelOn,
+  holidayNameOn,
+  setJapaneseCalendar,
+  useJapaneseCalendar,
+} from '../japanese-calendar';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => [{ languageCode: 'en' }]) }));
 
@@ -12,18 +18,31 @@ function Shown() {
 }
 
 afterEach(async () => {
-  await act(async () => { setLanguageChoice('system'); });
+  await act(async () => {
+    setLanguageChoice('system');
+  });
 });
 
 test('holidays follow the interface language until this device chooses, and the choice is remembered', async () => {
-  const view = await render(<MuchakuchaThemeProvider><Shown /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <Shown />
+    </MuchakuchaThemeProvider>,
+  );
   expect(view.getByText('hidden')).toBeTruthy();
-  await act(async () => { setLanguageChoice('ja'); });
+  await act(async () => {
+    setLanguageChoice('ja');
+  });
   expect(view.getByText('shown')).toBeTruthy();
-  await act(async () => { setJapaneseCalendar(false); });
+  await act(async () => {
+    setJapaneseCalendar(false);
+  });
   expect(view.getByText('hidden')).toBeTruthy();
   expect(await SecureStore.getItemAsync('muchakucha.japaneseCalendar.v1')).toBe('off');
-  await act(async () => { setLanguageChoice('zh'); setJapaneseCalendar(true); });
+  await act(async () => {
+    setLanguageChoice('zh');
+    setJapaneseCalendar(true);
+  });
   expect(view.getByText('shown')).toBeTruthy();
   expect(await SecureStore.getItemAsync('muchakucha.japaneseCalendar.v1')).toBe('on');
 });

@@ -1641,182 +1641,247 @@ async function generate(): Promise<void> {
     if (registration?.operationId !== 'register') {
       throw new Error('OpenAPI registration operation is missing or has an unstable operationId.');
     }
-    if (document.components?.schemas?.RegisterDto === undefined
-      || document.components.schemas.RegistrationAcceptedDto === undefined) {
+    if (
+      document.components?.schemas?.RegisterDto === undefined ||
+      document.components.schemas.RegistrationAcceptedDto === undefined
+    ) {
       throw new Error('OpenAPI authentication schemas are missing.');
     }
-    if (document.components?.schemas?.LoginDto === undefined
-      || document.components.schemas.LoginResponseDto === undefined
-      || document.components.schemas.RefreshDto === undefined
-      || document.components.schemas.RefreshResponseDto === undefined
-      || document.paths['/api/v1/auth/login']?.post?.operationId !== 'login'
-      || document.paths['/api/v1/auth/refresh']?.post?.operationId !== 'refresh'
-      || document.paths['/api/v1/auth/logout']?.post?.operationId !== 'logout') {
+    if (
+      document.components?.schemas?.LoginDto === undefined ||
+      document.components.schemas.LoginResponseDto === undefined ||
+      document.components.schemas.RefreshDto === undefined ||
+      document.components.schemas.RefreshResponseDto === undefined ||
+      document.paths['/api/v1/auth/login']?.post?.operationId !== 'login' ||
+      document.paths['/api/v1/auth/refresh']?.post?.operationId !== 'refresh' ||
+      document.paths['/api/v1/auth/logout']?.post?.operationId !== 'logout'
+    ) {
       throw new Error('OpenAPI login, refresh, or logout operations are missing or unstable.');
     }
-    if (document.paths['/api/v1/users/me']?.get?.operationId !== 'getMe'
-      || document.paths['/api/v1/users/me']?.patch?.operationId !== 'updateMe'
-      || document.components?.schemas?.UpdateMeDto === undefined
-      || document.components.schemas.CurrentUserDto === undefined) {
+    if (
+      document.paths['/api/v1/users/me']?.get?.operationId !== 'getMe' ||
+      document.paths['/api/v1/users/me']?.patch?.operationId !== 'updateMe' ||
+      document.components?.schemas?.UpdateMeDto === undefined ||
+      document.components.schemas.CurrentUserDto === undefined
+    ) {
       throw new Error('OpenAPI current-user operations or schemas are missing or unstable.');
     }
-    if (document.paths['/api/v1/households']?.post?.operationId !== 'createHousehold'
-      || document.components?.schemas?.CreateHouseholdDto === undefined
-      || document.components.schemas.CreateHouseholdResponseDto === undefined
-      || document.components.schemas.MembershipResponseDto === undefined) {
+    if (
+      document.paths['/api/v1/households']?.post?.operationId !== 'createHousehold' ||
+      document.components?.schemas?.CreateHouseholdDto === undefined ||
+      document.components.schemas.CreateHouseholdResponseDto === undefined ||
+      document.components.schemas.MembershipResponseDto === undefined
+    ) {
       throw new Error('OpenAPI household creation operation or schemas are missing or unstable.');
     }
-    if (document.paths['/api/v1/households']?.get?.operationId !== 'listMyHouseholds'
-      || document.components?.schemas?.ListMyHouseholdsItemDto === undefined) {
+    if (
+      document.paths['/api/v1/households']?.get?.operationId !== 'listMyHouseholds' ||
+      document.components?.schemas?.ListMyHouseholdsItemDto === undefined
+    ) {
       throw new Error('OpenAPI household list operation or schemas are missing or unstable.');
     }
     const getHouseholdPath = document.paths['/api/v1/households/{id}']?.get;
-    if (getHouseholdPath?.operationId !== 'getHousehold'
-      || getHouseholdPath?.security === undefined
-      || document.components?.schemas?.GetHouseholdResponseDto === undefined
-      || document.components.schemas.GetHouseholdMemberDto === undefined) {
+    if (
+      getHouseholdPath?.operationId !== 'getHousehold' ||
+      getHouseholdPath?.security === undefined ||
+      document.components?.schemas?.GetHouseholdResponseDto === undefined ||
+      document.components.schemas.GetHouseholdMemberDto === undefined
+    ) {
       throw new Error('OpenAPI household roster operation or schemas are missing or unstable.');
     }
     const updateHouseholdPath = document.paths['/api/v1/households/{id}']?.patch;
-    if (updateHouseholdPath?.operationId !== 'updateHousehold'
-      || updateHouseholdPath?.security === undefined
-      || document.components?.schemas?.UpdateHouseholdDto === undefined
-      || document.components.schemas.GetHouseholdResponseDto === undefined) {
+    if (
+      updateHouseholdPath?.operationId !== 'updateHousehold' ||
+      updateHouseholdPath?.security === undefined ||
+      document.components?.schemas?.UpdateHouseholdDto === undefined ||
+      document.components.schemas.GetHouseholdResponseDto === undefined
+    ) {
       throw new Error('OpenAPI household rename operation or schemas are missing or unstable.');
     }
     const sendInvitationPath = document.paths['/api/v1/households/{id}/invitations']?.post;
-    if (sendInvitationPath?.operationId !== 'sendHouseholdInvitation'
-      || sendInvitationPath?.security === undefined
-      || document.components?.schemas?.SendHouseholdInvitationDto === undefined
-      || document.components.schemas.SendHouseholdInvitationResponseDto === undefined) {
+    if (
+      sendInvitationPath?.operationId !== 'sendHouseholdInvitation' ||
+      sendInvitationPath?.security === undefined ||
+      document.components?.schemas?.SendHouseholdInvitationDto === undefined ||
+      document.components.schemas.SendHouseholdInvitationResponseDto === undefined
+    ) {
       throw new Error('OpenAPI household invitation operation or schemas are missing or unstable.');
     }
 
     const inboxPath = document.paths['/api/v1/households/invitations/inbox']?.get;
-    if (inboxPath?.operationId !== 'listInvitationInbox' || inboxPath.security === undefined
-      || document.components?.schemas?.InvitationInboxResponseDto === undefined) {
+    if (
+      inboxPath?.operationId !== 'listInvitationInbox' ||
+      inboxPath.security === undefined ||
+      document.components?.schemas?.InvitationInboxResponseDto === undefined
+    ) {
       throw new Error('OpenAPI invitation inbox operation or schemas are missing.');
     }
 
     const acceptInvitationPath = document.paths['/api/v1/households/invitations/accept']?.post;
-    if (acceptInvitationPath?.operationId !== 'acceptInvitation'
-      || acceptInvitationPath?.security === undefined
-      || document.components?.schemas?.AcceptInvitationDto === undefined) {
+    if (
+      acceptInvitationPath?.operationId !== 'acceptInvitation' ||
+      acceptInvitationPath?.security === undefined ||
+      document.components?.schemas?.AcceptInvitationDto === undefined
+    ) {
       throw new Error('OpenAPI invitation accept operation or schemas are missing or unstable.');
     }
 
     const listInvitationsPath = document.paths['/api/v1/households/{id}/invitations']?.get;
-    if (listInvitationsPath?.operationId !== 'listInvitations'
-      || listInvitationsPath?.security === undefined
-      || document.components?.schemas?.InvitationListItemDto === undefined
-      || document.components.schemas.ListInvitationsResponseDto === undefined) {
+    if (
+      listInvitationsPath?.operationId !== 'listInvitations' ||
+      listInvitationsPath?.security === undefined ||
+      document.components?.schemas?.InvitationListItemDto === undefined ||
+      document.components.schemas.ListInvitationsResponseDto === undefined
+    ) {
       throw new Error('OpenAPI invitation list operation or schemas are missing or unstable.');
     }
 
-    const resendInvitationPath = document.paths['/api/v1/households/{id}/invitations/{invitationId}/resend']?.post;
-    if (resendInvitationPath?.operationId !== 'resendInvitation'
-      || resendInvitationPath?.security === undefined
-      || document.components?.schemas?.ResendInvitationResponseDto === undefined) {
+    const resendInvitationPath =
+      document.paths['/api/v1/households/{id}/invitations/{invitationId}/resend']?.post;
+    if (
+      resendInvitationPath?.operationId !== 'resendInvitation' ||
+      resendInvitationPath?.security === undefined ||
+      document.components?.schemas?.ResendInvitationResponseDto === undefined
+    ) {
       throw new Error('OpenAPI invitation resend operation or schemas are missing or unstable.');
     }
 
-    const revokeInvitationPath = document.paths['/api/v1/households/{id}/invitations/{invitationId}/revoke']?.post;
-    if (revokeInvitationPath?.operationId !== 'revokeInvitation'
-      || revokeInvitationPath?.security === undefined
-      || document.components?.schemas?.RevokeInvitationResponseDto === undefined) {
+    const revokeInvitationPath =
+      document.paths['/api/v1/households/{id}/invitations/{invitationId}/revoke']?.post;
+    if (
+      revokeInvitationPath?.operationId !== 'revokeInvitation' ||
+      revokeInvitationPath?.security === undefined ||
+      document.components?.schemas?.RevokeInvitationResponseDto === undefined
+    ) {
       throw new Error('OpenAPI invitation revoke operation or schemas are missing or unstable.');
     }
 
-    const changeMemberRolePath = document.paths['/api/v1/households/{id}/members/{membershipId}/role']?.patch;
-    if (changeMemberRolePath?.operationId !== 'changeMemberRole'
-      || changeMemberRolePath?.security === undefined
-      || document.components?.schemas?.ChangeMemberRoleDto === undefined) {
+    const changeMemberRolePath =
+      document.paths['/api/v1/households/{id}/members/{membershipId}/role']?.patch;
+    if (
+      changeMemberRolePath?.operationId !== 'changeMemberRole' ||
+      changeMemberRolePath?.security === undefined ||
+      document.components?.schemas?.ChangeMemberRoleDto === undefined
+    ) {
       throw new Error('OpenAPI changeMemberRole operation or schemas are missing or unstable.');
     }
 
-    const removeMemberPath = document.paths['/api/v1/households/{id}/members/{membershipId}']?.delete;
-    if (removeMemberPath?.operationId !== 'removeMember'
-      || removeMemberPath?.security === undefined) {
+    const removeMemberPath =
+      document.paths['/api/v1/households/{id}/members/{membershipId}']?.delete;
+    if (
+      removeMemberPath?.operationId !== 'removeMember' ||
+      removeMemberPath?.security === undefined
+    ) {
       throw new Error('OpenAPI removeMember operation is missing or unstable.');
     }
 
-    const transferOwnershipPath = document.paths['/api/v1/households/{id}/ownership/transfer']?.post;
-    if (transferOwnershipPath?.operationId !== 'transferOwnership'
-      || transferOwnershipPath?.security === undefined
-      || document.components?.schemas?.TransferOwnershipDto === undefined) {
+    const transferOwnershipPath =
+      document.paths['/api/v1/households/{id}/ownership/transfer']?.post;
+    if (
+      transferOwnershipPath?.operationId !== 'transferOwnership' ||
+      transferOwnershipPath?.security === undefined ||
+      document.components?.schemas?.TransferOwnershipDto === undefined
+    ) {
       throw new Error('OpenAPI transferOwnership operation or schemas are missing or unstable.');
     }
 
     const leaveHouseholdPath = document.paths['/api/v1/households/{id}/ownership/leave']?.post;
-    if (leaveHouseholdPath?.operationId !== 'leaveHousehold'
-      || leaveHouseholdPath?.security === undefined
-      || document.components?.schemas?.LeaveHouseholdDto === undefined) {
+    if (
+      leaveHouseholdPath?.operationId !== 'leaveHousehold' ||
+      leaveHouseholdPath?.security === undefined ||
+      document.components?.schemas?.LeaveHouseholdDto === undefined
+    ) {
       throw new Error('OpenAPI leaveHousehold operation or schemas are missing or unstable.');
     }
 
-    const eventSeriesPath = document.paths['/api/v1/households/{householdId}/events/{eventId}/series'];
+    const eventSeriesPath =
+      document.paths['/api/v1/households/{householdId}/events/{eventId}/series'];
     const taskSeriesPath = document.paths['/api/v1/households/{householdId}/tasks/{taskId}/series'];
-    if (eventSeriesPath?.put?.operationId !== 'updateEventSeries'
-      || eventSeriesPath.delete?.operationId !== 'deleteEventSeries'
-      || taskSeriesPath?.put?.operationId !== 'updateTaskSeries'
-      || taskSeriesPath.delete?.operationId !== 'deleteTaskSeries'
-      || document.components?.schemas?.UpdateSeriesDto === undefined
-      || document.components.schemas.SeriesMutationResponseDto === undefined) {
+    if (
+      eventSeriesPath?.put?.operationId !== 'updateEventSeries' ||
+      eventSeriesPath.delete?.operationId !== 'deleteEventSeries' ||
+      taskSeriesPath?.put?.operationId !== 'updateTaskSeries' ||
+      taskSeriesPath.delete?.operationId !== 'deleteTaskSeries' ||
+      document.components?.schemas?.UpdateSeriesDto === undefined ||
+      document.components.schemas.SeriesMutationResponseDto === undefined
+    ) {
       throw new Error('OpenAPI series mutation operations or schemas are missing or unstable.');
     }
 
-    const listRecurrenceRulesPath = document.paths['/api/v1/households/{householdId}/recurrence-rules']?.get;
-    const recurrenceRuleItemPath = document.paths['/api/v1/households/{householdId}/recurrence-rules/{ruleId}'];
+    const listRecurrenceRulesPath =
+      document.paths['/api/v1/households/{householdId}/recurrence-rules']?.get;
+    const recurrenceRuleItemPath =
+      document.paths['/api/v1/households/{householdId}/recurrence-rules/{ruleId}'];
     const getRecurrenceRulePath = recurrenceRuleItemPath?.get;
     const updateRecurrenceRulePath = recurrenceRuleItemPath?.put;
-    const endRecurrenceRulePath = document.paths['/api/v1/households/{householdId}/recurrence-rules/{ruleId}/end']?.post;
-    if (listRecurrenceRulesPath?.operationId !== 'listRecurrenceRules'
-      || getRecurrenceRulePath?.operationId !== 'getRecurrenceRule'
-      || updateRecurrenceRulePath?.operationId !== 'updateRecurrenceRule'
-      || endRecurrenceRulePath?.operationId !== 'endRecurrenceRule'
-      || document.components?.schemas?.RecurrenceRuleListItemDto === undefined
-      || document.components.schemas.RecurrenceRuleListResponseDto === undefined
-      || document.components.schemas.UpdateRecurrenceRuleDto === undefined) {
+    const endRecurrenceRulePath =
+      document.paths['/api/v1/households/{householdId}/recurrence-rules/{ruleId}/end']?.post;
+    if (
+      listRecurrenceRulesPath?.operationId !== 'listRecurrenceRules' ||
+      getRecurrenceRulePath?.operationId !== 'getRecurrenceRule' ||
+      updateRecurrenceRulePath?.operationId !== 'updateRecurrenceRule' ||
+      endRecurrenceRulePath?.operationId !== 'endRecurrenceRule' ||
+      document.components?.schemas?.RecurrenceRuleListItemDto === undefined ||
+      document.components.schemas.RecurrenceRuleListResponseDto === undefined ||
+      document.components.schemas.UpdateRecurrenceRuleDto === undefined
+    ) {
       throw new Error('OpenAPI recurrence rule operations or schemas are missing or unstable.');
     }
 
-    const listTasksParams = document.paths['/api/v1/households/{householdId}/tasks']?.get?.parameters ?? [];
-    const listEventsParams = document.paths['/api/v1/households/{householdId}/events']?.get?.parameters ?? [];
+    const listTasksParams =
+      document.paths['/api/v1/households/{householdId}/tasks']?.get?.parameters ?? [];
+    const listEventsParams =
+      document.paths['/api/v1/households/{householdId}/events']?.get?.parameters ?? [];
     const hasRecurringParam = (parameters: unknown): boolean =>
-      Array.isArray(parameters) && parameters.some((parameter) => (parameter as { name?: string }).name === 'recurring');
+      Array.isArray(parameters) &&
+      parameters.some((parameter) => (parameter as { name?: string }).name === 'recurring');
     if (!hasRecurringParam(listTasksParams) || !hasRecurringParam(listEventsParams)) {
       throw new Error('OpenAPI recurring list filter parameters are missing or unstable.');
     }
 
     const reminderSettingsPath = document.paths['/api/v1/users/me/reminder-settings'];
-    if (reminderSettingsPath?.get?.operationId !== 'getReminderSettings'
-      || reminderSettingsPath.put?.operationId !== 'updateReminderSettings'
-      || document.paths['/api/v1/users/me/reminders']?.get?.operationId !== 'listUpcomingReminders'
-      || document.paths['/api/v1/users/me/reminder-push']?.put?.operationId !== 'registerReminderPush'
-      || document.paths['/api/v1/users/me/reminder-push']?.delete?.operationId !== 'unregisterReminderPush'
-      || document.paths['/api/v1/households/{householdId}/tasks/{taskId}/my-reminder']?.put?.operationId !== 'setTaskReminder'
-      || document.paths['/api/v1/households/{householdId}/events/{eventId}/my-reminder']?.put?.operationId !== 'setEventReminder'
-      || document.components?.schemas?.ReminderChoiceDto === undefined
-      || document.components.schemas.ReminderSettingsDto === undefined
-      || document.components.schemas.UpdateReminderSettingsDto === undefined
-      || document.components.schemas.RegisterReminderPushDto === undefined
-      || document.components.schemas.ReminderPushStatusDto === undefined
-      || document.components.schemas.UpcomingReminderListDto === undefined) {
+    if (
+      reminderSettingsPath?.get?.operationId !== 'getReminderSettings' ||
+      reminderSettingsPath.put?.operationId !== 'updateReminderSettings' ||
+      document.paths['/api/v1/users/me/reminders']?.get?.operationId !== 'listUpcomingReminders' ||
+      document.paths['/api/v1/users/me/reminder-push']?.put?.operationId !==
+        'registerReminderPush' ||
+      document.paths['/api/v1/users/me/reminder-push']?.delete?.operationId !==
+        'unregisterReminderPush' ||
+      document.paths['/api/v1/households/{householdId}/tasks/{taskId}/my-reminder']?.put
+        ?.operationId !== 'setTaskReminder' ||
+      document.paths['/api/v1/households/{householdId}/events/{eventId}/my-reminder']?.put
+        ?.operationId !== 'setEventReminder' ||
+      document.components?.schemas?.ReminderChoiceDto === undefined ||
+      document.components.schemas.ReminderSettingsDto === undefined ||
+      document.components.schemas.UpdateReminderSettingsDto === undefined ||
+      document.components.schemas.RegisterReminderPushDto === undefined ||
+      document.components.schemas.ReminderPushStatusDto === undefined ||
+      document.components.schemas.UpcomingReminderListDto === undefined
+    ) {
       throw new Error('OpenAPI reminder operations or schemas are missing or unstable.');
     }
 
-    if (document.paths['/api/v1/users/me/overview']?.put?.operationId !== 'updateOverviewHouseholds'
-      || document.paths['/api/v1/users/me/overview/events']?.get?.operationId !== 'listOverviewEvents'
-      || document.paths['/api/v1/users/me/overview/tasks']?.get?.operationId !== 'listOverviewTasks'
-      || document.components?.schemas?.UpdateOverviewHouseholdsDto === undefined
-      || document.components.schemas.OverviewHouseholdsDto === undefined
-      || document.components.schemas.OverviewTaskListResponseDto === undefined) {
+    if (
+      document.paths['/api/v1/users/me/overview']?.put?.operationId !==
+        'updateOverviewHouseholds' ||
+      document.paths['/api/v1/users/me/overview/events']?.get?.operationId !==
+        'listOverviewEvents' ||
+      document.paths['/api/v1/users/me/overview/tasks']?.get?.operationId !== 'listOverviewTasks' ||
+      document.components?.schemas?.UpdateOverviewHouseholdsDto === undefined ||
+      document.components.schemas.OverviewHouseholdsDto === undefined ||
+      document.components.schemas.OverviewTaskListResponseDto === undefined
+    ) {
       throw new Error('OpenAPI overview operations or schemas are missing or unstable.');
     }
 
     await mkdir(generatedRoot, { recursive: true });
     await Promise.all([
-      writeFile(resolve(packageRoot, 'openapi.json'), `${JSON.stringify(document, null, 2)}\n`, 'utf8'),
+      writeFile(
+        resolve(packageRoot, 'openapi.json'),
+        `${JSON.stringify(document, null, 2)}\n`,
+        'utf8',
+      ),
       writeFile(resolve(generatedRoot, 'models.ts'), modelsSource, 'utf8'),
       writeFile(resolve(generatedRoot, 'client.ts'), clientSource, 'utf8'),
       writeFile(resolve(generatedRoot, 'index.ts'), indexSource, 'utf8'),

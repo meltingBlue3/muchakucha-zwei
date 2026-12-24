@@ -36,7 +36,8 @@ describe('versioned Fastify application boundary', () => {
       await productionApp.init();
       await productionApp.getHttpAdapter().getInstance().ready();
       const response = await productionApp.getHttpAdapter().getInstance().inject({
-        method: 'GET', url: '/api/v1/openapi.json',
+        method: 'GET',
+        url: '/api/v1/openapi.json',
       });
       expect(response.statusCode).toBe(200);
     } finally {
@@ -46,12 +47,17 @@ describe('versioned Fastify application boundary', () => {
 
   test('rejects missing or short production signing secrets', async () => {
     for (const secret of [undefined, 'too-short']) {
-      await expect(Test.createTestingModule({
-        imports: [PrismaModule, AuthModule.register({
-          NODE_ENV: 'production',
-          ...(secret === undefined ? {} : { JWT_ACCESS_SECRET: secret }),
-        })],
-      }).compile()).rejects.toThrow('JWT_ACCESS_SECRET must contain at least 32 bytes.');
+      await expect(
+        Test.createTestingModule({
+          imports: [
+            PrismaModule,
+            AuthModule.register({
+              NODE_ENV: 'production',
+              ...(secret === undefined ? {} : { JWT_ACCESS_SECRET: secret }),
+            }),
+          ],
+        }).compile(),
+      ).rejects.toThrow('JWT_ACCESS_SECRET must contain at least 32 bytes.');
     }
   });
 
@@ -61,7 +67,9 @@ describe('versioned Fastify application boundary', () => {
 
     const openApi = await fastify.inject({ method: 'GET', url: '/api/v1/openapi.json' });
     expect(openApi.statusCode).toBe(200);
-    expect(openApi.json()).toMatchObject({ info: { title: 'Muchakucha Zwei API', version: '1.0' } });
+    expect(openApi.json()).toMatchObject({
+      info: { title: 'Muchakucha Zwei API', version: '1.0' },
+    });
   });
 
   test('allows all credentialed CORS origins in non-production environments', async () => {
@@ -104,8 +112,9 @@ describe('versioned Fastify application boundary', () => {
   });
 
   test('fails fast on invalid production origins without exposing their values', () => {
-    expect(() => parseRuntimeConfig({ NODE_ENV: 'production', WEB_ORIGIN: 'http://example.test/path' }))
-      .toThrow('WEB_ORIGIN entries must be exact origins');
+    expect(() =>
+      parseRuntimeConfig({ NODE_ENV: 'production', WEB_ORIGIN: 'http://example.test/path' }),
+    ).toThrow('WEB_ORIGIN entries must be exact origins');
   });
 });
 
@@ -124,32 +133,43 @@ describe('proxy-aware client attribution', () => {
     application: NestFastifyApplication,
     forwardedFor: string,
   ): Promise<number> {
-    const response = await application.getHttpAdapter().getInstance().inject({
-      method: 'POST',
-      url: '/api/v1/auth/register',
-      headers: { origin: allowedOrigin, 'x-forwarded-for': forwardedFor },
-      payload: {},
-    });
+    const response = await application
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'POST',
+        url: '/api/v1/auth/register',
+        headers: { origin: allowedOrigin, 'x-forwarded-for': forwardedFor },
+        payload: {},
+      });
     return response.statusCode;
   }
 
   test('leaves the proxy untrusted by default', () => {
-    expect(parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin }).trustProxy).toBe(false);
-    expect(parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin, TRUST_PROXY: '  ' }).trustProxy)
-      .toBe(false);
+    expect(parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin }).trustProxy).toBe(
+      false,
+    );
+    expect(
+      parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin, TRUST_PROXY: '  ' })
+        .trustProxy,
+    ).toBe(false);
   });
 
   test('accepts named proxy addresses and ranges', () => {
     expect(
-      parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin, TRUST_PROXY: '127.0.0.1, 10.0.0.0/8' })
-        .trustProxy,
+      parseRuntimeConfig({
+        NODE_ENV: 'test',
+        WEB_ORIGIN: allowedOrigin,
+        TRUST_PROXY: '127.0.0.1, 10.0.0.0/8',
+      }).trustProxy,
     ).toEqual(['127.0.0.1', '10.0.0.0/8']);
   });
 
   test('rejects blanket proxy trust that would let callers spoof their address', () => {
     for (const value of ['true', '*', 'proxy.example.test', '127.0.0.1/8/8']) {
-      expect(() => parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin, TRUST_PROXY: value }))
-        .toThrow('TRUST_PROXY must be a comma-separated list');
+      expect(() =>
+        parseRuntimeConfig({ NODE_ENV: 'test', WEB_ORIGIN: allowedOrigin, TRUST_PROXY: value }),
+      ).toThrow('TRUST_PROXY must be a comma-separated list');
     }
   });
 

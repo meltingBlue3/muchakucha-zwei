@@ -5,10 +5,12 @@ export function isWebPushEndpoint(value: string): boolean {
   const url = URL.parse(value);
   if (url === null || url.hostname !== authority.toLowerCase()) return false;
   const { hostname } = url;
-  return hostname === 'fcm.googleapis.com'
-    || hostname === 'web.push.apple.com'
-    || hostname === 'updates.push.services.mozilla.com'
-    || /^(?:[a-z0-9-]+\.)+notify\.windows\.com$/.test(hostname);
+  return (
+    hostname === 'fcm.googleapis.com' ||
+    hostname === 'web.push.apple.com' ||
+    hostname === 'updates.push.services.mozilla.com' ||
+    /^(?:[a-z0-9-]+\.)+notify\.windows\.com$/.test(hostname)
+  );
 }
 
 export function isBase64UrlKey(value: string, byteLength: number): boolean {

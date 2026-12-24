@@ -30,14 +30,22 @@ function session(overrides: Partial<RetrySession> & { current?: string | null } 
   return {
     lost,
     refresh,
-    value: { getAccessToken: () => current, refresh, onSessionLost: lost, ...overrides } satisfies RetrySession,
+    value: {
+      getAccessToken: () => current,
+      refresh,
+      onSessionLost: lost,
+      ...overrides,
+    } satisfies RetrySession,
   };
 }
 
 test('refreshes once after a 401 and retries with the new token', async () => {
   const client = new FakeClient();
   const { refresh, value } = session();
-  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).resolves.toEqual({ householdId: 'home', events: [] });
+  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).resolves.toEqual({
+    householdId: 'home',
+    events: [],
+  });
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(client.calls).toEqual(['token-1', 'token-2']);
 });
@@ -54,31 +62,45 @@ test('reports a lost session and keeps the original error when the refresh crede
   const client = new FakeClient();
   const outcome: RestoreOutcome = { kind: 'reauthRequired', reason: 'expired' };
   const { lost, value } = session({ refresh: async () => outcome });
-  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject({ status: 401 });
+  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject(
+    { status: 401 },
+  );
   expect(lost).toHaveBeenCalledWith(outcome);
   expect(client.calls).toEqual(['token-1']);
 });
 
 test('an offline refresh keeps the session and surfaces the original error', async () => {
   const client = new FakeClient();
-  const { lost, value } = session({ refresh: async () => ({ kind: 'offline', retainedCredential: true }) });
-  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject({ status: 401 });
+  const { lost, value } = session({
+    refresh: async () => ({ kind: 'offline', retainedCredential: true }),
+  });
+  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject(
+    { status: 401 },
+  );
   expect(lost).not.toHaveBeenCalled();
 });
 
 test('leaves unauthenticated calls and non-401 failures alone', async () => {
   const client = new FakeClient();
   const { refresh, value } = session();
-  await expect(withSessionRetry(client, value).login({ username: 'a' })).rejects.toMatchObject({ status: 401 });
-  client.listEvents = async () => { throw new ApiClientError(500, {}); };
-  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject({ status: 500 });
+  await expect(withSessionRetry(client, value).login({ username: 'a' })).rejects.toMatchObject({
+    status: 401,
+  });
+  client.listEvents = async () => {
+    throw new ApiClientError(500, {});
+  };
+  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject(
+    { status: 500 },
+  );
   expect(refresh).not.toHaveBeenCalled();
 });
 
 test('does not refresh an old request after the session was cleared', async () => {
   const client = new FakeClient();
   const { refresh, lost, value } = session({ current: null });
-  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject({ status: 401 });
+  await expect(withSessionRetry(client, value).listEvents('token-1', 'home')).rejects.toMatchObject(
+    { status: 401 },
+  );
   expect(refresh).not.toHaveBeenCalled();
   expect(lost).not.toHaveBeenCalled();
 });
@@ -89,7 +111,10 @@ test('a superseded refresh failure cannot clear a newly accepted login', async (
   const lost = jest.fn();
   const wrapped = withSessionRetry(client, {
     getAccessToken: () => token,
-    refresh: async () => { token = 'new-account'; return { kind: 'unauthenticated' }; },
+    refresh: async () => {
+      token = 'new-account';
+      return { kind: 'unauthenticated' };
+    },
     onSessionLost: lost,
   });
   await expect(wrapped.listEvents('token-1', 'home')).rejects.toMatchObject({ status: 401 });

@@ -1,5 +1,13 @@
 import * as Notifications from '../local-notifications';
-import { cancelAllReminders, cancelLocalReminderNotifications, cancelReminder, onReminderOpened, scheduleReminder, scheduledReminderIds, takeLaunchReminderUrl } from '../reminder-notifications.native';
+import {
+  cancelAllReminders,
+  cancelLocalReminderNotifications,
+  cancelReminder,
+  onReminderOpened,
+  scheduleReminder,
+  scheduledReminderIds,
+  takeLaunchReminderUrl,
+} from '../reminder-notifications.native';
 import type { ReminderNotification } from '../reminder-types';
 
 // A phone whose build has the alarm module.
@@ -7,17 +15,33 @@ const mockAlarms = new Map<string, ReminderNotification>();
 jest.mock('../reminder-alarm', () => ({
   alarmsSupported: true,
   scheduledAlarmIds: jest.fn(async () => [...mockAlarms.keys()]),
-  scheduleAlarm: jest.fn(async (notification: ReminderNotification) => { mockAlarms.set(notification.id, notification); }),
-  cancelAlarm: jest.fn(async (id: string) => { mockAlarms.delete(id); }),
-  cancelAllAlarms: jest.fn(async () => { mockAlarms.clear(); }),
+  scheduleAlarm: jest.fn(async (notification: ReminderNotification) => {
+    mockAlarms.set(notification.id, notification);
+  }),
+  cancelAlarm: jest.fn(async (id: string) => {
+    mockAlarms.delete(id);
+  }),
+  cancelAllAlarms: jest.fn(async () => {
+    mockAlarms.clear();
+  }),
 }));
 
 function reminder(id: string, alarm: boolean): ReminderNotification {
-  return { id, kind: 'task', title: '吃药', body: '今天 18:00 到期', fireAt: new Date(Date.now() + 3_600_000), url: '/households/h1/tasks/t1', alarm };
+  return {
+    id,
+    kind: 'task',
+    title: '吃药',
+    body: '今天 18:00 到期',
+    fireAt: new Date(Date.now() + 3_600_000),
+    url: '/households/h1/tasks/t1',
+    alarm,
+  };
 }
 
 async function notificationIds(): Promise<string[]> {
-  return (await Notifications.getAllScheduledNotificationsAsync()).map(request => request.identifier);
+  return (await Notifications.getAllScheduledNotificationsAsync()).map(
+    (request) => request.identifier,
+  );
 }
 
 beforeEach(() => mockAlarms.clear());
@@ -28,7 +52,10 @@ test('a reminder that rings is an alarm, and the rest stay notifications', async
   expect([...mockAlarms.keys()]).toEqual(['reminder:task:a@1#x']);
   expect(await notificationIds()).toEqual(['reminder:task:b@1#y']);
   // Reconciling sees both, so neither is scheduled twice.
-  expect((await scheduledReminderIds()).sort()).toEqual(['reminder:task:a@1#x', 'reminder:task:b@1#y']);
+  expect((await scheduledReminderIds()).sort()).toEqual([
+    'reminder:task:a@1#x',
+    'reminder:task:b@1#y',
+  ]);
 });
 
 test('cancels an id wherever it is held, and signing out leaves neither', async () => {
@@ -53,10 +80,14 @@ test('a visible push opens the event once even when it launches the app', async 
     __respond(response: unknown): void;
     __setLastResponse(response: unknown): void;
   };
-  const url = '/households/886213ab-50a9-43fa-a6d5-affa0732cc33/events/eb7b8d2f-34dd-40a0-ac9f-d52b5ca095bf';
+  const url =
+    '/households/886213ab-50a9-43fa-a6d5-affa0732cc33/events/eb7b8d2f-34dd-40a0-ac9f-d52b5ca095bf';
   const response = {
     actionIdentifier: Notifications.DEFAULT_ACTION_IDENTIFIER,
-    notification: { date: 123, request: { identifier: 'provider-id', content: { data: { reminderPush: true, url } } } },
+    notification: {
+      date: 123,
+      request: { identifier: 'provider-id', content: { data: { reminderPush: true, url } } },
+    },
   };
   const open = jest.fn();
   const stop = onReminderOpened(open);

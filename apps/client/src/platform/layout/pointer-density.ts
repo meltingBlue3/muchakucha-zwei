@@ -1,1 +1,3 @@
-export function usePointerDensity(): boolean { return false; }
+export function usePointerDensity(): boolean {
+  return false;
+}

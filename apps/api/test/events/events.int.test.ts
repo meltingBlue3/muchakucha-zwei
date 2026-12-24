@@ -9,7 +9,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 let app: NestFastifyApplication;
 let passwordHash: string;
@@ -56,20 +59,27 @@ async function insertActor(username: string, displayName: string): Promise<Actor
 }
 
 async function createHousehold(accessToken: string, name: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-    },
-    payload: { name },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+      },
+      payload: { name },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
-async function addMemberViaDb(householdId: string, actor: ActorFixture, role: string = 'MEMBER'): Promise<void> {
+async function addMemberViaDb(
+  householdId: string,
+  actor: ActorFixture,
+  role: string = 'MEMBER',
+): Promise<void> {
   await withDatabase(async (client) => {
     await client.query(
       `INSERT INTO "memberships" ("user_id", "household_id", "role")
@@ -86,10 +96,22 @@ async function eventApi(
   path: string,
   payload?: unknown,
 ): Promise<{ statusCode: number; json: () => any }> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`,
@@ -145,60 +167,115 @@ describe('events CRUD API contract', () => {
 
   test('calendar expansion generates a distant month without filling the gap or advancing the scheduler', async () => {
     const created = await eventApi(owner.accessToken, householdId, 'POST', '', {
-      title: '每日远期安排', startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z',
+      title: '每日远期安排',
+      startTime: '2030-01-01T09:00:00Z',
+      endTime: '2030-01-01T10:00:00Z',
       recurrence: { freq: 'daily', interval: 1, startsOn: '2030-01-01', timezone: 'UTC' },
     });
     expect(created.statusCode).toBe(201);
     const ruleId = created.json().recurrenceRuleId as string;
     const range = '?startDate=2032-03-01&endDate=2032-03-31&expandRecurring=true';
-    const before = await eventApi(owner.accessToken, householdId, 'GET', '?startDate=2032-03-01&endDate=2032-03-31');
+    const before = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      '?startDate=2032-03-01&endDate=2032-03-31',
+    );
     expect(before.json().events).toHaveLength(0);
     const expanded = await eventApi(member.accessToken, householdId, 'GET', range);
     expect(expanded.statusCode).toBe(200);
-    const march = expanded.json().events.filter((event: { occurrenceDate: string }) => event.occurrenceDate.startsWith('2032-03'));
+    const march = expanded
+      .json()
+      .events.filter((event: { occurrenceDate: string }) =>
+        event.occurrenceDate.startsWith('2032-03'),
+      );
     expect(march).toHaveLength(31);
     expect(expanded.json().materializedThrough).toBe(before.json().materializedThrough);
     const repeat = await eventApi(owner.accessToken, householdId, 'GET', range);
-    expect(repeat.json().events.map((event: { id: string }) => event.id)).toEqual(expanded.json().events.map((event: { id: string }) => event.id));
+    expect(repeat.json().events.map((event: { id: string }) => event.id)).toEqual(
+      expanded.json().events.map((event: { id: string }) => event.id),
+    );
     await withDatabase(async (db) => {
-      const gap = await db.query('SELECT count(*)::int AS count FROM events WHERE recurrence_rule_id = $1 AND occurrence_date BETWEEN $2::date AND $3::date', [ruleId, '2030-02-01', '2032-01-31']);
+      const gap = await db.query(
+        'SELECT count(*)::int AS count FROM events WHERE recurrence_rule_id = $1 AND occurrence_date BETWEEN $2::date AND $3::date',
+        [ruleId, '2030-02-01', '2032-01-31'],
+      );
       expect(gap.rows[0].count).toBe(0);
       // Individual exceptions survive refreshing the calendar.
       await db.query('UPDATE events SET cancelled_at = now() WHERE id = $1', [march[0].id]);
       await db.query('UPDATE events SET title = $2 WHERE id = $1', [march[1].id, '只改这次']);
     });
     const refreshed = await eventApi(owner.accessToken, householdId, 'GET', range);
-    expect(refreshed.json().events.some((event: { id: string }) => event.id === march[0].id)).toBe(false);
-    expect(refreshed.json().events.find((event: { id: string }) => event.id === march[1].id).title).toBe('只改这次');
+    expect(refreshed.json().events.some((event: { id: string }) => event.id === march[0].id)).toBe(
+      false,
+    );
+    expect(
+      refreshed.json().events.find((event: { id: string }) => event.id === march[1].id).title,
+    ).toBe('只改这次');
   });
 
   test('calendar expansion respects count, end dates and spanning events', async () => {
     for (const limit of [{ count: 2 }, { endsOn: '2030-01-02' }]) {
       const created = await eventApi(owner.accessToken, householdId, 'POST', '', {
-        title: '跨日安排', startTime: '2030-01-01T23:00:00Z', endTime: '2030-01-02T01:00:00Z',
-        recurrence: { freq: 'daily', interval: 1, startsOn: '2030-01-01', timezone: 'UTC', ...limit },
+        title: '跨日安排',
+        startTime: '2030-01-01T23:00:00Z',
+        endTime: '2030-01-02T01:00:00Z',
+        recurrence: {
+          freq: 'daily',
+          interval: 1,
+          startsOn: '2030-01-01',
+          timezone: 'UTC',
+          ...limit,
+        },
       });
       expect(created.statusCode).toBe(201);
     }
-    const result = await eventApi(owner.accessToken, householdId, 'GET', '?startDate=2030-01-03&endDate=2030-01-03&expandRecurring=true');
+    const result = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      '?startDate=2030-01-03&endDate=2030-01-03&expandRecurring=true',
+    );
     expect(result.statusCode).toBe(200);
     expect(result.json().events).toHaveLength(4);
-    expect(result.json().events.every((event: { occurrenceDate: string }) => ['2030-01-01', '2030-01-02'].includes(event.occurrenceDate))).toBe(true);
+    expect(
+      result
+        .json()
+        .events.every((event: { occurrenceDate: string }) =>
+          ['2030-01-01', '2030-01-02'].includes(event.occurrenceDate),
+        ),
+    ).toBe(true);
   });
 
   test('calendar expansion authorizes before writing and validates bounded calendar dates', async () => {
     const created = await eventApi(owner.accessToken, householdId, 'POST', '', {
-      title: '私有安排', startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z',
+      title: '私有安排',
+      startTime: '2030-01-01T09:00:00Z',
+      endTime: '2030-01-01T10:00:00Z',
       recurrence: { freq: 'daily', startsOn: '2030-01-01', timezone: 'UTC' },
     });
     expect(created.statusCode).toBe(201);
     for (const query of [
-      'startDate=2030-01-01', 'startDate=2030-02-30&endDate=2030-03-01',
-      'startDate=2030-01-02&endDate=2030-01-01', 'startDate=2030-01-01&endDate=2032-01-01',
+      'startDate=2030-01-01',
+      'startDate=2030-02-30&endDate=2030-03-01',
+      'startDate=2030-01-02&endDate=2030-01-01',
+      'startDate=2030-01-01&endDate=2032-01-01',
     ]) {
-      expect((await eventApi(owner.accessToken, householdId, 'GET', `?${query}&expandRecurring=true`)).statusCode).toBe(400);
+      expect(
+        (await eventApi(owner.accessToken, householdId, 'GET', `?${query}&expandRecurring=true`))
+          .statusCode,
+      ).toBe(400);
     }
-    expect((await eventApi(outsider.accessToken, householdId, 'GET', '?startDate=2030-03-01&endDate=2030-03-31&expandRecurring=true')).statusCode).toBe(404);
+    expect(
+      (
+        await eventApi(
+          outsider.accessToken,
+          householdId,
+          'GET',
+          '?startDate=2030-03-01&endDate=2030-03-31&expandRecurring=true',
+        )
+      ).statusCode,
+    ).toBe(404);
     const all = await eventApi(owner.accessToken, householdId, 'GET', '');
     expect(all.json().events).toHaveLength(1);
   });
@@ -249,7 +326,12 @@ describe('events CRUD API contract', () => {
     });
     const eventId = (created.json() as { id: string }).id;
 
-    const response = await eventApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(eventId)}`);
+    const response = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(eventId)}`,
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().title).toBe('测试事件');
   });
@@ -272,7 +354,9 @@ describe('events CRUD API contract', () => {
 
     // Wide range covers both
     const allResult = await eventApi(
-      owner.accessToken, householdId, 'GET',
+      owner.accessToken,
+      householdId,
+      'GET',
       '?startDate=2026-08-01&endDate=2026-08-31',
     );
     expect(allResult.statusCode).toBe(200);
@@ -280,7 +364,9 @@ describe('events CRUD API contract', () => {
 
     // Narrow range covers only the first
     const filteredResult = await eventApi(
-      owner.accessToken, householdId, 'GET',
+      owner.accessToken,
+      householdId,
+      'GET',
       '?startDate=2026-08-01&endDate=2026-08-15',
     );
     expect(filteredResult.statusCode).toBe(200);
@@ -296,20 +382,40 @@ describe('events CRUD API contract', () => {
     });
     const eventId = (created.json() as { id: string }).id;
 
-    const response = await eventApi(member.accessToken, householdId, 'PUT', `/${encodeURIComponent(eventId)}`, {
-      title: '已更新标题',
-      location: '新地点',
-    });
+    const response = await eventApi(
+      member.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(eventId)}`,
+      {
+        title: '已更新标题',
+        location: '新地点',
+      },
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().title).toBe('已更新标题');
     expect(response.json().location).toBe('新地点');
 
-    expect((await eventApi(member.accessToken, householdId, 'DELETE', `/${eventId}`)).statusCode).toBe(403);
-    expect((await eventApi(outsider.accessToken, householdId, 'PUT', `/${eventId}`, { title: '入侵' })).statusCode).toBe(404);
+    expect(
+      (await eventApi(member.accessToken, householdId, 'DELETE', `/${eventId}`)).statusCode,
+    ).toBe(403);
+    expect(
+      (await eventApi(outsider.accessToken, householdId, 'PUT', `/${eventId}`, { title: '入侵' }))
+        .statusCode,
+    ).toBe(404);
 
     // Verify
-    const getResult = await eventApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(eventId)}`);
-    expect(getResult.json()).toMatchObject({ title: '已更新标题', location: '新地点', createdBy: owner.userId });
+    const getResult = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(eventId)}`,
+    );
+    expect(getResult.json()).toMatchObject({
+      title: '已更新标题',
+      location: '新地点',
+      createdBy: owner.userId,
+    });
   });
 
   test('deletes an event', async () => {
@@ -320,10 +426,20 @@ describe('events CRUD API contract', () => {
     });
     const eventId = (created.json() as { id: string }).id;
 
-    const deleteResult = await eventApi(owner.accessToken, householdId, 'DELETE', `/${encodeURIComponent(eventId)}`);
+    const deleteResult = await eventApi(
+      owner.accessToken,
+      householdId,
+      'DELETE',
+      `/${encodeURIComponent(eventId)}`,
+    );
     expect(deleteResult.statusCode).toBe(204);
 
-    const getResult = await eventApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(eventId)}`);
+    const getResult = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(eventId)}`,
+    );
     expect(getResult.statusCode).toBe(404);
   });
 
@@ -339,7 +455,12 @@ describe('events CRUD API contract', () => {
     expect(listResult.statusCode).toBe(404);
     expect(listResult.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
 
-    const getResult = await eventApi(outsider.accessToken, householdId, 'GET', `/${encodeURIComponent(eventId)}`);
+    const getResult = await eventApi(
+      outsider.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(eventId)}`,
+    );
     expect(getResult.statusCode).toBe(404);
 
     const createResult = await eventApi(outsider.accessToken, householdId, 'POST', '', {
@@ -378,7 +499,11 @@ describe('events CRUD API contract', () => {
   test('keeps the end after the start on update, including when only one side moves', async () => {
     const start = '2030-01-01T09:00:00.000Z';
     const end = '2030-01-01T10:00:00.000Z';
-    const created = await eventApi(owner.accessToken, householdId, 'POST', '', { title: '时间顺序', startTime: start, endTime: end });
+    const created = await eventApi(owner.accessToken, householdId, 'POST', '', {
+      title: '时间顺序',
+      startTime: start,
+      endTime: end,
+    });
     expect(created.statusCode).toBe(201);
     const path = `/${encodeURIComponent(created.json().id)}`;
 
@@ -397,17 +522,23 @@ describe('events CRUD API contract', () => {
   });
 
   test('requires a valid active access-token session', async () => {
-    const missing = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}/events`,
-    });
-    const nonexistent = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}/events`,
-      headers: {
-        authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
-      },
-    });
+    const missing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}/events`,
+      });
+    const nonexistent = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}/events`,
+        headers: {
+          authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
+        },
+      });
     expect([missing.statusCode, nonexistent.statusCode]).toEqual([401, 401]);
   });
 });

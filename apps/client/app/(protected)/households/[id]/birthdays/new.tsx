@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import type { CreateEventDto } from '@muchakucha/api-client';
 
-import { sessionApiClient, sessionTransport } from '../../../../../src/features/auth/session-runtime';
+import {
+  sessionApiClient,
+  sessionTransport,
+} from '../../../../../src/features/auth/session-runtime';
 import BirthdayListScreen from '../../../../../src/features/birthdays/birthday-list-screen';
 import { BirthdayForm } from '../../../../../src/features/birthdays/birthday-form';
 import { notifyContentChanged } from '../../../../../src/features/content/content-changes';
@@ -23,7 +26,7 @@ export default function CreateBirthdayRoute() {
   const { t } = useTranslation('birthdays');
   const { id } = useLocalSearchParams<{ id: string }>();
   const { households } = useHouseholdContext();
-  const householdName = households.find(household => household.id === id)?.name ?? '';
+  const householdName = households.find((household) => household.id === id)?.name ?? '';
   const workspace = useWorkspaceStore();
   const draftPrefix = `draft:${id}:birthdays:new:`;
   const { close } = useRouteWindowClose('birthdays');
@@ -44,58 +47,86 @@ export default function CreateBirthdayRoute() {
       try {
         const household = await sessionApiClient.getHousehold(token, id);
         if (!active) return;
-        setOthers(household.members.filter(member => !member.isCurrentUser).map(member => member.displayName));
+        setOthers(
+          household.members
+            .filter((member) => !member.isCurrentUser)
+            .map((member) => member.displayName),
+        );
       } catch {
         // Without the members the name is typed in full.
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [id]);
 
-  const save = useCallback(async (events: CreateEventDto[]) => {
-    setPending(events);
-    setSubmitting(true);
-    setFailed(false);
-    const done = [...saved];
-    try {
-      const token = await sessionTransport.getAccessToken();
-      if (token === null) throw new Error('Session expired');
-      for (const event of events) {
-        if (done.includes(event.title)) continue;
-        await sessionApiClient.createEvent(token, id!, event);
-        done.push(event.title);
-        setSaved([...done]);
+  const save = useCallback(
+    async (events: CreateEventDto[]) => {
+      setPending(events);
+      setSubmitting(true);
+      setFailed(false);
+      const done = [...saved];
+      try {
+        const token = await sessionTransport.getAccessToken();
+        if (token === null) throw new Error('Session expired');
+        for (const event of events) {
+          if (done.includes(event.title)) continue;
+          await sessionApiClient.createEvent(token, id!, event);
+          done.push(event.title);
+          setSaved([...done]);
+        }
+        workspace.clear(draftPrefix);
+        notifyContentChanged(id);
+        exitAllowed.current = true;
+        close();
+      } catch {
+        setFailed(true);
+      } finally {
+        setSubmitting(false);
       }
-      workspace.clear(draftPrefix);
-      notifyContentChanged(id);
-      exitAllowed.current = true;
-      close();
-    } catch {
-      setFailed(true);
-    } finally {
-      setSubmitting(false);
-    }
-  }, [close, draftPrefix, id, saved, setSaved, workspace]);
+    },
+    [close, draftPrefix, id, saved, setSaved, workspace],
+  );
 
   // 我 first, then everyone else.
   const people = others === null ? [] : [t('me'), ...others];
   const partly = saved.length > 0 && failed;
-  const unsaved = pending.filter(event => !saved.includes(event.title)).map(event => event.title);
+  const unsaved = pending
+    .filter((event) => !saved.includes(event.title))
+    .map((event) => event.title);
   return (
-    <RouteWindow draftPrefix={draftPrefix} resource="birthdays" title={t('add')} busy={submitting} exitAllowed={exitAllowed} fallback={<BirthdayListScreen />}>
+    <RouteWindow
+      draftPrefix={draftPrefix}
+      resource="birthdays"
+      title={t('add')}
+      busy={submitting}
+      exitAllowed={exitAllowed}
+      fallback={<BirthdayListScreen />}
+    >
       <Stack gap={4}>
         <HouseholdContextNote householdName={householdName} />
         {failed && !partly ? <Banner>{t('save.error')}</Banner> : null}
         {partly ? (
           <LoadError
             title={t('save.saved', { titles: saved.join(t('save.separator')) })}
-            message={t('save.pending', { titles: unsaved.join(t('save.separator')) || t('save.rest') })}
+            message={t('save.pending', {
+              titles: unsaved.join(t('save.separator')) || t('save.rest'),
+            })}
             retryLabel={t('save.continue')}
             retrying={submitting}
             onRetry={() => void save(pending)}
           />
         ) : (
-          <BirthdayForm draftKey={draftPrefix + 'form'} householdId={id!} people={people} todayIso={todayIso} submitting={submitting} onSubmit={events => void save(events)} onCancel={close} />
+          <BirthdayForm
+            draftKey={draftPrefix + 'form'}
+            householdId={id!}
+            people={people}
+            todayIso={todayIso}
+            submitting={submitting}
+            onSubmit={(events) => void save(events)}
+            onCancel={close}
+          />
         )}
       </Stack>
     </RouteWindow>

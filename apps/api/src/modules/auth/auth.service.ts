@@ -1,5 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
@@ -40,15 +45,20 @@ export class AuthService {
   ) {}
 
   async login(input: LoginDto): Promise<SessionCredentials> {
-    const user = await this.prisma.user.findUnique({ where: { usernameCanonical: input.username.trim().normalize('NFC').toLowerCase() } });
-    const passwordMatches = user === null
-      ? await argon2.hash(input.password, {
-        type: argon2.argon2id,
-        memoryCost: 19_456,
-        timeCost: 2,
-        parallelism: 1,
-      }).then(() => false)
-      : await argon2.verify(user.passwordHash, input.password).catch(() => false);
+    const user = await this.prisma.user.findUnique({
+      where: { usernameCanonical: input.username.trim().normalize('NFC').toLowerCase() },
+    });
+    const passwordMatches =
+      user === null
+        ? await argon2
+            .hash(input.password, {
+              type: argon2.argon2id,
+              memoryCost: 19_456,
+              timeCost: 2,
+              parallelism: 1,
+            })
+            .then(() => false)
+        : await argon2.verify(user.passwordHash, input.password).catch(() => false);
 
     if (user === null || !passwordMatches) {
       throw new UnauthorizedException({
@@ -80,64 +90,69 @@ export class AuthService {
   async refresh(refreshToken: string): Promise<SessionCredentials> {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        const outcome = await this.prisma.$transaction(async (transaction) => {
-          const now = new Date();
-          const current = await transaction.refreshToken.findUnique({
-            where: { tokenHash: hashOpaqueToken(refreshToken) },
-            include: { session: true },
-          });
-          if (current === null) return { kind: 'invalid' } as const;
-
-          if (current.consumedAt !== null) {
-            await transaction.authSession.updateMany({
-              where: { id: current.sessionId, revokedAt: null },
-              data: { compromisedAt: now, revokedAt: now },
+        const outcome = await this.prisma.$transaction(
+          async (transaction) => {
+            const now = new Date();
+            const current = await transaction.refreshToken.findUnique({
+              where: { tokenHash: hashOpaqueToken(refreshToken) },
+              include: { session: true },
             });
-            return { kind: 'replayed' } as const;
-          }
-          if (
-            current.expiresAt <= now
-            || current.session.revokedAt !== null
-            || current.session.absoluteEndsAt <= now
-          ) {
-            return { kind: 'invalid' } as const;
-          }
+            if (current === null) return { kind: 'invalid' } as const;
 
-          const claimed = await transaction.refreshToken.updateMany({
-            where: { id: current.id, consumedAt: null, expiresAt: { gt: now } },
-            data: { consumedAt: now },
-          });
-          if (claimed.count !== 1) {
-            await transaction.authSession.updateMany({
-              where: { id: current.sessionId, revokedAt: null },
-              data: { compromisedAt: now, revokedAt: now },
+            if (current.consumedAt !== null) {
+              await transaction.authSession.updateMany({
+                where: { id: current.sessionId, revokedAt: null },
+                data: { compromisedAt: now, revokedAt: now },
+              });
+              return { kind: 'replayed' } as const;
+            }
+            if (
+              current.expiresAt <= now ||
+              current.session.revokedAt !== null ||
+              current.session.absoluteEndsAt <= now
+            ) {
+              return { kind: 'invalid' } as const;
+            }
+
+            const claimed = await transaction.refreshToken.updateMany({
+              where: { id: current.id, consumedAt: null, expiresAt: { gt: now } },
+              data: { consumedAt: now },
             });
-            return { kind: 'replayed' } as const;
-          }
+            if (claimed.count !== 1) {
+              await transaction.authSession.updateMany({
+                where: { id: current.sessionId, revokedAt: null },
+                data: { compromisedAt: now, revokedAt: now },
+              });
+              return { kind: 'replayed' } as const;
+            }
 
-          const successor = opaqueToken();
-          await transaction.refreshToken.create({
-            data: {
+            const successor = opaqueToken();
+            await transaction.refreshToken.create({
+              data: {
+                sessionId: current.sessionId,
+                parentId: current.id,
+                tokenHash: hashOpaqueToken(successor),
+                expiresAt: new Date(
+                  Math.min(
+                    now.getTime() + REFRESH_LIFETIME_MS,
+                    current.session.absoluteEndsAt.getTime(),
+                  ),
+                ),
+              },
+            });
+            await transaction.authSession.update({
+              where: { id: current.sessionId },
+              data: { lastSeenAt: now },
+            });
+            return {
+              kind: 'rotated',
+              refreshToken: successor,
               sessionId: current.sessionId,
-              parentId: current.id,
-              tokenHash: hashOpaqueToken(successor),
-              expiresAt: new Date(Math.min(
-                now.getTime() + REFRESH_LIFETIME_MS,
-                current.session.absoluteEndsAt.getTime(),
-              )),
-            },
-          });
-          await transaction.authSession.update({
-            where: { id: current.sessionId },
-            data: { lastSeenAt: now },
-          });
-          return {
-            kind: 'rotated',
-            refreshToken: successor,
-            sessionId: current.sessionId,
-            userId: current.session.userId,
-          } as const;
-        }, { isolationLevel: 'Serializable' });
+              userId: current.session.userId,
+            } as const;
+          },
+          { isolationLevel: 'Serializable' },
+        );
 
         if (outcome.kind === 'replayed') {
           throw new UnauthorizedException({
@@ -177,7 +192,11 @@ export class AuthService {
   async register(input: RegisterDto): Promise<SessionCredentials> {
     const { password, confirmPassword } = input;
     const username = input.username.trim().normalize('NFC');
-    if (Array.from(username).length < 3 || Array.from(username).length > 32 || !/^[\p{L}\p{N}._-]+$/u.test(username)) {
+    if (
+      Array.from(username).length < 3 ||
+      Array.from(username).length > 32 ||
+      !/^[\p{L}\p{N}._-]+$/u.test(username)
+    ) {
       throw validationError('username', 'INVALID_USERNAME');
     }
     if (Array.from(password).length < 8 || Array.from(password).length > 128) {
@@ -221,7 +240,10 @@ export class AuthService {
       };
     } catch (error) {
       if (isUniqueConflict(error)) {
-        throw new ConflictException({ code: 'USERNAME_TAKEN', message: 'This username is already taken.' });
+        throw new ConflictException({
+          code: 'USERNAME_TAKEN',
+          message: 'This username is already taken.',
+        });
       }
       throw error;
     }
@@ -234,5 +256,4 @@ export class AuthService {
   private isSerializationConflict(error: unknown): boolean {
     return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2034';
   }
-
 }

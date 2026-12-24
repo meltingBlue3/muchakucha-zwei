@@ -16,7 +16,11 @@ import {
 } from '../../ui/primitives';
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1, 'errors.usernameRequired').transform((value) => value.normalize('NFC')),
+  username: z
+    .string()
+    .trim()
+    .min(1, 'errors.usernameRequired')
+    .transform((value) => value.normalize('NFC')),
   password: z.string().min(1, 'errors.passwordRequired'),
 });
 
@@ -99,9 +103,7 @@ export const LoginForm = ({
       await applyOutcome(await sessionTransport.login(parsed.data));
     } catch (error) {
       setError('root.server', {
-        message: isUnauthorized(error)
-          ? 'errors.invalidCredentials'
-          : 'common:genericError',
+        message: isUnauthorized(error) ? 'errors.invalidCredentials' : 'common:genericError',
       });
     }
   });
@@ -128,9 +130,7 @@ export const LoginForm = ({
     <Stack gap={5}>
       <AuthTitle title={t('login.title')}>{t('login.intro')}</AuthTitle>
       {reauthenticationRequired ? (
-        <Banner title={t('login.reauthTitle')}>
-          {t('login.reauthDetail')}
-        </Banner>
+        <Banner title={t('login.reauthTitle')}>{t('login.reauthDetail')}</Banner>
       ) : null}
       {formError ? <Banner title={t('login.failed')}>{errorText(formError)}</Banner> : null}
       <Controller
@@ -143,7 +143,9 @@ export const LoginForm = ({
             autoCapitalize="none"
             autoComplete="username"
             autoCorrect={false}
-            {...(errors.username?.message === undefined ? {} : { error: errorText(errors.username.message) })}
+            {...(errors.username?.message === undefined
+              ? {}
+              : { error: errorText(errors.username.message) })}
             label={t('username')}
             returnKeyType="next"
             submitBehavior="submit"
@@ -152,7 +154,10 @@ export const LoginForm = ({
               onBlur();
               validateOnBlur('username');
             }}
-            onChangeText={(text) => { onChange(text); revalidateOnChange('username'); }}
+            onChangeText={(text) => {
+              onChange(text);
+              revalidateOnChange('username');
+            }}
             ref={ref}
             textContentType="username"
             value={value}
@@ -168,13 +173,18 @@ export const LoginForm = ({
             disabled={isSubmitting}
             autoCapitalize="none"
             autoComplete="current-password"
-            {...(errors.password?.message === undefined ? {} : { error: errorText(errors.password.message) })}
+            {...(errors.password?.message === undefined
+              ? {}
+              : { error: errorText(errors.password.message) })}
             label={t('password')}
             onBlur={() => {
               onBlur();
               validateOnBlur('password');
             }}
-            onChangeText={(text) => { onChange(text); revalidateOnChange('password'); }}
+            onChangeText={(text) => {
+              onChange(text);
+              revalidateOnChange('password');
+            }}
             returnKeyType="go"
             onSubmitEditing={() => void submit()}
             ref={ref}
@@ -183,8 +193,17 @@ export const LoginForm = ({
           />
         )}
       />
-      <Button disabled={isSubmitting} label={t('login.action')} loading={isSubmitting} onPress={() => void submit()} />
-      <AuthSwitch prompt={t('login.registerPrompt')} label={t('register.action')} onPress={onRegister} />
+      <Button
+        disabled={isSubmitting}
+        label={t('login.action')}
+        loading={isSubmitting}
+        onPress={() => void submit()}
+      />
+      <AuthSwitch
+        prompt={t('login.registerPrompt')}
+        label={t('register.action')}
+        onPress={onRegister}
+      />
     </Stack>
   );
 };

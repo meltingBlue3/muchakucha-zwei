@@ -114,7 +114,9 @@ async function getHouseholdMemberships(
     { headers: { authorization: `Bearer ${accessToken}` } },
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { members: Array<{ membershipId: string; userId: string; role: string }> };
+  const body = (await response.json()) as {
+    members: Array<{ membershipId: string; userId: string; role: string }>;
+  };
   return body.members;
 }
 

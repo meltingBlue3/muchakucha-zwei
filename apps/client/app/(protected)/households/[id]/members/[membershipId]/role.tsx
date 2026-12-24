@@ -1,5 +1,8 @@
 import { useTranslation } from '../../../../../../src/i18n';
-import { HouseholdActionWindow, useHouseholdActionClose } from '../../../../../../src/features/households/household-action-window';
+import {
+  HouseholdActionWindow,
+  useHouseholdActionClose,
+} from '../../../../../../src/features/households/household-action-window';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -47,12 +50,7 @@ export default function ChangeMemberRolePage() {
 
     try {
       const apiClient = new ApiClient(API_ORIGIN);
-      await apiClient.changeMemberRole(
-        accessToken,
-        householdId,
-        membershipId,
-        { role: newRole },
-      );
+      await apiClient.changeMemberRole(accessToken, householdId, membershipId, { role: newRole });
 
       exitAllowed.current = true;
       close();
@@ -76,12 +74,30 @@ export default function ChangeMemberRolePage() {
     return null;
   }
 
-  return <HouseholdActionWindow title={isPromotion ? t('governance.promoteTitle', { displayName }) : t('governance.demoteTitle', { displayName })} busy={busy} onClose={handleSafeAction} exitAllowed={exitAllowed}>
-    <Stack gap={4}>
-      {error ? <Banner title={t('governance.roleFailed')}>{t(error)}</Banner> : null}
-      <Text>{isPromotion ? t('governance.promoteDetail') : t('governance.demoteDetail')}</Text>
-      {/* A demotion takes rights away, so it reads as destructive; a promotion does not. */}
-      <ConfirmActions cancelLabel={isPromotion ? t('governance.keepMember') : t('governance.keepAdmin')} confirmLabel={isPromotion ? t('governance.confirmPromote') : t('demote')} destructive={!isPromotion} busy={busy} onCancel={handleSafeAction} onConfirm={() => void handleRoleChange()} />
-    </Stack>
-  </HouseholdActionWindow>;
+  return (
+    <HouseholdActionWindow
+      title={
+        isPromotion
+          ? t('governance.promoteTitle', { displayName })
+          : t('governance.demoteTitle', { displayName })
+      }
+      busy={busy}
+      onClose={handleSafeAction}
+      exitAllowed={exitAllowed}
+    >
+      <Stack gap={4}>
+        {error ? <Banner title={t('governance.roleFailed')}>{t(error)}</Banner> : null}
+        <Text>{isPromotion ? t('governance.promoteDetail') : t('governance.demoteDetail')}</Text>
+        {/* A demotion takes rights away, so it reads as destructive; a promotion does not. */}
+        <ConfirmActions
+          cancelLabel={isPromotion ? t('governance.keepMember') : t('governance.keepAdmin')}
+          confirmLabel={isPromotion ? t('governance.confirmPromote') : t('demote')}
+          destructive={!isPromotion}
+          busy={busy}
+          onCancel={handleSafeAction}
+          onConfirm={() => void handleRoleChange()}
+        />
+      </Stack>
+    </HouseholdActionWindow>
+  );
 }

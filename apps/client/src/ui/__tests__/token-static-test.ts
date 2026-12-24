@@ -1,7 +1,9 @@
 import { theme } from '../theme';
 
 const readSource = (relativePath: string): string => {
-  const fs = jest.requireActual<{ readFileSync(path: string, encoding: string): string }>('node:fs');
+  const fs = jest.requireActual<{ readFileSync(path: string, encoding: string): string }>(
+    'node:fs',
+  );
   return fs.readFileSync(relativePath, 'utf8');
 };
 
@@ -61,13 +63,18 @@ describe('typed design-token and composition contract', () => {
     expect(theme.borderRadii).toEqual({ full: 999, xl: 24, lg: 16, md: 12, sm: 8 });
     expect(theme.borderWidths).toEqual({ default: 1, focus: 2 });
     expect(theme.focus).toEqual({ offset: 2, width: 2 });
-    expect(theme.elevation).toEqual({ native: 0, softWeb: '0 1px 2px rgba(29,27,24,0.06), 0 8px 24px rgba(29,27,24,0.08)' });
+    expect(theme.elevation).toEqual({
+      native: 0,
+      softWeb: '0 1px 2px rgba(29,27,24,0.06), 0 8px 24px rgba(29,27,24,0.08)',
+    });
   });
 
   test('rejects raw color, spacing, radius, and font-size literals outside theme-owned files', () => {
     const primitives = readSource('src/ui/primitives.tsx');
     expect(primitives).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
-    expect(primitives).not.toMatch(/(?:fontSize|borderRadius|padding(?:Horizontal|Vertical)?):\s*\d/);
+    expect(primitives).not.toMatch(
+      /(?:fontSize|borderRadius|padding(?:Horizontal|Vertical)?):\s*\d/,
+    );
   });
 
   test('keeps every feature file outside the raw-style allowlist', () => {
@@ -100,13 +107,19 @@ describe('typed design-token and composition contract', () => {
 
   test('forbids large household-scene or character illustration primitives', () => {
     const primitives = readSource('src/ui/primitives.tsx');
-    expect(primitives).not.toMatch(/\b(Image|ImageBackground|householdIllustration|characterIllustration)\b/);
+    expect(primitives).not.toMatch(
+      /\b(Image|ImageBackground|householdIllustration|characterIllustration)\b/,
+    );
   });
 
   test('limits elevation to the light Web auth-card hierarchy and avoids heavy native shadows', () => {
     expect(theme.elevation.native).toBe(0);
-    expect(theme.elevation.softWeb).toBe('0 1px 2px rgba(29,27,24,0.06), 0 8px 24px rgba(29,27,24,0.08)');
-    expect(readSource('src/ui/primitives.tsx')).not.toMatch(/\belevation:\s*[1-9]|shadowOpacity:\s*(?:0\.[2-9]|1)/);
+    expect(theme.elevation.softWeb).toBe(
+      '0 1px 2px rgba(29,27,24,0.06), 0 8px 24px rgba(29,27,24,0.08)',
+    );
+    expect(readSource('src/ui/primitives.tsx')).not.toMatch(
+      /\belevation:\s*[1-9]|shadowOpacity:\s*(?:0\.[2-9]|1)/,
+    );
   });
 
   // ============================================================================
@@ -137,7 +150,11 @@ describe('typed design-token and composition contract', () => {
   test('household owned components import only theme tokens and primitives', () => {
     // Household-specific components must not introduce raw colors, spacing, or shadows.
     const householdComponentFiles = sourceFilesUnder('src/ui').filter(
-      (p) => p.includes('household') || p.includes('member') || p.includes('invitation') || p.includes('role'),
+      (p) =>
+        p.includes('household') ||
+        p.includes('member') ||
+        p.includes('invitation') ||
+        p.includes('role'),
     );
     for (const path of householdComponentFiles) {
       const source = readSource(path);
@@ -260,9 +277,9 @@ describe('typed design-token and composition contract', () => {
     // The canonical member ordering:
     // OWNER -> ADMIN -> MEMBER; current user first within role;
     // normalized display nickname ASC; email ASC; membership/user ID ASC.
-    const sortFiles = [
-      ...sourceFilesUnder('src/features/households'),
-    ].filter((p) => !p.includes('test') && !p.includes('__tests__'));
+    const sortFiles = [...sourceFilesUnder('src/features/households')].filter(
+      (p) => !p.includes('test') && !p.includes('__tests__'),
+    );
     let hasMemberOrderingLogic = false;
     for (const path of sortFiles) {
       const source = readSource(path);

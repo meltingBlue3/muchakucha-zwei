@@ -11,7 +11,11 @@ import {
   walkOccurrences,
   type CalendarDate,
 } from '../recurrence/recurrence-date.js';
-import { choiceFromRow, DEFAULT_REMINDER, writeReminderChoice } from '../shared/reminder-overrides.js';
+import {
+  choiceFromRow,
+  DEFAULT_REMINDER,
+  writeReminderChoice,
+} from '../shared/reminder-overrides.js';
 import type {
   ReminderChoiceDto,
   ReminderSettingsDto,
@@ -75,7 +79,7 @@ export class RemindersService {
       eventMinutesBefore: defaults.eventMinutesBefore,
       dateOnlyTime: defaults.dateOnlyTime,
       alarm: defaults.alarm,
-      households: memberships.map(membership => ({
+      households: memberships.map((membership) => ({
         id: membership.householdId,
         name: membership.household.name,
         muted: membership.remindersMuted,
@@ -83,7 +87,10 @@ export class RemindersService {
     };
   }
 
-  async updateSettings(userId: string, input: UpdateReminderSettingsDto): Promise<ReminderSettingsDto> {
+  async updateSettings(
+    userId: string,
+    input: UpdateReminderSettingsDto,
+  ): Promise<ReminderSettingsDto> {
     const muted = [...new Set(input.mutedHouseholdIds)];
     const values = {
       taskMinutesBefore: input.taskMinutesBefore,
@@ -100,9 +107,19 @@ export class RemindersService {
           details: [{ field: 'mutedHouseholdIds', codes: ['not_member'] }],
         });
       }
-      await tx.reminderSettings.upsert({ where: { userId }, create: { userId, ...values }, update: values });
-      await tx.membership.updateMany({ where: { userId, householdId: { in: muted } }, data: { remindersMuted: true } });
-      await tx.membership.updateMany({ where: { userId, householdId: { notIn: muted } }, data: { remindersMuted: false } });
+      await tx.reminderSettings.upsert({
+        where: { userId },
+        create: { userId, ...values },
+        update: values,
+      });
+      await tx.membership.updateMany({
+        where: { userId, householdId: { in: muted } },
+        data: { remindersMuted: true },
+      });
+      await tx.membership.updateMany({
+        where: { userId, householdId: { notIn: muted } },
+        data: { remindersMuted: false },
+      });
     });
     return this.getSettings(userId);
   }
@@ -114,18 +131,28 @@ export class RemindersService {
     itemId: string,
     choice: ReminderChoiceDto,
   ): Promise<ReminderChoiceDto> {
-    const membership = await this.prisma.membership.findUnique({ where: { userId_householdId: { userId, householdId } } });
-    if (membership === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    const membership = await this.prisma.membership.findUnique({
+      where: { userId_householdId: { userId, householdId } },
+    });
+    if (membership === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
     const select = { householdId: true, recurrenceRuleId: true } as const;
-    const item = kind === 'task'
-      ? await this.prisma.task.findUnique({ where: { id: itemId }, select })
-      : await this.prisma.event.findUnique({ where: { id: itemId }, select });
+    const item =
+      kind === 'task'
+        ? await this.prisma.task.findUnique({ where: { id: itemId }, select })
+        : await this.prisma.event.findUnique({ where: { id: itemId }, select });
     if (item === null || item.householdId !== householdId) {
       throw kind === 'task'
         ? new NotFoundException({ code: 'TASK_NOT_FOUND', message: 'Task not found.' })
         : new NotFoundException({ code: 'EVENT_NOT_FOUND', message: 'Event not found.' });
     }
-    return writeReminderChoice(this.prisma, userId, kind, { id: itemId, recurrenceRuleId: item.recurrenceRuleId }, choice);
+    return writeReminderChoice(
+      this.prisma,
+      userId,
+      kind,
+      { id: itemId, recurrenceRuleId: item.recurrenceRuleId },
+      choice,
+    );
   }
 
   /**
@@ -134,12 +161,24 @@ export class RemindersService {
    * a daily series only gets tomorrow's row at its own midnight — are walked
    * from the rule, keyed the same way the row will be once it exists.
    */
-  async upcoming(userId: string, requestedTimeZone: string | undefined, now = new Date()): Promise<UpcomingReminderListDto> {
-    return this.plan(userId, assertTimeZone(requestedTimeZone), { now, windowDays: REMINDER_WINDOW_DAYS });
+  async upcoming(
+    userId: string,
+    requestedTimeZone: string | undefined,
+    now = new Date(),
+  ): Promise<UpcomingReminderListDto> {
+    return this.plan(userId, assertTimeZone(requestedTimeZone), {
+      now,
+      windowDays: REMINDER_WINDOW_DAYS,
+    });
   }
 
   /** Plan afresh at dispatch time, including only reminders that have just fallen due. */
-  async due(userId: string, timeZone: string, since: Date, until: Date): Promise<UpcomingReminderListDto> {
+  async due(
+    userId: string,
+    timeZone: string,
+    since: Date,
+    until: Date,
+  ): Promise<UpcomingReminderListDto> {
     return this.plan(userId, timeZone, {
       now: since,
       windowDays: (until.getTime() - since.getTime()) / DAY_MS,
@@ -157,8 +196,10 @@ export class RemindersService {
       include: { household: { select: { name: true } } },
     });
     if (memberships.length === 0) return { reminders: [] };
-    const householdIds = memberships.map(membership => membership.householdId);
-    const householdNames = new Map(memberships.map(membership => [membership.householdId, membership.household.name]));
+    const householdIds = memberships.map((membership) => membership.householdId);
+    const householdNames = new Map(
+      memberships.map((membership) => [membership.householdId, membership.household.name]),
+    );
     const settings = await this.prisma.reminderSettings.findUnique({ where: { userId } });
 
     // Superset of every due or start time whose reminder can land in the
@@ -166,113 +207,240 @@ export class RemindersService {
     // day past its stored midnight.
     const from = new Date(now.getTime() - 2 * DAY_MS);
     const through = new Date(now.getTime() + (windowDays + REMINDER_WINDOW_DAYS + 2) * DAY_MS);
-    const mine = { OR: [{ assignees: { some: { userId } } }, { assignees: { none: {} }, createdBy: userId }] };
+    const mine = {
+      OR: [{ assignees: { some: { userId } } }, { assignees: { none: {} }, createdBy: userId }],
+    };
     const [tasks, events, rules] = await Promise.all([
       this.prisma.task.findMany({
-        where: { householdId: { in: householdIds }, status: { in: OPEN_TASK_STATUSES }, dueDate: { gte: from, lte: through }, ...mine },
-        select: { id: true, householdId: true, title: true, dueDate: true, recurrenceRuleId: true, occurrenceDate: true },
+        where: {
+          householdId: { in: householdIds },
+          status: { in: OPEN_TASK_STATUSES },
+          dueDate: { gte: from, lte: through },
+          ...mine,
+        },
+        select: {
+          id: true,
+          householdId: true,
+          title: true,
+          dueDate: true,
+          recurrenceRuleId: true,
+          occurrenceDate: true,
+        },
       }),
       this.prisma.event.findMany({
-        where: { householdId: { in: householdIds }, cancelledAt: null, startTime: { gte: from, lte: through } },
-        select: { id: true, householdId: true, title: true, startTime: true, allDay: true, location: true, recurrenceRuleId: true, occurrenceDate: true },
+        where: {
+          householdId: { in: householdIds },
+          cancelledAt: null,
+          startTime: { gte: from, lte: through },
+        },
+        select: {
+          id: true,
+          householdId: true,
+          title: true,
+          startTime: true,
+          allDay: true,
+          location: true,
+          recurrenceRuleId: true,
+          occurrenceDate: true,
+        },
       }),
       this.prisma.recurrenceRule.findMany({
         where: {
           householdId: { in: householdIds },
           AND: [
             { OR: [{ endsOn: null }, { endsOn: { gte: databaseDate(calendarDate(from)) } }] },
-            { OR: [{ materializedThrough: null }, { materializedThrough: { lt: databaseDate(calendarDate(through)) } }] },
+            {
+              OR: [
+                { materializedThrough: null },
+                { materializedThrough: { lt: databaseDate(calendarDate(through)) } },
+              ],
+            },
           ],
         },
         include: {
           // The earliest row is the series' template for assignees, as in the materializer.
-          tasks: { orderBy: { occurrenceDate: 'asc' }, take: 1, select: { assignees: { select: { userId: true } } } },
+          tasks: {
+            orderBy: { occurrenceDate: 'asc' },
+            take: 1,
+            select: { assignees: { select: { userId: true } } },
+          },
           events: { take: 1, select: { id: true } },
         },
       }),
     ]);
 
-    const candidates: Array<Omit<ReminderCandidate, 'minutesBefore' | 'alarm'> & { ruleId: string | null }> = [];
+    const candidates: Array<
+      Omit<ReminderCandidate, 'minutesBefore' | 'alarm'> & { ruleId: string | null }
+    > = [];
     for (const task of tasks) {
       if (task.dueDate === null) continue;
-      const occurrenceDate = task.occurrenceDate === null ? null : formatIsoDate(calendarDate(task.occurrenceDate));
+      const occurrenceDate =
+        task.occurrenceDate === null ? null : formatIsoDate(calendarDate(task.occurrenceDate));
       candidates.push({
-        key: task.recurrenceRuleId !== null && occurrenceDate !== null ? `task:${task.recurrenceRuleId}:${occurrenceDate}` : `task:${task.id}`,
-        kind: 'task', householdId: task.householdId, householdName: householdNames.get(task.householdId) ?? '',
-        itemId: task.id, occurrenceDate, title: task.title, at: task.dueDate, allDay: false, location: null, ruleId: task.recurrenceRuleId,
+        key:
+          task.recurrenceRuleId !== null && occurrenceDate !== null
+            ? `task:${task.recurrenceRuleId}:${occurrenceDate}`
+            : `task:${task.id}`,
+        kind: 'task',
+        householdId: task.householdId,
+        householdName: householdNames.get(task.householdId) ?? '',
+        itemId: task.id,
+        occurrenceDate,
+        title: task.title,
+        at: task.dueDate,
+        allDay: false,
+        location: null,
+        ruleId: task.recurrenceRuleId,
       });
     }
     for (const event of events) {
-      const occurrenceDate = event.occurrenceDate === null ? null : formatIsoDate(calendarDate(event.occurrenceDate));
+      const occurrenceDate =
+        event.occurrenceDate === null ? null : formatIsoDate(calendarDate(event.occurrenceDate));
       candidates.push({
-        key: event.recurrenceRuleId !== null && occurrenceDate !== null ? `event:${event.recurrenceRuleId}:${occurrenceDate}` : `event:${event.id}`,
-        kind: 'event', householdId: event.householdId, householdName: householdNames.get(event.householdId) ?? '',
-        itemId: event.id, occurrenceDate, title: event.title, at: event.startTime, allDay: event.allDay, location: event.location, ruleId: event.recurrenceRuleId,
+        key:
+          event.recurrenceRuleId !== null && occurrenceDate !== null
+            ? `event:${event.recurrenceRuleId}:${occurrenceDate}`
+            : `event:${event.id}`,
+        kind: 'event',
+        householdId: event.householdId,
+        householdName: householdNames.get(event.householdId) ?? '',
+        itemId: event.id,
+        occurrenceDate,
+        title: event.title,
+        at: event.startTime,
+        allDay: event.allDay,
+        location: event.location,
+        ruleId: event.recurrenceRuleId,
       });
     }
 
-    const seriesRules = rules.filter(rule => {
+    const seriesRules = rules.filter((rule) => {
       const template = rule.tasks[0];
       if (template !== undefined) {
-        return template.assignees.length === 0 ? rule.createdBy === userId : template.assignees.some(assignee => assignee.userId === userId);
+        return template.assignees.length === 0
+          ? rule.createdBy === userId
+          : template.assignees.some((assignee) => assignee.userId === userId);
       }
       return rule.events.length > 0;
     });
     if (seriesRules.length > 0) {
-      const ruleIds = seriesRules.map(rule => rule.id);
+      const ruleIds = seriesRules.map((rule) => rule.id);
       // Rows can exist past the watermark (the seed row, calendar browsing),
       // in any status: a cancelled or completed row must not come back as a
       // walked occurrence.
       const [taskRows, eventRows] = await Promise.all([
-        this.prisma.task.findMany({ where: { recurrenceRuleId: { in: ruleIds }, occurrenceDate: { gte: databaseDate(addDays(calendarDate(from), -1)) } }, select: { recurrenceRuleId: true, occurrenceDate: true } }),
-        this.prisma.event.findMany({ where: { recurrenceRuleId: { in: ruleIds }, occurrenceDate: { gte: databaseDate(addDays(calendarDate(from), -1)) } }, select: { recurrenceRuleId: true, occurrenceDate: true } }),
+        this.prisma.task.findMany({
+          where: {
+            recurrenceRuleId: { in: ruleIds },
+            occurrenceDate: { gte: databaseDate(addDays(calendarDate(from), -1)) },
+          },
+          select: { recurrenceRuleId: true, occurrenceDate: true },
+        }),
+        this.prisma.event.findMany({
+          where: {
+            recurrenceRuleId: { in: ruleIds },
+            occurrenceDate: { gte: databaseDate(addDays(calendarDate(from), -1)) },
+          },
+          select: { recurrenceRuleId: true, occurrenceDate: true },
+        }),
       ]);
-      const existing = new Set([...taskRows, ...eventRows].flatMap(row => row.occurrenceDate === null ? [] : [`${row.recurrenceRuleId}:${formatIsoDate(calendarDate(row.occurrenceDate))}`]));
+      const existing = new Set(
+        [...taskRows, ...eventRows].flatMap((row) =>
+          row.occurrenceDate === null
+            ? []
+            : [`${row.recurrenceRuleId}:${formatIsoDate(calendarDate(row.occurrenceDate))}`],
+        ),
+      );
       for (const rule of seriesRules) {
         const kind = rule.tasks.length > 0 ? 'task' : 'event';
         const today = currentCalendarDateIn(rule.timezone, now);
-        const watermark = rule.materializedThrough === null ? null : addDays(calendarDate(rule.materializedThrough), 1);
+        const watermark =
+          rule.materializedThrough === null
+            ? null
+            : addDays(calendarDate(rule.materializedThrough), 1);
         const yesterday = addDays(today, -1);
-        const walkFrom = watermark !== null && compareDates(watermark, yesterday) > 0 ? watermark : yesterday;
+        const walkFrom =
+          watermark !== null && compareDates(watermark, yesterday) > 0 ? watermark : yesterday;
         const time = localTime(rule.startTimeLocal);
-        const occurrences = walkOccurrences({
-          freq: rule.freq, interval: rule.interval, byWeekday: rule.byWeekday,
-          startsOn: calendarDate(rule.startsOn),
-          endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn), count: rule.count,
-          lunar: lunarAnchorOf(rule),
-        }, { from: walkFrom, horizon: addDays(today, Math.ceil(windowDays) + REMINDER_WINDOW_DAYS + 1) });
+        const occurrences = walkOccurrences(
+          {
+            freq: rule.freq,
+            interval: rule.interval,
+            byWeekday: rule.byWeekday,
+            startsOn: calendarDate(rule.startsOn),
+            endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
+            count: rule.count,
+            lunar: lunarAnchorOf(rule),
+          },
+          {
+            from: walkFrom,
+            horizon: addDays(today, Math.ceil(windowDays) + REMINDER_WINDOW_DAYS + 1),
+          },
+        );
         for (const occurrence of occurrences) {
           const occurrenceDate = formatIsoDate(occurrence);
           if (existing.has(`${rule.id}:${occurrenceDate}`)) continue;
           candidates.push({
-            key: `${kind}:${rule.id}:${occurrenceDate}`, kind, householdId: rule.householdId,
-            householdName: householdNames.get(rule.householdId) ?? '', itemId: null, occurrenceDate,
-            title: rule.templateTitle, at: localDateTimeToInstant(occurrence, time.hour, time.minute, rule.timezone),
-            allDay: kind === 'event' && rule.templateAllDay, location: kind === 'event' ? rule.templateLocation : null, ruleId: rule.id,
+            key: `${kind}:${rule.id}:${occurrenceDate}`,
+            kind,
+            householdId: rule.householdId,
+            householdName: householdNames.get(rule.householdId) ?? '',
+            itemId: null,
+            occurrenceDate,
+            title: rule.templateTitle,
+            at: localDateTimeToInstant(occurrence, time.hour, time.minute, rule.timezone),
+            allDay: kind === 'event' && rule.templateAllDay,
+            location: kind === 'event' ? rule.templateLocation : null,
+            ruleId: rule.id,
           });
         }
       }
     }
 
-    const ruleIds = [...new Set(candidates.flatMap(candidate => candidate.ruleId === null ? [] : [candidate.ruleId]))];
-    const taskIds = candidates.filter(candidate => candidate.kind === 'task' && candidate.ruleId === null).map(candidate => candidate.itemId!);
-    const eventIds = candidates.filter(candidate => candidate.kind === 'event' && candidate.ruleId === null).map(candidate => candidate.itemId!);
+    const ruleIds = [
+      ...new Set(
+        candidates.flatMap((candidate) => (candidate.ruleId === null ? [] : [candidate.ruleId])),
+      ),
+    ];
+    const taskIds = candidates
+      .filter((candidate) => candidate.kind === 'task' && candidate.ruleId === null)
+      .map((candidate) => candidate.itemId!);
+    const eventIds = candidates
+      .filter((candidate) => candidate.kind === 'event' && candidate.ruleId === null)
+      .map((candidate) => candidate.itemId!);
     const overrides = await this.prisma.reminderOverride.findMany({
-      where: { userId, OR: [{ recurrenceRuleId: { in: ruleIds } }, { taskId: { in: taskIds } }, { eventId: { in: eventIds } }] },
+      where: {
+        userId,
+        OR: [
+          { recurrenceRuleId: { in: ruleIds } },
+          { taskId: { in: taskIds } },
+          { eventId: { in: eventIds } },
+        ],
+      },
     });
-    const personal = new Map(overrides.map(override => [override.recurrenceRuleId ?? override.taskId ?? override.eventId, choiceFromRow(override)]));
+    const personal = new Map(
+      overrides.map((override) => [
+        override.recurrenceRuleId ?? override.taskId ?? override.eventId,
+        choiceFromRow(override),
+      ]),
+    );
 
     const planned = planReminders(
       candidates.map(({ ruleId, ...candidate }) => {
         const choice = personal.get(ruleId ?? candidate.itemId!) ?? DEFAULT_REMINDER;
-        const minutesBefore = choice.mode === 'default' ? undefined : choice.mode === 'off' ? null : choice.minutesBefore ?? 0;
+        const minutesBefore =
+          choice.mode === 'default'
+            ? undefined
+            : choice.mode === 'off'
+              ? null
+              : (choice.minutesBefore ?? 0);
         return { ...candidate, minutesBefore, alarm: choice.alarm ?? null };
       }),
       settings ?? DEFAULT_REMINDER_SETTINGS,
       { now, timeZone, windowDays, ...(limit === undefined ? {} : { limit }) },
     );
     return {
-      reminders: planned.map(reminder => ({
+      reminders: planned.map((reminder) => ({
         key: reminder.key,
         kind: reminder.kind,
         householdId: reminder.householdId,

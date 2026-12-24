@@ -13,46 +13,90 @@ const apiResponse = (status: number, body: unknown) => ({
 });
 
 describe('platform session transport contract', () => {
-  test.each(['native', 'web'] as const)('%s ignores a refresh response that arrives after logout', async (platform) => {
-    let finish!: (value: { accessToken: string; refreshToken?: string }) => void;
-    const request = jest.fn(() => new Promise<{ accessToken: string; refreshToken?: string }>(resolve => { finish = resolve; }));
-    const transport = platform === 'native' ? createNativeSessionTransport(request) : createWebSessionTransport(request);
-    await transport.acceptIssuedSession({ accessToken: 'old-access', ...(platform === 'native' ? { refreshToken: 'old-refresh' } : {}) });
-    const refreshing = transport.refresh();
-    await Promise.resolve();
-    expect(request).toHaveBeenCalledTimes(1);
-    await transport.clear();
-    finish({ accessToken: 'late-access', ...(platform === 'native' ? { refreshToken: 'late-refresh' } : {}) });
-    await expect(refreshing).resolves.toEqual({ kind: 'unauthenticated' });
-    expect(transport.getAccessToken()).toBeNull();
-    expect(await SecureStore.getItemAsync('muchakucha.session.refresh.v1')).toBeNull();
-  });
+  test.each(['native', 'web'] as const)(
+    '%s ignores a refresh response that arrives after logout',
+    async (platform) => {
+      let finish!: (value: { accessToken: string; refreshToken?: string }) => void;
+      const request = jest.fn(
+        () =>
+          new Promise<{ accessToken: string; refreshToken?: string }>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const transport =
+        platform === 'native'
+          ? createNativeSessionTransport(request)
+          : createWebSessionTransport(request);
+      await transport.acceptIssuedSession({
+        accessToken: 'old-access',
+        ...(platform === 'native' ? { refreshToken: 'old-refresh' } : {}),
+      });
+      const refreshing = transport.refresh();
+      await Promise.resolve();
+      expect(request).toHaveBeenCalledTimes(1);
+      await transport.clear();
+      finish({
+        accessToken: 'late-access',
+        ...(platform === 'native' ? { refreshToken: 'late-refresh' } : {}),
+      });
+      await expect(refreshing).resolves.toEqual({ kind: 'unauthenticated' });
+      expect(transport.getAccessToken()).toBeNull();
+      expect(await SecureStore.getItemAsync('muchakucha.session.refresh.v1')).toBeNull();
+    },
+  );
 
-  test.each(['native', 'web'] as const)('%s leaves a newer login intact when an older refresh returns', async (platform) => {
-    let finish!: (value: { accessToken: string; refreshToken?: string }) => void;
-    const request = jest.fn(() => new Promise<{ accessToken: string; refreshToken?: string }>(resolve => { finish = resolve; }));
-    const transport = platform === 'native' ? createNativeSessionTransport(request) : createWebSessionTransport(request);
-    const credentials = (name: string) => ({ accessToken: name, ...(platform === 'native' ? { refreshToken: `${name}-refresh` } : {}) });
-    await transport.acceptIssuedSession(credentials('old'));
-    const refreshing = transport.refresh();
-    await Promise.resolve();
-    await transport.clear();
-    await transport.acceptIssuedSession(credentials('new-account'));
-    finish(credentials('late-old-account'));
-    await expect(refreshing).resolves.toEqual({ kind: 'unauthenticated' });
-    expect(transport.getAccessToken()).toBe('new-account');
-    if (platform === 'native') expect(await SecureStore.getItemAsync('muchakucha.session.refresh.v1')).toBe('new-account-refresh');
-  });
+  test.each(['native', 'web'] as const)(
+    '%s leaves a newer login intact when an older refresh returns',
+    async (platform) => {
+      let finish!: (value: { accessToken: string; refreshToken?: string }) => void;
+      const request = jest.fn(
+        () =>
+          new Promise<{ accessToken: string; refreshToken?: string }>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const transport =
+        platform === 'native'
+          ? createNativeSessionTransport(request)
+          : createWebSessionTransport(request);
+      const credentials = (name: string) => ({
+        accessToken: name,
+        ...(platform === 'native' ? { refreshToken: `${name}-refresh` } : {}),
+      });
+      await transport.acceptIssuedSession(credentials('old'));
+      const refreshing = transport.refresh();
+      await Promise.resolve();
+      await transport.clear();
+      await transport.acceptIssuedSession(credentials('new-account'));
+      finish(credentials('late-old-account'));
+      await expect(refreshing).resolves.toEqual({ kind: 'unauthenticated' });
+      expect(transport.getAccessToken()).toBe('new-account');
+      if (platform === 'native')
+        expect(await SecureStore.getItemAsync('muchakucha.session.refresh.v1')).toBe(
+          'new-account-refresh',
+        );
+    },
+  );
 
   test('native logout also clears a credential write already in progress', async () => {
     const transport = createNativeSessionTransport(jest.fn());
     const write = SecureStore.setItemAsync;
     let finishWrite!: () => void;
-    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce((key, value) => new Promise<void>(resolve => {
-      finishWrite = () => { void write(key, value).then(resolve); };
-    }));
-    const accepting = transport.acceptIssuedSession({ accessToken: 'pending-access', refreshToken: 'pending-refresh' });
-    const rejected = expect(accepting).rejects.toMatchObject({ outcome: { kind: 'unauthenticated' } });
+    jest.mocked(SecureStore.setItemAsync).mockImplementationOnce(
+      (key, value) =>
+        new Promise<void>((resolve) => {
+          finishWrite = () => {
+            void write(key, value).then(resolve);
+          };
+        }),
+    );
+    const accepting = transport.acceptIssuedSession({
+      accessToken: 'pending-access',
+      refreshToken: 'pending-refresh',
+    });
+    const rejected = expect(accepting).rejects.toMatchObject({
+      outcome: { kind: 'unauthenticated' },
+    });
     await Promise.resolve();
     const clearing = transport.clear();
     finishWrite();
@@ -95,17 +139,14 @@ describe('platform session transport contract', () => {
     ).rejects.toThrow('secure storage unavailable');
 
     expect(transport.getAccessToken()).toBeNull();
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith(
-      'muchakucha.session.refresh.v1',
-    );
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('muchakucha.session.refresh.v1');
   });
 
   test('native refresh is single-flight and accepts the rotated generation', async () => {
-    await SecureStore.setItemAsync(
-      'muchakucha.session.refresh.v1',
-      'generation-one',
-    );
-    let resolveRequest: ((value: { accessToken: string; refreshToken: string }) => void) | undefined;
+    await SecureStore.setItemAsync('muchakucha.session.refresh.v1', 'generation-one');
+    let resolveRequest:
+      | ((value: { accessToken: string; refreshToken: string }) => void)
+      | undefined;
     const request = jest.fn(
       () =>
         new Promise<{ accessToken: string; refreshToken: string }>((resolve) => {
@@ -193,10 +234,7 @@ describe('platform session transport contract', () => {
     await expect(transport.refresh()).resolves.toMatchObject({
       kind: 'authenticated',
     });
-    expect(requestLock).toHaveBeenCalledWith(
-      'muchakucha-session-refresh',
-      expect.any(Function),
-    );
+    expect(requestLock).toHaveBeenCalledWith('muchakucha-session-refresh', expect.any(Function));
 
     Reflect.deleteProperty(globalThis.navigator, 'locks');
   });
@@ -217,9 +255,7 @@ describe('platform session transport contract', () => {
 
     expect(native.getAccessToken()).toBeNull();
     expect(web.getAccessToken()).toBeNull();
-    await expect(
-      SecureStore.getItemAsync('muchakucha.session.refresh.v1'),
-    ).resolves.toBeNull();
+    await expect(SecureStore.getItemAsync('muchakucha.session.refresh.v1')).resolves.toBeNull();
   });
 
   test('session state distinguishes authenticated, offline, and reauthentication states', () => {
@@ -246,10 +282,7 @@ describe('platform session transport contract', () => {
   });
 
   test('platform adapters never reference forbidden browser-readable storage', () => {
-    const adapterSources = [
-      createNativeSessionTransport,
-      createWebSessionTransport,
-    ]
+    const adapterSources = [createNativeSessionTransport, createWebSessionTransport]
       .map(String)
       .join('\n');
 
@@ -299,9 +332,7 @@ describe('platform session transport contract', () => {
         credentials: 'include',
       }),
     ]);
-    expect(fetchMock.mock.calls[1]?.[0]).toBe(
-      'https://api.example.test/api/v1/users/me',
-    );
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://api.example.test/api/v1/users/me');
   });
 
   test('Web uses generated credentialed cookie refresh without a readable secret', async () => {
@@ -315,9 +346,7 @@ describe('platform session transport contract', () => {
           displayName: 'Member',
         }) as never,
       );
-    const transport = createWebSessionTransport(
-      new ApiClient('https://api.example.test') as never,
-    );
+    const transport = createWebSessionTransport(new ApiClient('https://api.example.test') as never);
 
     await expect(transport.restore()).resolves.toMatchObject({
       kind: 'authenticated',
@@ -351,9 +380,7 @@ describe('platform session transport contract', () => {
           displayName: 'Member',
         }) as never,
       );
-    const transport = createNativeSessionTransport(
-      new ApiClient('https://api.example.test'),
-    );
+    const transport = createNativeSessionTransport(new ApiClient('https://api.example.test'));
 
     await expect(
       transport.login({ username: 'family_member', password: 'correct horse' }),
@@ -361,9 +388,7 @@ describe('platform session transport contract', () => {
       kind: 'authenticated',
       session: { accessToken: 'login-access', currentUser: { id: 'user-1' } },
     });
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'https://api.example.test/api/v1/auth/login',
-    );
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.test/api/v1/auth/login');
     expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(
       JSON.stringify({
         username: 'family_member',
@@ -376,9 +401,7 @@ describe('platform session transport contract', () => {
   test('users/me rejection permits exactly one serialized refresh retry', async () => {
     const fetchMock = jest.mocked(fetch);
     fetchMock
-      .mockResolvedValueOnce(
-        apiResponse(401, { error: { code: 'INVALID_ACCESS_TOKEN' } }) as never,
-      )
+      .mockResolvedValueOnce(apiResponse(401, { error: { code: 'INVALID_ACCESS_TOKEN' } }) as never)
       .mockResolvedValueOnce(
         apiResponse(200, {
           accessToken: 'retry-access',
@@ -392,9 +415,7 @@ describe('platform session transport contract', () => {
           displayName: 'Member',
         }) as never,
       );
-    const transport = createNativeSessionTransport(
-      new ApiClient('https://api.example.test'),
-    );
+    const transport = createNativeSessionTransport(new ApiClient('https://api.example.test'));
     await transport.acceptIssuedSession({
       accessToken: 'stale-access',
       refreshToken: 'current-refresh',
@@ -422,20 +443,19 @@ describe('platform session transport contract', () => {
       kind: 'reauthRequired',
       reason: 'replayed',
     });
-    await expect(
-      SecureStore.getItemAsync('muchakucha.session.refresh.v1'),
-    ).resolves.toBeNull();
+    await expect(SecureStore.getItemAsync('muchakucha.session.refresh.v1')).resolves.toBeNull();
   });
 
   test('treats an absent Web refresh cookie as an unauthenticated cold start', async () => {
     jest.mocked(fetch).mockResolvedValueOnce(
       apiResponse(400, {
-        error: { code: 'INVALID_REFRESH_TRANSPORT', message: 'Refresh credential transport is invalid.' },
+        error: {
+          code: 'INVALID_REFRESH_TRANSPORT',
+          message: 'Refresh credential transport is invalid.',
+        },
       }) as never,
     );
-    const transport = createWebSessionTransport(
-      new ApiClient('https://api.example.test') as never,
-    );
+    const transport = createWebSessionTransport(new ApiClient('https://api.example.test') as never);
 
     await expect(transport.restore()).resolves.toEqual({ kind: 'unauthenticated' });
   });
@@ -455,8 +475,8 @@ describe('platform session transport contract', () => {
       kind: 'offline',
       retainedCredential: true,
     });
-    await expect(
-      SecureStore.getItemAsync('muchakucha.session.refresh.v1'),
-    ).resolves.toBe('retained-token');
+    await expect(SecureStore.getItemAsync('muchakucha.session.refresh.v1')).resolves.toBe(
+      'retained-token',
+    );
   });
 });

@@ -24,10 +24,7 @@ export type RestoreOutcome =
   | { kind: 'offline'; retainedCredential: true }
   | { kind: 'reauthRequired'; reason: ReauthenticationReason };
 
-export type RestoreFailureOutcome = Exclude<
-  RestoreOutcome,
-  { kind: 'authenticated' }
->;
+export type RestoreFailureOutcome = Exclude<RestoreOutcome, { kind: 'authenticated' }>;
 
 export interface SessionTransport {
   acceptIssuedSession(session: IssuedSession): Promise<AccessSession>;
@@ -41,9 +38,7 @@ export interface SessionTransport {
 
 export type NativeSessionRequest = (refreshToken: string) => Promise<IssuedSession>;
 
-export type WebSessionRequest = (options: {
-  credentials: 'include';
-}) => Promise<IssuedSession>;
+export type WebSessionRequest = (options: { credentials: 'include' }) => Promise<IssuedSession>;
 
 export type SessionTransportFactory = (client: GeneratedSessionClient) => SessionTransport;
 

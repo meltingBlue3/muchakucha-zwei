@@ -22,7 +22,9 @@ function publish(next: Snapshot): void {
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 async function accessToken(): Promise<string> {
@@ -33,7 +35,11 @@ async function accessToken(): Promise<string> {
 
 async function load(userId: string): Promise<void> {
   // Settings already shown stay visible while they refresh.
-  publish({ userId, settings: snapshot.userId === userId ? snapshot.settings : null, status: 'loading' });
+  publish({
+    userId,
+    settings: snapshot.userId === userId ? snapshot.settings : null,
+    status: 'loading',
+  });
   try {
     const settings = await sessionApiClient.getReminderSettings(await accessToken());
     if (snapshot.userId === userId) publish({ userId, settings, status: 'ready' });
@@ -53,19 +59,33 @@ export function useReminderSettings(): {
   save(next: UpdateReminderSettingsDto): Promise<void>;
 } {
   const userId = useCurrentUser()?.id ?? null;
-  const current = useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => snapshot,
+    () => snapshot,
+  );
   const mine = current.userId === userId;
 
   useEffect(() => {
     if (userId !== null && snapshot.userId !== userId) void load(userId);
   }, [userId]);
 
-  const reload = useCallback(() => { if (userId !== null) void load(userId); }, [userId]);
-  const save = useCallback(async (next: UpdateReminderSettingsDto) => {
-    if (userId === null) throw new Error('Session expired');
-    const settings = await sessionApiClient.updateReminderSettings(await accessToken(), next);
-    publish({ userId, settings, status: 'ready' });
+  const reload = useCallback(() => {
+    if (userId !== null) void load(userId);
   }, [userId]);
+  const save = useCallback(
+    async (next: UpdateReminderSettingsDto) => {
+      if (userId === null) throw new Error('Session expired');
+      const settings = await sessionApiClient.updateReminderSettings(await accessToken(), next);
+      publish({ userId, settings, status: 'ready' });
+    },
+    [userId],
+  );
 
-  return { settings: mine ? current.settings : null, status: mine ? current.status : 'loading', reload, save };
+  return {
+    settings: mine ? current.settings : null,
+    status: mine ? current.status : 'loading',
+    reload,
+    save,
+  };
 }

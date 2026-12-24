@@ -7,7 +7,9 @@ export interface RetrySession {
   /** Coordinated refresh: concurrent callers share one request. */
   refresh(): Promise<RestoreOutcome>;
   /** The refresh credential is gone; the user has to sign in again. */
-  onSessionLost(outcome: Extract<RestoreOutcome, { kind: 'reauthRequired' | 'unauthenticated' }>): void;
+  onSessionLost(
+    outcome: Extract<RestoreOutcome, { kind: 'reauthRequired' | 'unauthenticated' }>,
+  ): void;
 }
 
 /**
@@ -28,7 +30,12 @@ export function withSessionRetry<T extends object>(client: T, session: RetrySess
           return await method.apply(target, args);
         } catch (error) {
           const used = args[0];
-          if (!(error instanceof ApiClientError) || error.status !== 401 || typeof used !== 'string') throw error;
+          if (
+            !(error instanceof ApiClientError) ||
+            error.status !== 401 ||
+            typeof used !== 'string'
+          )
+            throw error;
           let token = session.getAccessToken();
           // A request left over from logout must not start a new refresh.
           if (token === null) throw error;

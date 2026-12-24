@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentType, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type RefObject,
+} from 'react';
 import { Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import type { EventResponseDto, NoteResponseDto, TaskResponseDto } from '@muchakucha/api-client';
@@ -53,25 +62,50 @@ const accountPages = [
 ] as const;
 
 /** 2 when the title holds the query, 1 when it needs another field too, 0 otherwise. */
-function score(search: SearchQuery, title: string, ...rest: Array<string | null | undefined>): number {
+function score(
+  search: SearchQuery,
+  title: string,
+  ...rest: Array<string | null | undefined>
+): number {
   if (search.matches(title)) return 2;
   return search.matches(title, ...rest) ? 1 : 0;
 }
 
 /** Best matches first, keeping each kind's own order among equals. */
 function ranked<T>(items: T[], rate: (item: T) => number): T[] {
-  return items.map((item, index) => ({ item, index, rank: rate(item) }))
-    .filter(entry => entry.rank > 0)
+  return items
+    .map((item, index) => ({ item, index, rank: rate(item) }))
+    .filter((entry) => entry.rank > 0)
     .sort((a, b) => b.rank - a.rank || a.index - b.index)
     .slice(0, GROUP_LIMIT)
-    .map(entry => entry.item);
+    .map((entry) => entry.item);
 }
 
 /** A key name drawn as a small key, such as `Ctrl K` beside the search entry. */
 export function Keycap({ children }: { children: string }) {
   return (
-    <View accessible={false} style={{ borderWidth: theme.borderWidths.default, borderColor: theme.colors.outline, borderRadius: theme.spacing[1], paddingHorizontal: theme.spacing[1] + 1, backgroundColor: theme.colors.surface }}>
-      <Text variant="caption" color="inkMuted" style={{ fontFamily: theme.fontFamilies.numeric, fontWeight: '400', fontSize: theme.typography.tag.fontSize - 0.5, lineHeight: theme.spacing[4] }}>{children}</Text>
+    <View
+      accessible={false}
+      style={{
+        borderWidth: theme.borderWidths.default,
+        borderColor: theme.colors.outline,
+        borderRadius: theme.spacing[1],
+        paddingHorizontal: theme.spacing[1] + 1,
+        backgroundColor: theme.colors.surface,
+      }}
+    >
+      <Text
+        variant="caption"
+        color="inkMuted"
+        style={{
+          fontFamily: theme.fontFamilies.numeric,
+          fontWeight: '400',
+          fontSize: theme.typography.tag.fontSize - 0.5,
+          lineHeight: theme.spacing[4],
+        }}
+      >
+        {children}
+      </Text>
     </View>
   );
 }
@@ -80,7 +114,15 @@ export function Keycap({ children }: { children: string }) {
  * The sidebar's way into search: a quiet field with its shortcut, or a search
  * icon when the sidebar is a rail.
  */
-export function SearchEntry({ rail, trigger, onPress }: { rail: boolean; trigger: RefObject<View | null>; onPress(): void }) {
+export function SearchEntry({
+  rail,
+  trigger,
+  onPress,
+}: {
+  rail: boolean;
+  trigger: RefObject<View | null>;
+  onPress(): void;
+}) {
   const { t } = useTranslation('search');
   const commandKey = useCommandKeyLabel();
   return (
@@ -90,13 +132,31 @@ export function SearchEntry({ rail, trigger, onPress }: { rail: boolean; trigger
       accessibilityLabel={t('entry')}
       {...{ 'aria-keyshortcuts': 'Control+K Meta+K' }}
       onPress={onPress}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: rail ? 'center' : 'flex-start', gap: theme.spacing[2], height: theme.layout.desktopControl, paddingHorizontal: rail ? 0 : theme.spacing[2] + 2, borderRadius: theme.borderRadii.sm, backgroundColor: pressed || hovered ? theme.colors.surfaceSelected : theme.colors.surfaceMuted })}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: rail ? 'center' : 'flex-start',
+        gap: theme.spacing[2],
+        height: theme.layout.desktopControl,
+        paddingHorizontal: rail ? 0 : theme.spacing[2] + 2,
+        borderRadius: theme.borderRadii.sm,
+        backgroundColor:
+          pressed || hovered ? theme.colors.surfaceSelected : theme.colors.surfaceMuted,
+      })}
     >
-      <Search size={theme.controlSizes.icon - 6} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />
-      {rail ? null : <>
-        <Text variant="meta" color="inkMuted" style={{ flex: 1 }}>{t('entry')}</Text>
-        <Keycap>{`${commandKey} K`}</Keycap>
-      </>}
+      <Search
+        size={theme.controlSizes.icon - 6}
+        color={theme.colors.inkMuted}
+        strokeWidth={theme.controlSizes.iconStroke}
+      />
+      {rail ? null : (
+        <>
+          <Text variant="meta" color="inkMuted" style={{ flex: 1 }}>
+            {t('entry')}
+          </Text>
+          <Keycap>{`${commandKey} K`}</Keycap>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -109,16 +169,24 @@ export function SearchEntry({ rail, trigger, onPress }: { rail: boolean; trigger
 export function useSearchShortcut(enabled: boolean, toggle: () => void) {
   const latest = useRef(toggle);
   latest.current = toggle;
-  useFocusEffect(useCallback(() => {
-    if (!enabled || Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== 'k' || !holdsCommandKey(event) || event.altKey || event.shiftKey) return;
-      event.preventDefault();
-      latest.current();
-    };
-    document.addEventListener('keydown', onKeyDown, true);
-    return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [enabled]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled || Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (
+          event.key.toLowerCase() !== 'k' ||
+          !holdsCommandKey(event) ||
+          event.altKey ||
+          event.shiftKey
+        )
+          return;
+        event.preventDefault();
+        latest.current();
+      };
+      document.addEventListener('keydown', onKeyDown, true);
+      return () => document.removeEventListener('keydown', onKeyDown, true);
+    }, [enabled]),
+  );
 }
 
 /**
@@ -126,9 +194,25 @@ export function useSearchShortcut(enabled: boolean, toggle: () => void) {
  * tasks, events and notes. Arrow keys move through the results, Enter opens
  * one in its own page, Esc closes.
  */
-export function CommandPalette({ householdId, trigger, onClose }: { householdId: string; trigger: RefObject<View | null>; onClose(): void }) {
+export function CommandPalette({
+  householdId,
+  trigger,
+  onClose,
+}: {
+  householdId: string;
+  trigger: RefObject<View | null>;
+  onClose(): void;
+}) {
   const router = useRouter();
-  const { t } = useTranslation(['search', 'navigation', 'profile', 'settings', 'tasks', 'notes', 'common']);
+  const { t } = useTranslation([
+    'search',
+    'navigation',
+    'profile',
+    'settings',
+    'tasks',
+    'notes',
+    'common',
+  ]);
   const pathname = usePathname();
   const panel = useRef<View>(null);
   const input = useRef<TextInput>(null);
@@ -139,10 +223,25 @@ export function CommandPalette({ householdId, trigger, onClose }: { householdId:
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const today = useMemo(() => new Date(), []);
-  const [, setCalendarYear] = useWorkspaceState(`view:${householdId}:events:year`, today.getFullYear());
-  const [, setCalendarMonth] = useWorkspaceState(`view:${householdId}:events:month`, today.getMonth());
-  const [, setCalendarDate] = useWorkspaceState<string | null>(`view:${householdId}:events:selectedDateIso`, toDateIso(today));
-  const focus = useOverlayFocus({ mode: 'dialog', panel, initial: input as unknown as RefObject<View | null>, trigger, onClose });
+  const [, setCalendarYear] = useWorkspaceState(
+    `view:${householdId}:events:year`,
+    today.getFullYear(),
+  );
+  const [, setCalendarMonth] = useWorkspaceState(
+    `view:${householdId}:events:month`,
+    today.getMonth(),
+  );
+  const [, setCalendarDate] = useWorkspaceState<string | null>(
+    `view:${householdId}:events:selectedDateIso`,
+    toDateIso(today),
+  );
+  const focus = useOverlayFocus({
+    mode: 'dialog',
+    panel,
+    initial: input as unknown as RefObject<View | null>,
+    trigger,
+    onClose,
+  });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt is an explicit retry trigger
   useEffect(() => {
@@ -162,79 +261,207 @@ export function CommandPalette({ householdId, trigger, onClose }: { householdId:
         if (live) setFailed(true);
       }
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [householdId, attempt]);
 
-  const go = useCallback((navigate: () => void) => { onClose(); navigate(); }, [onClose]);
+  const go = useCallback(
+    (navigate: () => void) => {
+      onClose();
+      navigate();
+    },
+    [onClose],
+  );
   /**
    * Opens an item beside its section's list. From that list it opens as from a
    * row; from elsewhere it replaces the page, and the item's window then draws
    * its own list behind it, as a link to the item would.
    */
-  const openItem = useCallback((section: 'tasks' | 'events' | 'notes', itemId: string) => go(() => {
-    const detail = householdPath(householdId, `${section}/${encodeURIComponent(itemId)}`);
-    if (pathname === detail) return;
-    if (pathname === householdPath(householdId, section)) router.push(detail);
-    else router.replace(detail);
-  }), [go, householdId, pathname, router]);
+  const openItem = useCallback(
+    (section: 'tasks' | 'events' | 'notes', itemId: string) =>
+      go(() => {
+        const detail = householdPath(householdId, `${section}/${encodeURIComponent(itemId)}`);
+        if (pathname === detail) return;
+        if (pathname === householdPath(householdId, section)) router.push(detail);
+        else router.replace(detail);
+      }),
+    [go, householdId, pathname, router],
+  );
 
   const hits = useMemo((): Hit[] => {
     const q = parseSearchQuery(query);
     const pages: Hit[] = [
-      ...destinations.map(({ key, icon }) => ({ id: `page:${key}`, group: t('pages'), title: t(`navigation:pages.${key}`), icon, open: () => go(() => { if (pathname !== householdPath(householdId, key)) router.replace(householdPath(householdId, key)); }) })),
-      ...familyPages.map(({ key, icon }) => ({ id: `page:${key}`, group: t('pages'), title: t(`navigation:pages.${key}`), icon, open: () => go(() => { if (pathname !== householdPath(householdId, key)) router.push(householdPath(householdId, key)); }) })),
-      ...accountPages.map(({ path, label, icon }) => ({ id: `page:${path}`, group: t('pages'), title: t(label), icon, open: () => go(() => { if (pathname !== path) router.push(path); }) })),
+      ...destinations.map(({ key, icon }) => ({
+        id: `page:${key}`,
+        group: t('pages'),
+        title: t(`navigation:pages.${key}`),
+        icon,
+        open: () =>
+          go(() => {
+            if (pathname !== householdPath(householdId, key))
+              router.replace(householdPath(householdId, key));
+          }),
+      })),
+      ...familyPages.map(({ key, icon }) => ({
+        id: `page:${key}`,
+        group: t('pages'),
+        title: t(`navigation:pages.${key}`),
+        icon,
+        open: () =>
+          go(() => {
+            if (pathname !== householdPath(householdId, key))
+              router.push(householdPath(householdId, key));
+          }),
+      })),
+      ...accountPages.map(({ path, label, icon }) => ({
+        id: `page:${path}`,
+        group: t('pages'),
+        title: t(label),
+        icon,
+        open: () =>
+          go(() => {
+            if (pathname !== path) router.push(path);
+          }),
+      })),
     ];
     if (q.blank) return pages;
-    const matchedPages = pages.filter(page => q.matches(page.title));
+    const matchedPages = pages.filter((page) => q.matches(page.title));
     if (!content) return matchedPages;
     const now = Date.now();
-    const tasks = ranked(content.tasks, task => score(q, task.title, task.description)).map((task): Hit => ({
-      id: `task:${task.id}`, group: t('navigation:pages.tasks'), title: task.title, icon: CircleCheck,
-      detail: task.status === 'completed' ? t('tasks:status.completed') : formatDueDate(task.dueDate ?? null) || undefined,
-      open: () => openItem('tasks', task.id),
-    }));
+    const tasks = ranked(content.tasks, (task) => score(q, task.title, task.description)).map(
+      (task): Hit => ({
+        id: `task:${task.id}`,
+        group: t('navigation:pages.tasks'),
+        title: task.title,
+        icon: CircleCheck,
+        detail:
+          task.status === 'completed'
+            ? t('tasks:status.completed')
+            : formatDueDate(task.dueDate ?? null) || undefined,
+        open: () => openItem('tasks', task.id),
+      }),
+    );
     // The nearest events in time come first: what is coming up, then what just happened.
-    const events = ranked([...content.events].sort((a, b) => Math.abs(Date.parse(a.startTime) - now) - Math.abs(Date.parse(b.startTime) - now)), event => score(q, event.title, event.location, event.description)).map((event): Hit => ({
-      id: `event:${event.id}`, group: t('events'), title: event.title, icon: CalendarDays,
-      detail: event.allDay ? formatDate(new Date(event.startTime)) : formatDateTime(new Date(event.startTime)),
-      open: () => {
-        const start = new Date(event.startTime);
-        setCalendarYear(start.getFullYear());
-        setCalendarMonth(start.getMonth());
-        setCalendarDate(toDateIso(start));
-        openItem('events', event.id);
-      },
-    }));
-    const notes = ranked(content.notes, note => score(q, note.title, note.body)).map((note): Hit => ({
-      id: `note:${note.id}`, group: t('navigation:pages.notes'), title: note.title || t('untitledNote'), icon: NotebookText,
-      detail: t('notes:updated', { date: formatDate(new Date(note.updatedAt)) }),
-      open: () => openItem('notes', note.id),
-    }));
+    const events = ranked(
+      [...content.events].sort(
+        (a, b) => Math.abs(Date.parse(a.startTime) - now) - Math.abs(Date.parse(b.startTime) - now),
+      ),
+      (event) => score(q, event.title, event.location, event.description),
+    ).map(
+      (event): Hit => ({
+        id: `event:${event.id}`,
+        group: t('events'),
+        title: event.title,
+        icon: CalendarDays,
+        detail: event.allDay
+          ? formatDate(new Date(event.startTime))
+          : formatDateTime(new Date(event.startTime)),
+        open: () => {
+          const start = new Date(event.startTime);
+          setCalendarYear(start.getFullYear());
+          setCalendarMonth(start.getMonth());
+          setCalendarDate(toDateIso(start));
+          openItem('events', event.id);
+        },
+      }),
+    );
+    const notes = ranked(content.notes, (note) => score(q, note.title, note.body)).map(
+      (note): Hit => ({
+        id: `note:${note.id}`,
+        group: t('navigation:pages.notes'),
+        title: note.title || t('untitledNote'),
+        icon: NotebookText,
+        detail: t('notes:updated', { date: formatDate(new Date(note.updatedAt)) }),
+        open: () => openItem('notes', note.id),
+      }),
+    );
     return [...matchedPages, ...tasks, ...events, ...notes];
-  }, [query, content, householdId, pathname, router, go, openItem, setCalendarYear, setCalendarMonth, setCalendarDate, t]);
+  }, [
+    query,
+    content,
+    householdId,
+    pathname,
+    router,
+    go,
+    openItem,
+    setCalendarYear,
+    setCalendarMonth,
+    setCalendarDate,
+    t,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset active option index whenever search query changes
-  useEffect(() => { setActive(0); }, [query]);
+  useEffect(() => {
+    setActive(0);
+  }, [query]);
   const current = Math.min(active, Math.max(0, hits.length - 1));
   const optionId = (index: number) => `${listId}-option-${index}`;
-  const move = (step: number) => { if (hits.length) setActive((current + step + hits.length) % hits.length); };
+  const move = (step: number) => {
+    if (hits.length) setActive((current + step + hits.length) % hits.length);
+  };
   const loading = !content && !failed && query.trim() !== '';
 
   return (
-    <Modal {...(Platform.OS === 'web' ? { 'aria-label': t('entry') } : {})} transparent visible animationType="none" onShow={focus} onRequestClose={onClose}>
+    <Modal
+      {...(Platform.OS === 'web' ? { 'aria-label': t('entry') } : {})}
+      transparent
+      visible
+      animationType="none"
+      onShow={focus}
+      onRequestClose={onClose}
+    >
       <View style={{ flex: 1 }}>
         <DialogBackdrop onPress={onClose} blur={false} testID="command-palette" />
-        <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'center', paddingTop: '12%', paddingHorizontal: theme.spacing[5] }}>
-          <View ref={panel} testID="command-palette-panel" style={{ width: '100%', maxWidth: theme.layout.commandPaletteWidth, maxHeight: '70%', backgroundColor: theme.colors.surface, borderRadius: theme.borderRadii.md, borderWidth: theme.borderWidths.default, borderColor: theme.colors.separator, boxShadow: theme.shadow.raised, overflow: 'hidden' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] + 2, height: theme.spacing[12], paddingHorizontal: theme.spacing[4], borderBottomWidth: theme.borderWidths.default, borderBottomColor: theme.colors.separator }}>
-              <Search size={theme.controlSizes.icon - 2} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />
+        <View
+          pointerEvents="box-none"
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            paddingTop: '12%',
+            paddingHorizontal: theme.spacing[5],
+          }}
+        >
+          <View
+            ref={panel}
+            testID="command-palette-panel"
+            style={{
+              width: '100%',
+              maxWidth: theme.layout.commandPaletteWidth,
+              maxHeight: '70%',
+              backgroundColor: theme.colors.surface,
+              borderRadius: theme.borderRadii.md,
+              borderWidth: theme.borderWidths.default,
+              borderColor: theme.colors.separator,
+              boxShadow: theme.shadow.raised,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: theme.spacing[2] + 2,
+                height: theme.spacing[12],
+                paddingHorizontal: theme.spacing[4],
+                borderBottomWidth: theme.borderWidths.default,
+                borderBottomColor: theme.colors.separator,
+              }}
+            >
+              <Search
+                size={theme.controlSizes.icon - 2}
+                color={theme.colors.inkMuted}
+                strokeWidth={theme.controlSizes.iconStroke}
+              />
               <TextInput
                 ref={input}
                 accessibilityLabel={t('input')}
                 role="combobox"
                 aria-expanded
-                {...{ 'aria-controls': listId, ...(hits.length ? { 'aria-activedescendant': optionId(current) } : {}) }}
+                {...{
+                  'aria-controls': listId,
+                  ...(hits.length ? { 'aria-activedescendant': optionId(current) } : {}),
+                }}
                 placeholder={t('input')}
                 placeholderTextColor={theme.colors.inkFaint}
                 value={query}
@@ -242,55 +469,180 @@ export function CommandPalette({ householdId, trigger, onClose }: { householdId:
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="go"
-                onKeyPress={event => {
+                onKeyPress={(event) => {
                   const key = event.nativeEvent.key;
-                  if (key === 'ArrowDown' || key === 'ArrowUp') { event.preventDefault(); move(key === 'ArrowDown' ? 1 : -1); }
+                  if (key === 'ArrowDown' || key === 'ArrowUp') {
+                    event.preventDefault();
+                    move(key === 'ArrowDown' ? 1 : -1);
+                  }
                 }}
                 onSubmitEditing={() => hits[current]?.open()}
-                style={{ flex: 1, minWidth: 0, alignSelf: 'stretch', color: theme.colors.ink, fontFamily: theme.fontFamilies.regular, fontSize: theme.typography.readingBody.fontSize, outlineStyle: 'none' } as never}
+                style={
+                  {
+                    flex: 1,
+                    minWidth: 0,
+                    alignSelf: 'stretch',
+                    color: theme.colors.ink,
+                    fontFamily: theme.fontFamilies.regular,
+                    fontSize: theme.typography.readingBody.fontSize,
+                    outlineStyle: 'none',
+                  } as never
+                }
               />
               <Keycap>Esc</Keycap>
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ padding: theme.spacing[2] }}>
-              <View nativeID={listId} {...({ role: 'listbox' } as object)} aria-label={t('results')}>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              style={{ flexShrink: 1 }}
+              contentContainerStyle={{ padding: theme.spacing[2] }}
+            >
+              <View
+                nativeID={listId}
+                {...({ role: 'listbox' } as object)}
+                aria-label={t('results')}
+              >
                 {hits.map((hit, index) => {
                   const Glyph = hit.icon;
                   const selected = index === current;
                   const first = index === 0 || hits[index - 1]!.group !== hit.group;
                   return (
                     <View key={hit.id}>
-                      {first ? <Text variant="caption" color="inkFaint" aria-hidden style={{ fontWeight: '400', paddingHorizontal: theme.spacing[2] + 2, paddingTop: index === 0 ? theme.spacing[1] : theme.spacing[3], paddingBottom: theme.spacing[1] }}>{hit.group}</Text> : null}
+                      {first ? (
+                        <Text
+                          variant="caption"
+                          color="inkFaint"
+                          aria-hidden
+                          style={{
+                            fontWeight: '400',
+                            paddingHorizontal: theme.spacing[2] + 2,
+                            paddingTop: index === 0 ? theme.spacing[1] : theme.spacing[3],
+                            paddingBottom: theme.spacing[1],
+                          }}
+                        >
+                          {hit.group}
+                        </Text>
+                      ) : null}
                       <Pressable
                         nativeID={optionId(index)}
                         role="option"
                         aria-selected={selected}
-                        accessibilityLabel={hit.detail
-                          ? t('optionDetail', { group: hit.group, title: hit.title, detail: hit.detail })
-                          : t('option', { group: hit.group, title: hit.title })}
+                        accessibilityLabel={
+                          hit.detail
+                            ? t('optionDetail', {
+                                group: hit.group,
+                                title: hit.title,
+                                detail: hit.detail,
+                              })
+                            : t('option', { group: hit.group, title: hit.title })
+                        }
                         tabIndex={-1}
                         onHoverIn={() => setActive(index)}
                         onPress={hit.open}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] + 2, minHeight: theme.layout.desktopRowHeight - 4, paddingHorizontal: theme.spacing[2] + 2, borderRadius: theme.borderRadii.sm, backgroundColor: selected ? theme.colors.surfaceMuted : theme.colors.transparent }}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: theme.spacing[2] + 2,
+                          minHeight: theme.layout.desktopRowHeight - 4,
+                          paddingHorizontal: theme.spacing[2] + 2,
+                          borderRadius: theme.borderRadii.sm,
+                          backgroundColor: selected
+                            ? theme.colors.surfaceMuted
+                            : theme.colors.transparent,
+                        }}
                       >
-                        <Glyph size={theme.controlSizes.icon - 6} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />
-                        <Text variant="bodySm" numberOfLines={1} style={{ flex: 1 }}>{hit.title}</Text>
-                        {hit.detail ? <Text variant="meta" color={selected ? 'inkMuted' : 'inkFaint'} numberOfLines={1} style={{ fontFamily: theme.fontFamilies.numeric }}>{hit.detail}</Text> : null}
+                        <Glyph
+                          size={theme.controlSizes.icon - 6}
+                          color={theme.colors.inkMuted}
+                          strokeWidth={theme.controlSizes.iconStroke}
+                        />
+                        <Text variant="bodySm" numberOfLines={1} style={{ flex: 1 }}>
+                          {hit.title}
+                        </Text>
+                        {hit.detail ? (
+                          <Text
+                            variant="meta"
+                            color={selected ? 'inkMuted' : 'inkFaint'}
+                            numberOfLines={1}
+                            style={{ fontFamily: theme.fontFamilies.numeric }}
+                          >
+                            {hit.detail}
+                          </Text>
+                        ) : null}
                       </Pressable>
                     </View>
                   );
                 })}
               </View>
-              {loading ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], padding: theme.spacing[3] }}><Spinner label={t('loading')} /><Text variant="meta">{t('loadingContent')}</Text></View> : null}
-              {failed && query.trim() ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], padding: theme.spacing[3] }}>
-                <Text variant="meta" color="destructive" accessibilityRole="alert" style={{ flexShrink: 1 }}>{t('loadFailed')}</Text>
-                <Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)}><Text variant="meta" color="link" style={{ textDecorationLine: 'underline' }}>{t('common:retry')}</Text></Pressable>
-              </View> : null}
-              {!loading && !hits.length ? <Text variant="meta" accessibilityRole="alert" style={{ padding: theme.spacing[3] }}>{t('empty', { query: query.trim() })}</Text> : null}
+              {loading ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing[2],
+                    padding: theme.spacing[3],
+                  }}
+                >
+                  <Spinner label={t('loading')} />
+                  <Text variant="meta">{t('loadingContent')}</Text>
+                </View>
+              ) : null}
+              {failed && query.trim() ? (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.spacing[2],
+                    padding: theme.spacing[3],
+                  }}
+                >
+                  <Text
+                    variant="meta"
+                    color="destructive"
+                    accessibilityRole="alert"
+                    style={{ flexShrink: 1 }}
+                  >
+                    {t('loadFailed')}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setAttempt((value) => value + 1)}
+                  >
+                    <Text variant="meta" color="link" style={{ textDecorationLine: 'underline' }}>
+                      {t('common:retry')}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {!loading && !hits.length ? (
+                <Text
+                  variant="meta"
+                  accessibilityRole="alert"
+                  style={{ padding: theme.spacing[3] }}
+                >
+                  {t('empty', { query: query.trim() })}
+                </Text>
+              ) : null}
             </ScrollView>
-            <View style={{ flexDirection: 'row', gap: theme.spacing[4], paddingHorizontal: theme.spacing[4], paddingVertical: theme.spacing[2], borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator, backgroundColor: theme.colors.surfaceSubtle }}>
-              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>{t('chooseShortcut')}</Text>
-              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>{t('openShortcut')}</Text>
-              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>{t('closeShortcut')}</Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                gap: theme.spacing[4],
+                paddingHorizontal: theme.spacing[4],
+                paddingVertical: theme.spacing[2],
+                borderTopWidth: theme.borderWidths.default,
+                borderTopColor: theme.colors.separator,
+                backgroundColor: theme.colors.surfaceSubtle,
+              }}
+            >
+              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>
+                {t('chooseShortcut')}
+              </Text>
+              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>
+                {t('openShortcut')}
+              </Text>
+              <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>
+                {t('closeShortcut')}
+              </Text>
             </View>
           </View>
         </View>

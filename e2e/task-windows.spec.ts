@@ -5,24 +5,73 @@ const householdId = '11111111-1111-4111-8111-111111111111';
 const taskId = '33333333-3333-4333-8333-333333333333';
 const base = `/households/${householdId}`;
 async function setup(page: Page) {
-  let task = { id: taskId, householdId, title: '准备周末的家庭聚餐，记得提前确认每个人的时间', description: '先确认人数，再采购食材。\n'.repeat(40), status: 'pending', priority: 'high', dueDate: '2026-10-02T00:00:00.000Z', assigneeIds: ['user'], labels: [], recurrenceRuleId: null, recurrence: null, occurrenceDate: null, createdBy: 'user', createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' };
+  let task = {
+    id: taskId,
+    householdId,
+    title: '准备周末的家庭聚餐，记得提前确认每个人的时间',
+    description: '先确认人数，再采购食材。\n'.repeat(40),
+    status: 'pending',
+    priority: 'high',
+    dueDate: '2026-10-02T00:00:00.000Z',
+    assigneeIds: ['user'],
+    labels: [],
+    recurrenceRuleId: null,
+    recurrence: null,
+    occurrenceDate: null,
+    createdBy: 'user',
+    createdAt: '2026-09-01T00:00:00.000Z',
+    updatedAt: '2026-09-01T00:00:00.000Z',
+  };
   let writes = 0;
-  await page.route('**/api/v1/**', async route => {
+  await page.route('**/api/v1/**', async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     let body: unknown = {};
-    const household = { id: householdId, name: '周末的家', role: 'OWNER', memberCount: 1, ownerMembershipId: 'member' };
+    const household = {
+      id: householdId,
+      name: '周末的家',
+      role: 'OWNER',
+      memberCount: 1,
+      ownerMembershipId: 'member',
+    };
     if (path.endsWith('/auth/refresh')) body = { accessToken: 'mock-only' };
-    else if (path.endsWith('/users/me')) body = { id: 'user', username: 'review', displayName: '小林' };
-    else if (path.endsWith('/users/me/reminder-settings')) body = { taskMinutesBefore: 0, eventMinutesBefore: 15, dateOnlyTime: '09:00', alarm: false, households: [] };
+    else if (path.endsWith('/users/me'))
+      body = { id: 'user', username: 'review', displayName: '小林' };
+    else if (path.endsWith('/users/me/reminder-settings'))
+      body = {
+        taskMinutesBefore: 0,
+        eventMinutesBefore: 15,
+        dateOnlyTime: '09:00',
+        alarm: false,
+        households: [],
+      };
     else if (path === '/api/v1/households') body = [household];
-    else if (path.endsWith('/' + householdId)) body = { ...household, members: [{ membershipId: 'member', userId: 'user', displayName: '小林', username: 'review', role: 'OWNER', isCurrentUser: true }] };
+    else if (path.endsWith('/' + householdId))
+      body = {
+        ...household,
+        members: [
+          {
+            membershipId: 'member',
+            userId: 'user',
+            displayName: '小林',
+            username: 'review',
+            role: 'OWNER',
+            isCurrentUser: true,
+          },
+        ],
+      };
     else if (path.endsWith('/tasks/' + taskId)) {
-      if (method === 'PUT') { task = { ...task, ...route.request().postDataJSON(), updatedAt: new Date().toISOString() }; writes++; }
+      if (method === 'PUT') {
+        task = { ...task, ...route.request().postDataJSON(), updatedAt: new Date().toISOString() };
+        writes++;
+      }
       body = task;
     } else if (path.endsWith('/tasks')) {
-      if (method === 'POST') { task = { ...task, ...route.request().postDataJSON() }; writes++; body = task; }
-      else body = { tasks: [task] };
+      if (method === 'POST') {
+        task = { ...task, ...route.request().postDataJSON() };
+        writes++;
+        body = task;
+      } else body = { tasks: [task] };
     } else if (path.endsWith('/labels')) body = { labels: [] };
     else if (path.endsWith('/events')) body = { events: [] };
     else if (path.endsWith('/invitations/inbox')) body = { invitations: [] };
@@ -33,15 +82,22 @@ async function setup(page: Page) {
 }
 
 for (const width of [320, 390, 1440]) {
-  test(`task window keeps one dialog, edits and returns to its list at ${width}px`, async ({ page }, testInfo) => {
+  test(`task window keeps one dialog, edits and returns to its list at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     const state = await setup(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${base}/tasks`);
     const item = page.getByRole('button', { name: /^任务：/ });
     await item.click();
-    const detail = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情', exact: true });
+    const detail = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+      exact: true,
+    });
     await expect(detail).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount((page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1);
+    await expect(page.getByRole('dialog')).toHaveCount(
+      (page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1,
+    );
     await expect(detail.getByRole('button', { name: '标记为完成', exact: true })).toBeInViewport();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     const panel = await detail.getByTestId('app-dialog-panel').boundingBox();
@@ -49,25 +105,38 @@ for (const width of [320, 390, 1440]) {
     expect(panel!.x + panel!.width).toBeLessThanOrEqual(width);
     await page.screenshot({ path: testInfo.outputPath(`task-detail-${width}.png`) });
     await detail.getByRole('button', { name: '编辑任务', exact: true }).click();
-    const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '编辑任务', exact: true });
+    const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '编辑任务',
+      exact: true,
+    });
     await expect(edit).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount((page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1);
+    await expect(page.getByRole('dialog')).toHaveCount(
+      (page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1,
+    );
     await edit.getByRole('textbox', { name: '任务标题', exact: true }).fill('已修改的聚餐安排');
     await expect(edit.getByRole('button', { name: '丢弃草稿', exact: true })).toHaveCount(0);
     await edit.getByRole('button', { name: '保存', exact: true }).click();
     await expect(detail).toBeVisible();
     await expect(detail.getByText('已修改的聚餐安排', { exact: true })).toBeVisible();
     expect(state.getTask().title).toBe('已修改的聚餐安排');
-    if (width >= 1024) await expect(page.getByRole('button', { name: '任务：已修改的聚餐安排', exact: true })).toBeVisible();
+    if (width >= 1024)
+      await expect(
+        page.getByRole('button', { name: '任务：已修改的聚餐安排', exact: true }),
+      ).toBeVisible();
     await detail.getByRole('button', { name: '关闭任务详情' }).click();
     await expect(page).toHaveURL(`${base}/tasks`);
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '任务：已修改的聚餐安排', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: '任务：已修改的聚餐安排', exact: true }),
+    ).toBeVisible();
   });
 }
 
 test('Japanese task detail and editor use localized names and validation', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 320, height: 900 } });
+  const context = await browser.newContext({
+    locale: 'ja-JP',
+    viewport: { width: 320, height: 900 },
+  });
   try {
     const page = await context.newPage();
     const { getTask } = await setup(page);
@@ -89,12 +158,22 @@ test('Japanese task detail and editor use localized names and validation', async
   }
 });
 
-test('direct task window links survive reload and close to a safe destination', async ({ page }) => {
+test('direct task window links survive reload and close to a safe destination', async ({
+  page,
+}) => {
   await setup(page);
   await page.goto(`${base}/tasks/${taskId}`);
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' })).toBeVisible();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+    }),
+  ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' })).toBeVisible();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+    }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '关闭任务详情' }).click();
   await expect(page).toHaveURL(`${base}/tasks`);
   await page.goto(`${base}/tasks/new`);
@@ -102,7 +181,9 @@ test('direct task window links survive reload and close to a safe destination', 
   await page.getByRole('button', { name: '关闭创建任务' }).click();
   await expect(page).toHaveURL(`${base}/tasks`);
   await page.getByRole('button', { name: '创建任务', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: '任务标题', exact: true })).toHaveValue('明天带伞');
+  await expect(page.getByRole('textbox', { name: '任务标题', exact: true })).toHaveValue(
+    '明天带伞',
+  );
 });
 
 test('closing a task opened from today restores the original entry', async ({ page }) => {
@@ -115,14 +196,20 @@ test('closing a task opened from today restores the original entry', async ({ pa
   await page.getByRole('button', { name: /查看后续安排/ }).click();
   const item = page.getByRole('button', { name: /^任务：/ });
   await item.click();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' })).toBeVisible();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+    }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page).toHaveURL(`${base}/today`);
   await expect(item).toBeVisible();
   await expect(item).toBeFocused();
 });
 
-test('filter summaries remain visible after closing the filter window', async ({ page }, testInfo) => {
+test('filter summaries remain visible after closing the filter window', async ({
+  page,
+}, testInfo) => {
   await setup(page);
   await page.goto(`${base}/tasks`);
   await page.getByRole('button', { name: /^筛选任务/ }).click();
@@ -139,16 +226,23 @@ test('filter summaries remain visible after closing the filter window', async ({
   await expect(page.getByText('高优先级 · 小林', { exact: true })).toHaveCount(0);
 });
 
-test('a failed save retains the draft and busy windows resist closing', async ({ page }, testInfo) => {
+test('a failed save retains the draft and busy windows resist closing', async ({
+  page,
+}, testInfo) => {
   await setup(page);
   let release: (() => void) | undefined;
-  await page.route(`**/api/v1/households/${householdId}/tasks/${taskId}`, async route => {
+  await page.route(`**/api/v1/households/${householdId}/tasks/${taskId}`, async (route) => {
     if (route.request().method() !== 'PUT') return route.fallback();
-    await new Promise<void>(resolve => { release = resolve; });
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await route.fulfill({ status: 503, json: { error: { code: 'UNAVAILABLE' } } });
   });
   await page.goto(`${base}/tasks/${taskId}/edit`);
-  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '编辑任务', exact: true });
+  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+    name: '编辑任务',
+    exact: true,
+  });
   await edit.getByRole('textbox', { name: '任务标题', exact: true }).fill('保留我的修改');
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('task-edit-390.png') });
@@ -159,9 +253,15 @@ test('a failed save retains the draft and busy windows resist closing', async ({
   await expect(edit).toBeVisible();
   release!();
   await expect(edit.getByText('保存失败，请重试。', { exact: true })).toBeVisible();
-  await expect(edit.getByRole('textbox', { name: '任务标题', exact: true })).toHaveValue('保留我的修改');
+  await expect(edit.getByRole('textbox', { name: '任务标题', exact: true })).toHaveValue(
+    '保留我的修改',
+  );
   await edit.getByRole('button', { name: '关闭编辑任务' }).click();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' })).toBeVisible();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+    }),
+  ).toBeVisible();
 });
 
 test('card menu opens deletion and Escape restores the card action', async ({ page }) => {
@@ -178,13 +278,18 @@ test('card menu opens deletion and Escape restores the card action', async ({ pa
   await expect(more).toBeFocused();
 });
 
-test('desktop task panes keep the list interactive and retain anchored pickers', async ({ page }) => {
+test('desktop task panes keep the list interactive and retain anchored pickers', async ({
+  page,
+}) => {
   await setup(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/tasks`);
   const row = page.getByRole('button', { name: /^任务：/ });
   await row.click();
-  const detail = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情', exact: true });
+  const detail = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+    name: '任务详情',
+    exact: true,
+  });
   await expect(detail).toBeVisible();
   const docked = (await detail.getByTestId('app-dialog-panel').boundingBox())!;
   // Against the right edge at full height, leaving the list readable on the left.
@@ -203,7 +308,10 @@ test('desktop task panes keep the list interactive and retain anchored pickers',
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   // Editing and its pickers stay in the same docked panel.
   await detail.getByRole('button', { name: '编辑任务', exact: true }).click();
-  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '编辑任务', exact: true });
+  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+    name: '编辑任务',
+    exact: true,
+  });
   await expect(edit).toBeVisible();
   expect(await edit.getByTestId('app-dialog-panel').boundingBox()).toEqual(docked);
   await edit.getByRole('button', { name: /^截止日期，/ }).click();
@@ -221,18 +329,26 @@ test('desktop task panes keep the list interactive and retain anchored pickers',
   // A deletion asked from the row menu is a short confirmation, centered as before.
   await page.getByRole('button', { name: /^更多操作：任务：/ }).click();
   await page.getByRole('menuitem', { name: /^删除任务：/ }).click();
-  const confirm = (await page.getByRole('dialog', { name: '删除任务', exact: true }).getByTestId('app-dialog-panel').boundingBox())!;
+  const confirm = (await page
+    .getByRole('dialog', { name: '删除任务', exact: true })
+    .getByTestId('app-dialog-panel')
+    .boundingBox())!;
   expect(Math.abs(confirm.x + confirm.width / 2 - 1440 / 2)).toBeLessThan(2);
   await expect(page.getByTestId('app-dialog-blur')).toHaveCount(1);
 });
 
-test('editing from the card menu returns to the list, while editing from detail returns to detail', async ({ page }) => {
+test('editing from the card menu returns to the list, while editing from detail returns to detail', async ({
+  page,
+}) => {
   await setup(page);
   await page.goto(`${base}/tasks`);
   const more = page.getByRole('button', { name: /^更多操作：任务：/ });
   await more.click();
   await page.getByRole('menuitem', { name: /^编辑任务：/ }).click();
-  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '编辑任务', exact: true });
+  const edit = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+    name: '编辑任务',
+    exact: true,
+  });
   await expect(edit).toBeVisible();
   await edit.getByRole('button', { name: '关闭编辑任务' }).click();
   await expect(page).toHaveURL(`${base}/tasks`);
@@ -241,8 +357,19 @@ test('editing from the card menu returns to the list, while editing from detail 
 
   await page.getByRole('button', { name: /^任务：/ }).click();
   await page.getByRole('button', { name: '编辑任务', exact: true }).click();
-  await page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '编辑任务', exact: true }).getByRole('button', { name: '关闭编辑任务' }).click();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情', exact: true })).toBeVisible();
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '编辑任务',
+      exact: true,
+    })
+    .getByRole('button', { name: '关闭编辑任务' })
+    .click();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 test('browser history moves one window level at a time', async ({ page }) => {
@@ -251,28 +378,54 @@ test('browser history moves one window level at a time', async ({ page }) => {
   await page.getByRole('button', { name: /^任务：/ }).click();
   await page.getByRole('button', { name: '编辑任务', exact: true }).click();
   await page.goBack();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情', exact: true })).toBeVisible();
-  await expect(page.getByRole('dialog')).toHaveCount((page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1);
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(
+    (page.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1,
+  );
   await page.goBack();
   await expect(page).toHaveURL(`${base}/tasks`);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goForward();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+      exact: true,
+    }),
+  ).toBeVisible();
 });
 
 test('closing a task preserves a long list scroll position', async ({ page }) => {
   const state = await setup(page);
-  await page.route(`**/api/v1/households/${householdId}/tasks`, route => route.fulfill({ json: { tasks: [
-    ...Array.from({ length: 30 }, (_, index) => ({ ...state.getTask(), id: `earlier-${index}`, title: `前面的任务 ${index}`, description: null })), state.getTask(),
-  ] } }));
+  await page.route(`**/api/v1/households/${householdId}/tasks`, (route) =>
+    route.fulfill({
+      json: {
+        tasks: [
+          ...Array.from({ length: 30 }, (_, index) => ({
+            ...state.getTask(),
+            id: `earlier-${index}`,
+            title: `前面的任务 ${index}`,
+            description: null,
+          })),
+          state.getTask(),
+        ],
+      },
+    }),
+  );
   await page.goto(`${base}/tasks`);
   const item = page.getByRole('button', { name: `任务：${state.getTask().title}`, exact: true });
   await item.scrollIntoViewIfNeeded();
-  const scrollPosition = () => item.evaluate(element => {
-    let ancestor = element.parentElement;
-    while (ancestor && ancestor.scrollHeight <= ancestor.clientHeight) ancestor = ancestor.parentElement;
-    return ancestor?.scrollTop ?? 0;
-  });
+  const scrollPosition = () =>
+    item.evaluate((element) => {
+      let ancestor = element.parentElement;
+      while (ancestor && ancestor.scrollHeight <= ancestor.clientHeight)
+        ancestor = ancestor.parentElement;
+      return ancestor?.scrollTop ?? 0;
+    });
   const before = await scrollPosition();
   expect(before).toBeGreaterThan(100);
   await item.click();
@@ -282,12 +435,22 @@ test('closing a task preserves a long list scroll position', async ({ page }) =>
 });
 
 for (const width of [320, 390, 1440]) {
-  test(`task rows summarize every option and restore drafts at ${width}px`, async ({ page }, testInfo) => {
+  test(`task rows summarize every option and restore drafts at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     const state = await setup(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${base}/tasks/new`);
-    const dialog = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '创建任务' });
-    for (const name of ['截止日期，添加截止日期', '任务重复设置，不重复', '负责人，未分配', '任务状态，待办', '任务优先级，中优先级']) {
+    const dialog = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '创建任务',
+    });
+    for (const name of [
+      '截止日期，添加截止日期',
+      '任务重复设置，不重复',
+      '负责人，未分配',
+      '任务状态，待办',
+      '任务优先级，中优先级',
+    ]) {
       await expect(dialog.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await expect(dialog.getByRole('textbox', { name: '任务描述' })).toBeVisible();
@@ -301,21 +464,37 @@ for (const width of [320, 390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath(`task-priority-${width}.png`) });
     await priority.getByRole('radio', { name: '紧急', exact: true }).click();
     await dialog.getByRole('button', { name: '任务状态，待办', exact: true }).click();
-    await page.getByRole('dialog', { name: '状态', exact: true }).getByRole('radio', { name: '进行中', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: '状态', exact: true })
+      .getByRole('radio', { name: '进行中', exact: true })
+      .click();
     await dialog.getByRole('textbox', { name: '任务描述' }).fill('带好证件和充电器');
     await page.reload();
-    await expect(dialog.getByRole('button', { name: '任务优先级，紧急优先级', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '任务状态，进行中', exact: true })).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: '任务优先级，紧急优先级', exact: true }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole('button', { name: '任务状态，进行中', exact: true }),
+    ).toBeVisible();
     await expect(dialog.getByRole('textbox', { name: '任务描述' })).toHaveValue('带好证件和充电器');
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
     await dialog.getByRole('button', { name: '创建', exact: true }).click();
     await expect(page).toHaveURL(`${base}/tasks`);
     expect(state.getWrites()).toBe(1);
-    expect(state.getTask()).toMatchObject({ title: '整理旅行用品', description: '带好证件和充电器', status: 'in_progress', priority: 'urgent' });
+    expect(state.getTask()).toMatchObject({
+      title: '整理旅行用品',
+      description: '带好证件和充电器',
+      status: 'in_progress',
+      priority: 'urgent',
+    });
   });
 }
 
-test('the due row and the repeat interval each stay on one line on a 360px phone', async ({ page }) => {
+test('the due row and the repeat interval each stay on one line on a 360px phone', async ({
+  page,
+}) => {
   await setup(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(`${base}/tasks/new`);
@@ -326,18 +505,33 @@ test('the due row and the repeat interval each stay on one line on a 360px phone
   expect(time!.width).toBeLessThan(date!.width / 2);
   // A chosen date without a time still fits on one line beside the time and the clear button.
   await page.getByRole('button', { name: /^截止日期，/ }).click();
-  await page.getByRole('dialog', { name: '选择日期' }).getByRole('button', { name: '确定', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '选择日期' })
+    .getByRole('button', { name: '确定', exact: true })
+    .click();
   const chosen = (await page.getByRole('button', { name: /^截止日期，\d{4}年/ }).boundingBox())!;
-  const lineHeight = (await page.getByRole('button', { name: '截止时间，时间', exact: true }).boundingBox())!.height;
+  const lineHeight = (await page
+    .getByRole('button', { name: '截止时间，时间', exact: true })
+    .boundingBox())!.height;
   expect(chosen.height).toBeLessThanOrEqual(lineHeight);
   const recurrence = page.getByRole('button', { name: /^任务重复设置，/ });
   await recurrence.click();
-  await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '自定义…' }).click();
+  await page
+    .getByRole('dialog', { name: '重复', exact: true })
+    .getByRole('radio', { name: '自定义…' })
+    .click();
   const custom = page.getByRole('dialog', { name: '自定义重复', exact: true });
-  const rows = await Promise.all([
-    custom.getByLabel('重复间隔', { exact: true }),
-    ...['天', '周', '个月', '年'].map((unit) => custom.getByRole('radio', { name: unit, exact: true })),
-  ].map(async (control) => { const box = (await control.boundingBox())!; return box.y + box.height / 2; }));
+  const rows = await Promise.all(
+    [
+      custom.getByLabel('重复间隔', { exact: true }),
+      ...['天', '周', '个月', '年'].map((unit) =>
+        custom.getByRole('radio', { name: unit, exact: true }),
+      ),
+    ].map(async (control) => {
+      const box = (await control.boundingBox())!;
+      return box.y + box.height / 2;
+    }),
+  );
   expect(Math.max(...rows) - Math.min(...rows)).toBeLessThan(4);
 });
 
@@ -348,7 +542,10 @@ test('a custom task recurrence validates before applying and survives reload', a
   const recurrence = page.getByRole('button', { name: /^任务重复设置，/ });
   await recurrence.focus();
   await page.keyboard.press('Enter');
-  await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '自定义…' }).click();
+  await page
+    .getByRole('dialog', { name: '重复', exact: true })
+    .getByRole('radio', { name: '自定义…' })
+    .click();
   const custom = page.getByRole('dialog', { name: '自定义重复', exact: true });
   await custom.getByRole('radio', { name: '天', exact: true }).click();
   await custom.getByRole('radio', { name: '重复次数', exact: true }).click();
@@ -361,40 +558,80 @@ test('a custom task recurrence validates before applying and survives reload', a
   await expect(recurrence).toBeFocused();
   // A new recurring task's date row sets the rule's first day and time.
   await expect(page.getByRole('button', { name: /^首次截止日期，/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: '每次的截止时间，时间', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '每次的截止时间，时间', exact: true }),
+  ).toBeVisible();
   expect(state.getWrites()).toBe(0);
   await page.reload();
   await expect(recurrence).toHaveAccessibleName('任务重复设置，每天重复，共 4 次');
-  await page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '创建任务' }).getByRole('button', { name: '创建', exact: true }).click();
+  await page
+    .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '创建任务',
+    })
+    .getByRole('button', { name: '创建', exact: true })
+    .click();
   await expect(page).toHaveURL(`${base}/tasks`);
   expect(state.getTask()).toMatchObject({ recurrence: { freq: 'daily', count: 4 } });
 });
 
-test('editing changes status and priority through their lists and clears the description', async ({ page }) => {
+test('editing changes status and priority through their lists and clears the description', async ({
+  page,
+}) => {
   const state = await setup(page);
   await page.goto(`${base}/tasks/${taskId}/edit`);
   const status = page.getByRole('button', { name: /^任务状态，/ });
   await expect(status).toBeVisible();
   await page.getByRole('textbox', { name: '任务描述' }).fill('');
   await page.getByRole('button', { name: /^任务优先级，/ }).click();
-  await page.getByRole('dialog', { name: '优先级', exact: true }).getByRole('radio', { name: '中', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '优先级', exact: true })
+    .getByRole('radio', { name: '中', exact: true })
+    .click();
   await status.click();
-  await page.getByRole('dialog', { name: '状态', exact: true }).getByRole('radio', { name: '进行中', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '状态', exact: true })
+    .getByRole('radio', { name: '进行中', exact: true })
+    .click();
   await expect(status).toHaveAccessibleName('任务状态，进行中');
   await page.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' })).toBeVisible();
-  expect(state.getTask()).toMatchObject({ status: 'in_progress', priority: 'medium', description: '' });
+  await expect(
+    page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '任务详情',
+    }),
+  ).toBeVisible();
+  expect(state.getTask()).toMatchObject({
+    status: 'in_progress',
+    priority: 'medium',
+    description: '',
+  });
 });
 
 for (const width of [390, 1440]) {
-  test(`the rule window uses the shared repeat rows and keeps weekdays when anchored to tomorrow at ${width}px`, async ({ page }, testInfo) => {
+  test(`the rule window uses the shared repeat rows and keeps weekdays when anchored to tomorrow at ${width}px`, async ({
+    page,
+  }, testInfo) => {
     await setup(page);
     // Saturday in Asia/Shanghai; changes apply from tomorrow, a Sunday.
     await page.clock.setFixedTime(new Date('2030-06-15T04:00:00Z'));
     const ruleId = '55555555-5555-4555-8555-555555555555';
-    let rule = { id: ruleId, kind: 'task', title: '倒垃圾', freq: 'weekly', interval: 1, byWeekday: [1], startsOn: '2030-06-03', endsOn: null, count: null, timezone: 'Asia/Shanghai', startTimeLocal: null, durationMinutes: null, nextOccurrenceDate: '2030-06-17', updatedAt: '2030-06-01T00:00:00.000Z' };
+    let rule = {
+      id: ruleId,
+      kind: 'task',
+      title: '倒垃圾',
+      freq: 'weekly',
+      interval: 1,
+      byWeekday: [1],
+      startsOn: '2030-06-03',
+      endsOn: null,
+      count: null,
+      timezone: 'Asia/Shanghai',
+      startTimeLocal: null,
+      durationMinutes: null,
+      nextOccurrenceDate: '2030-06-17',
+      updatedAt: '2030-06-01T00:00:00.000Z',
+    };
     let saved: { recurrence?: Record<string, unknown> } | null = null;
-    await page.route('**/api/v1/households/*/recurrence-rules**', async route => {
+    await page.route('**/api/v1/households/*/recurrence-rules**', async (route) => {
       const path = new URL(route.request().url()).pathname;
       if (route.request().method() === 'PUT') {
         saved = route.request().postDataJSON();
@@ -403,7 +640,8 @@ for (const width of [390, 1440]) {
       await route.fulfill({ json: path.endsWith('/recurrence-rules') ? { rules: [rule] } : rule });
     });
     await page.setViewportSize({ width, height: 900 });
-    const role = (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' as const : 'dialog' as const;
+    const role =
+      (page.viewportSize()?.width ?? 0) >= 1024 ? ('region' as const) : ('dialog' as const);
     await page.goto(`${base}/recurrence-rules/${ruleId}`);
     // A rule opens for reading: what it is, when it falls next, and the two ways to change it.
     const detail = page.getByRole(role, { name: '重复安排详情', exact: true });
@@ -419,7 +657,9 @@ for (const width of [390, 1440]) {
     const window = page.getByRole(role, { name: '编辑重复安排', exact: true });
     const repeat = window.getByRole('button', { name: /^重复规则，/ });
     await expect(repeat).toHaveAccessibleName('重复规则，每周一重复');
-    await expect(window.getByText('更改会从明天开始生效，今天和之前的安排都保留。', { exact: true })).toBeVisible();
+    await expect(
+      window.getByText('更改会从明天开始生效，今天和之前的安排都保留。', { exact: true }),
+    ).toBeVisible();
     await expect(window.getByRole('button', { name: '结束此重复', exact: true })).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`rule-window-${width}.png`) });
@@ -427,7 +667,9 @@ for (const width of [390, 1440]) {
     await repeat.click();
     const options = page.getByRole('dialog', { name: '重复', exact: true });
     await expect(options.getByRole('radio', { name: '不重复' })).toBeDisabled();
-    await expect(options.getByText('要停止这个重复，请在重复安排详情里使用「结束此重复」。', { exact: true })).toBeVisible();
+    await expect(
+      options.getByText('要停止这个重复，请在重复安排详情里使用「结束此重复」。', { exact: true }),
+    ).toBeVisible();
     await options.getByRole('radio', { name: '自定义…' }).click();
     const custom = page.getByRole('dialog', { name: '自定义重复', exact: true });
     await expect(custom.getByRole('checkbox', { name: '星期一' })).toBeChecked();
@@ -436,12 +678,20 @@ for (const width of [390, 1440]) {
     await expect(repeat).toHaveAccessibleName('重复规则，每 2 周的周一重复');
 
     await window.getByRole('button', { name: '保存', exact: true }).click();
-    const confirm = page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '确认保存重复安排', exact: true });
+    const confirm = page.getByRole(
+      (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog',
+      { name: '确认保存重复安排', exact: true },
+    );
     await expect(confirm.getByText('这会影响明天起的每一次。', { exact: true })).toBeVisible();
     await confirm.getByRole('button', { name: '确认保存', exact: true }).click();
     // Saving returns to the detail, which reads the rule again.
     await expect(page).toHaveURL(`${base}/recurrence-rules/${ruleId}`);
-    expect(saved!.recurrence).toMatchObject({ freq: 'weekly', interval: 2, byWeekday: [1], startsOn: '2030-06-16' });
+    expect(saved!.recurrence).toMatchObject({
+      freq: 'weekly',
+      interval: 2,
+      byWeekday: [1],
+      startsOn: '2030-06-16',
+    });
     await expect(detail.getByText('每 2 周的周一重复，永不结束', { exact: true })).toBeVisible();
   });
 }

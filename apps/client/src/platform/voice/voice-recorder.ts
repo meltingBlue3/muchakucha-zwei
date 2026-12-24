@@ -1,12 +1,23 @@
 import { useMemo } from 'react';
 import {
-  AudioQuality, IOSOutputFormat, getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder,
+  AudioQuality,
+  IOSOutputFormat,
+  getRecordingPermissionsAsync,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
   type RecordingOptions,
 } from 'expo-audio';
-import { canOpenRecordingSettings, discardRecording, readRecording, recordingAvailable } from './recording-file';
+import {
+  canOpenRecordingSettings,
+  discardRecording,
+  readRecording,
+  recordingAvailable,
+} from './recording-file';
 
 /** The formats the transcription endpoint accepts. */
-export type VoiceAudioType = 'audio/mp4' | 'audio/aac' | 'audio/webm' | 'audio/ogg' | 'audio/wav' | 'audio/mpeg';
+export type VoiceAudioType =
+  'audio/mp4' | 'audio/aac' | 'audio/webm' | 'audio/ogg' | 'audio/wav' | 'audio/mpeg';
 export type VoiceRecording = { data: string; mimeType: VoiceAudioType; durationMs: number };
 export type VoicePermission = { granted: boolean; canAskAgain: boolean };
 
@@ -28,9 +39,19 @@ export type VoiceRecorder = {
 // Speech needs little bandwidth: 16 kHz mono AAC at 32 kbit/s keeps a minute near 240 KB,
 // far below the upload limit. Browsers choose their own sample rate and fall back from WebM to MP4.
 const options: RecordingOptions = {
-  extension: '.m4a', sampleRate: 16_000, numberOfChannels: 1, bitRate: 32_000, isMeteringEnabled: true,
+  extension: '.m4a',
+  sampleRate: 16_000,
+  numberOfChannels: 1,
+  bitRate: 32_000,
+  isMeteringEnabled: true,
   android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
-  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM, linearPCMBitDepth: 16, linearPCMIsBigEndian: false, linearPCMIsFloat: false },
+  ios: {
+    outputFormat: IOSOutputFormat.MPEG4AAC,
+    audioQuality: AudioQuality.MEDIUM,
+    linearPCMBitDepth: 16,
+    linearPCMIsBigEndian: false,
+    linearPCMIsFloat: false,
+  },
   // No bitsPerSecond: browsers split that between audio and video. The shared bitRate becomes audioBitsPerSecond.
   web: { mimeType: 'audio/webm' },
 };
@@ -48,10 +69,15 @@ export function useVoiceRecorder(): VoiceRecorder | null {
     const stop = async (): Promise<boolean> => {
       if (!recording) return false;
       recording = false;
-      try { await recorder.stop(); return true; }
-      // Android cannot finalize a recording stopped within a fraction of a second.
-      catch { return false; }
-      finally { await release(); }
+      try {
+        await recorder.stop();
+        return true;
+      } catch {
+        // Android cannot finalize a recording stopped within a fraction of a second.
+        return false;
+      } finally {
+        await release();
+      }
     };
     return {
       canOpenSettings: canOpenRecordingSettings,
@@ -81,7 +107,7 @@ export function useVoiceRecorder(): VoiceRecorder | null {
           if (uri) discardRecording(uri);
           return null;
         }
-        return { ...await readRecording(uri), durationMs };
+        return { ...(await readRecording(uri)), durationMs };
       },
       async discard() {
         await stop();

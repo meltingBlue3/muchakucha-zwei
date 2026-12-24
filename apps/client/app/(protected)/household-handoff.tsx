@@ -10,11 +10,24 @@ import { theme } from '../../src/ui/theme';
 export default function HouseholdHandoffRoute() {
   const { t } = useTranslation('households');
   const router = useRouter();
-  const { viewState, households, currentHouseholdId, accessChangedHouseholdName, refreshHouseholds, scope } = useHouseholdContext();
+  const {
+    viewState,
+    households,
+    currentHouseholdId,
+    accessChangedHouseholdName,
+    refreshHouseholds,
+    scope,
+  } = useHouseholdContext();
   useEffect(() => {
     if (viewState === 'ready') {
       // Someone with several households opens on the 总览 unless they last looked at one household.
-      router.replace(currentHouseholdId === null ? '/households' : scope === 'overview' ? '/overview/today' : `/households/${encodeURIComponent(currentHouseholdId)}`);
+      router.replace(
+        currentHouseholdId === null
+          ? '/households'
+          : scope === 'overview'
+            ? '/overview/today'
+            : `/households/${encodeURIComponent(currentHouseholdId)}`,
+      );
     } else if (viewState === 'offlineRetained') {
       router.replace('/households');
     }
@@ -22,16 +35,31 @@ export default function HouseholdHandoffRoute() {
 
   return (
     <AppShell title={t('setupAction')} accessibilityLabel={t('setupAction')} showProfile>
-      <Stack gap={6} style={{ width: '100%', maxWidth: theme.layout.authCardMaxWidth, alignSelf: 'center' }}>
+      <Stack
+        gap={6}
+        style={{ width: '100%', maxWidth: theme.layout.authCardMaxWidth, alignSelf: 'center' }}
+      >
         {viewState === 'noHousehold' ? (
-          <HouseholdSetup onCreate={() => router.push('/households/new')} onJoin={() => router.push('/inbox')} />
+          <HouseholdSetup
+            onCreate={() => router.push('/households/new')}
+            onJoin={() => router.push('/inbox')}
+          />
         ) : viewState === 'accessChanged' ? (
-          <AccessChangedPanel hasOtherHouseholds={households.length > 0}
-            {...(accessChangedHouseholdName === undefined ? {} : { householdName: accessChangedHouseholdName })}
-            onChooseOther={() => { void refreshHouseholds().then(() => router.replace('/households')); }}
-            onCreateNew={() => router.push('/households/new')} />
+          <AccessChangedPanel
+            hasOtherHouseholds={households.length > 0}
+            {...(accessChangedHouseholdName === undefined
+              ? {}
+              : { householdName: accessChangedHouseholdName })}
+            onChooseOther={() => {
+              void refreshHouseholds().then(() => router.replace('/households'));
+            }}
+            onCreateNew={() => router.push('/households/new')}
+          />
         ) : (
-          <Stack gap={4} style={{ alignItems: 'center', padding: theme.spacing[8] }}><Spinner label={t('loading')} /><Text variant="bodySm">{t('opening')}</Text></Stack>
+          <Stack gap={4} style={{ alignItems: 'center', padding: theme.spacing[8] }}>
+            <Spinner label={t('loading')} />
+            <Text variant="bodySm">{t('opening')}</Text>
+          </Stack>
         )}
       </Stack>
     </AppShell>

@@ -7,7 +7,12 @@ import { theme } from './theme';
 const web = Platform.OS === 'web';
 
 export function prefersReducedMotion(): boolean {
-  return web && typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    web &&
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 /**
@@ -28,8 +33,13 @@ export function layoutTransition(properties: string): object {
 /** Runs after the browser has painted the current frame, so a following style change transitions. */
 function afterPaint(callback: () => void): () => void {
   let second = 0;
-  const first = requestAnimationFrame(() => { second = requestAnimationFrame(callback); });
-  return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  const first = requestAnimationFrame(() => {
+    second = requestAnimationFrame(callback);
+  });
+  return () => {
+    cancelAnimationFrame(first);
+    cancelAnimationFrame(second);
+  };
 }
 
 /**
@@ -63,12 +73,17 @@ let lastPaneClosedAt = 0;
  * from the right. With reduced motion it only fades.
  */
 export function usePaneEntrance(enabled: boolean): object {
-  const [animate] = useState(() => enabled && web && openPanes === 0 && Date.now() - lastPaneClosedAt > theme.motion.paneMs);
+  const [animate] = useState(
+    () => enabled && web && openPanes === 0 && Date.now() - lastPaneClosedAt > theme.motion.paneMs,
+  );
   const [entered, setEntered] = useState(!animate);
   useEffect(() => {
     if (!enabled) return undefined;
     openPanes += 1;
-    return () => { openPanes -= 1; lastPaneClosedAt = Date.now(); };
+    return () => {
+      openPanes -= 1;
+      lastPaneClosedAt = Date.now();
+    };
   }, [enabled]);
   useEffect(() => (entered ? undefined : afterPaint(() => setEntered(true))), [entered]);
   if (!animate) return {};

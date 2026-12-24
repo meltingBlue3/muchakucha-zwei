@@ -1,6 +1,10 @@
 import { renderHook } from '@testing-library/react-native';
 import {
-  getRecordingPermissionsAsync, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, type PermissionResponse,
+  getRecordingPermissionsAsync,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  type PermissionResponse,
 } from 'expo-audio';
 import { useVoiceRecorder } from '../voice-recorder';
 
@@ -8,9 +12,15 @@ const mockFiles = new Map<string, string>();
 jest.mock('expo-file-system', () => ({
   File: class {
     constructor(private readonly uri: string) {}
-    get exists() { return mockFiles.has(this.uri); }
-    async base64() { return mockFiles.get(this.uri)!; }
-    delete() { mockFiles.delete(this.uri); }
+    get exists() {
+      return mockFiles.has(this.uri);
+    }
+    async base64() {
+      return mockFiles.get(this.uri)!;
+    }
+    delete() {
+      mockFiles.delete(this.uri);
+    }
   },
 }));
 
@@ -20,37 +30,69 @@ function fakeRecorder() {
     uri: null as string | null,
     prepareToRecordAsync: jest.fn(async () => undefined),
     record: jest.fn(),
-    stop: jest.fn(async () => { recorder.uri = uri; mockFiles.set(uri, 'bTRh'); }),
-    getStatus: jest.fn(() => ({ canRecord: true, isRecording: true, durationMillis: 2_400, mediaServicesDidReset: false, url: null, metering: -18 })),
+    stop: jest.fn(async () => {
+      recorder.uri = uri;
+      mockFiles.set(uri, 'bTRh');
+    }),
+    getStatus: jest.fn(() => ({
+      canRecord: true,
+      isRecording: true,
+      durationMillis: 2_400,
+      mediaServicesDidReset: false,
+      url: null,
+      metering: -18,
+    })),
   };
   return recorder;
 }
 
 async function setup() {
   const recorder = fakeRecorder();
-  jest.mocked(useAudioRecorder).mockReturnValue(recorder as unknown as ReturnType<typeof useAudioRecorder>);
+  jest
+    .mocked(useAudioRecorder)
+    .mockReturnValue(recorder as unknown as ReturnType<typeof useAudioRecorder>);
   return { recorder, voice: (await renderHook(() => useVoiceRecorder())).result.current! };
 }
 
-beforeEach(() => { mockFiles.clear(); });
+beforeEach(() => {
+  mockFiles.clear();
+});
 
 test('records small mono AAC, returns it in memory and deletes the file', async () => {
   const { recorder, voice } = await setup();
-  expect(jest.mocked(useAudioRecorder).mock.calls[0]?.[0]).toMatchObject({ sampleRate: 16_000, numberOfChannels: 1, bitRate: 32_000, isMeteringEnabled: true });
+  expect(jest.mocked(useAudioRecorder).mock.calls[0]?.[0]).toMatchObject({
+    sampleRate: 16_000,
+    numberOfChannels: 1,
+    bitRate: 32_000,
+    isMeteringEnabled: true,
+  });
   const now = jest.spyOn(Date, 'now').mockReturnValue(10_000);
   await voice.start();
-  expect(setAudioModeAsync).toHaveBeenLastCalledWith({ allowsRecording: true, playsInSilentMode: true });
+  expect(setAudioModeAsync).toHaveBeenLastCalledWith({
+    allowsRecording: true,
+    playsInSilentMode: true,
+  });
   expect(recorder.record).toHaveBeenCalledTimes(1);
   expect(voice.level()).toBe(-18);
   now.mockReturnValue(12_400);
-  await expect(voice.finish()).resolves.toEqual({ data: 'bTRh', mimeType: 'audio/mp4', durationMs: 2_400 });
+  await expect(voice.finish()).resolves.toEqual({
+    data: 'bTRh',
+    mimeType: 'audio/mp4',
+    durationMs: 2_400,
+  });
   expect(mockFiles.has(uri)).toBe(false);
   // Playback leaves the earpiece once recording ends.
   expect(setAudioModeAsync).toHaveBeenLastCalledWith({ allowsRecording: false });
 });
 
 test('asks for the microphone only while it is not granted', async () => {
-  const permission = (granted: boolean, canAskAgain = true) => ({ granted, canAskAgain, expires: 'never', status: granted ? 'granted' : 'denied' }) as PermissionResponse;
+  const permission = (granted: boolean, canAskAgain = true) =>
+    ({
+      granted,
+      canAskAgain,
+      expires: 'never',
+      status: granted ? 'granted' : 'denied',
+    }) as PermissionResponse;
   const { voice } = await setup();
   jest.mocked(getRecordingPermissionsAsync).mockResolvedValueOnce(permission(true));
   await expect(voice.requestPermission()).resolves.toEqual({ granted: true, canAskAgain: true });
@@ -64,7 +106,11 @@ test('asks for the microphone only while it is not granted', async () => {
 
 test('a recording the system cannot finalize yields nothing and leaves no file', async () => {
   const { recorder, voice } = await setup();
-  recorder.stop.mockImplementationOnce(async () => { recorder.uri = uri; mockFiles.set(uri, 'partial'); throw new Error('stop failed'); });
+  recorder.stop.mockImplementationOnce(async () => {
+    recorder.uri = uri;
+    mockFiles.set(uri, 'partial');
+    throw new Error('stop failed');
+  });
   await voice.start();
   await expect(voice.finish()).resolves.toBeNull();
   expect(mockFiles.has(uri)).toBe(false);

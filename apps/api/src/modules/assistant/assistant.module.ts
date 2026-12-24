@@ -16,11 +16,28 @@ import { AssistantService } from './assistant.service.js';
 @Module({})
 export class AssistantModule {
   static register(environment: NodeJS.ProcessEnv = process.env): DynamicModule {
-    return { module: AssistantModule,
-      imports: [EventsModule, TasksModule, NotesModule, LabelsModule, RecurrenceModule, HouseholdsModule],
+    return {
+      module: AssistantModule,
+      imports: [
+        EventsModule,
+        TasksModule,
+        NotesModule,
+        LabelsModule,
+        RecurrenceModule,
+        HouseholdsModule,
+      ],
       controllers: [AssistantController],
-      providers: [AssistantSettingsService, AssistantService, AssistantToolsService, AssistantProvider, AssistantTranscriber,
-        { provide: AssistantCredentials, useFactory: () => new AssistantCredentials(environment.ASSISTANT_ENCRYPTION_KEY) }],
+      providers: [
+        AssistantSettingsService,
+        AssistantService,
+        AssistantToolsService,
+        AssistantProvider,
+        AssistantTranscriber,
+        {
+          provide: AssistantCredentials,
+          useFactory: () => new AssistantCredentials(environment.ASSISTANT_ENCRYPTION_KEY),
+        },
+      ],
     };
   }
 }

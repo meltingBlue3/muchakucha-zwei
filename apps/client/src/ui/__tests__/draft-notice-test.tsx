@@ -11,7 +11,9 @@ async function renderNotice(write: DraftStorage['write']) {
   store.activateAccount('alice');
   const view = await render(
     <MuchakuchaThemeProvider>
-      <WorkspaceStateProvider store={store}><DraftNotice /></WorkspaceStateProvider>
+      <WorkspaceStateProvider store={store}>
+        <DraftNotice />
+      </WorkspaceStateProvider>
     </MuchakuchaThemeProvider>,
   );
   return { store, view };
@@ -19,12 +21,18 @@ async function renderNotice(write: DraftStorage['write']) {
 
 test('stays silent while drafts save normally', async () => {
   const { store, view } = await renderNotice(() => undefined);
-  await act(() => { store.set('draft:family-a:notes:new:form', { title: '采购' }); });
+  await act(() => {
+    store.set('draft:family-a:notes:new:form', { title: '采购' });
+  });
   expect(view.toJSON()).toBeNull();
 });
 
 test('warns only when a draft fails to save', async () => {
-  const { store, view } = await renderNotice(() => { throw new Error('disk full'); });
-  await act(() => { store.set('draft:family-a:notes:new:form', { title: '采购' }); });
+  const { store, view } = await renderNotice(() => {
+    throw new Error('disk full');
+  });
+  await act(() => {
+    store.set('draft:family-a:notes:new:form', { title: '采购' });
+  });
   expect(view.getByText('草稿未能保存到此设备，请勿关闭应用；编辑后会重新尝试保存。')).toBeTruthy();
 });

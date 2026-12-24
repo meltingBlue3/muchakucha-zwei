@@ -15,10 +15,18 @@ config.watchFolders = [workspaceRoot];
 // pattern backslashes but the file watcher forward slashes, so it takes either.
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const separator = '[\\\\/]';
-const claudeFolder = path.join(workspaceRoot, '.claude').split(path.sep).map(escapeRegExp).join(separator);
+const claudeFolder = path
+  .join(workspaceRoot, '.claude')
+  .split(path.sep)
+  .map(escapeRegExp)
+  .join(separator);
 const defaultBlockList = config.resolver.blockList;
 config.resolver.blockList = [
-  ...(Array.isArray(defaultBlockList) ? defaultBlockList : defaultBlockList ? [defaultBlockList] : []),
+  ...(Array.isArray(defaultBlockList)
+    ? defaultBlockList
+    : defaultBlockList
+      ? [defaultBlockList]
+      : []),
   new RegExp(`^${claudeFolder}(?:${separator}.*)?$`),
 ];
 

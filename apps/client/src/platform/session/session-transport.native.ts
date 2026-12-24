@@ -23,15 +23,11 @@ const refreshCoordinator = createRefreshCoordinator();
 
 type NativeSessionSource = GeneratedSessionClient | NativeSessionRequest;
 
-export function createNativeSessionTransport(
-  source: NativeSessionSource,
-): SessionTransport {
+export function createNativeSessionTransport(source: NativeSessionSource): SessionTransport {
   let accessToken: string | null = null;
   let generation = 0;
   const sessionApi: SessionApiClient | null =
-    typeof source === 'function'
-      ? null
-      : createSessionApiClient(source, () => accessToken);
+    typeof source === 'function' ? null : createSessionApiClient(source, () => accessToken);
   const requestSession: NativeSessionRequest =
     typeof source === 'function' ? source : sessionApi!.refreshNative;
 
@@ -53,7 +49,8 @@ export function createNativeSessionTransport(
     session: IssuedSession,
     expectedGeneration = ++generation,
   ): Promise<AccessSession> => {
-    if (expectedGeneration !== generation) throw new SessionRestoreError({ kind: 'unauthenticated' });
+    if (expectedGeneration !== generation)
+      throw new SessionRestoreError({ kind: 'unauthenticated' });
     if (!session.accessToken || !session.refreshToken) {
       await clear();
       throw new Error('Native issued sessions require access and refresh tokens.');
@@ -62,15 +59,19 @@ export function createNativeSessionTransport(
     try {
       const refreshToken = session.refreshToken;
       await writeCredential(async () => {
-        if (expectedGeneration === generation) await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+        if (expectedGeneration === generation)
+          await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
       });
-      if (expectedGeneration !== generation) throw new SessionRestoreError({ kind: 'unauthenticated' });
+      if (expectedGeneration !== generation)
+        throw new SessionRestoreError({ kind: 'unauthenticated' });
       accessToken = session.accessToken;
       return { accessToken };
     } catch (error) {
       if (expectedGeneration === generation) {
         accessToken = null;
-        await writeCredential(() => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)).catch(() => undefined);
+        await writeCredential(() => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)).catch(
+          () => undefined,
+        );
       }
       throw error;
     }
@@ -93,10 +94,7 @@ export function createNativeSessionTransport(
       if (request !== generation) return { kind: 'unauthenticated' };
       return {
         kind: 'authenticated',
-        session:
-          sessionApi === null
-            ? accepted
-            : { ...accepted, currentUser: currentUser! },
+        session: sessionApi === null ? accepted : { ...accepted, currentUser: currentUser! },
       };
     } catch (error) {
       if (request !== generation) return { kind: 'unauthenticated' };
@@ -123,7 +121,8 @@ export function createNativeSessionTransport(
     const request = ++generation;
     try {
       const accepted = await acceptIssuedSession(
-        await sessionApi.login(credentials, 'native'), request,
+        await sessionApi.login(credentials, 'native'),
+        request,
       );
       const currentUser = await sessionApi.getCurrentUser();
       if (request !== generation) return { kind: 'unauthenticated' };

@@ -1,12 +1,26 @@
 import { lockContent, replaceLabels } from '../shared/edit-version.js';
 import { labelsByName } from '../shared/labels-by-name.js';
 import { rowLabelIds, setSeriesLabels } from '../shared/series-labels.js';
-import { readReminderChoice, readReminderChoices, writeReminderChoice } from '../shared/reminder-overrides.js';
+import {
+  readReminderChoice,
+  readReminderChoices,
+  writeReminderChoice,
+} from '../shared/reminder-overrides.js';
 import type { ReminderChoiceDto } from '../reminders/dto/reminder.dto.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
-import type { CreateEventDto, EventResponseDto, EventListResponseDto } from './dto/create-event.dto.js';
+import type {
+  CreateEventDto,
+  EventResponseDto,
+  EventListResponseDto,
+} from './dto/create-event.dto.js';
 import type { UpdateEventDto } from './dto/update-event.dto.js';
 import { RecurrenceMaterializerService } from '../recurrence/recurrence-materializer.service.js';
 import type { RecurrenceDto } from '../recurrence/dto/recurrence.dto.js';
@@ -117,7 +131,11 @@ export class EventsService {
   }
 
   /** Returns true if the actor can edit/delete the event. */
-  private canMutate(actorRole: 'OWNER' | 'ADMIN' | 'MEMBER', eventCreatorId: string, actorId: string): boolean {
+  private canMutate(
+    actorRole: 'OWNER' | 'ADMIN' | 'MEMBER',
+    eventCreatorId: string,
+    actorId: string,
+  ): boolean {
     if (actorRole === 'MEMBER') return eventCreatorId === actorId;
     return true; // OWNER or ADMIN
   }
@@ -132,11 +150,13 @@ export class EventsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{
-          field: 'recurrence.endsOn',
-          codes: ['ends_on_and_count_mutually_exclusive'],
-          message: '结束日期与重复次数只能二选一。',
-        }],
+        details: [
+          {
+            field: 'recurrence.endsOn',
+            codes: ['ends_on_and_count_mutually_exclusive'],
+            message: '结束日期与重复次数只能二选一。',
+          },
+        ],
       });
     }
     const marks = resolveSeriesMarks(recurrence, null);
@@ -147,7 +167,10 @@ export class EventsService {
       interval,
       byWeekday: recurrence.byWeekday ?? [],
       startsOn,
-      endsOn: recurrence.endsOn === undefined ? null : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn'),
+      endsOn:
+        recurrence.endsOn === undefined
+          ? null
+          : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn'),
       count: recurrence.count ?? null,
       lunar: recurrence.lunar ?? null,
     });
@@ -155,11 +178,13 @@ export class EventsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{
-          field: 'recurrence.endsOn',
-          codes: ['no_occurrence_in_range'],
-          message: '重复规则在结束日期前没有可生成的日期。',
-        }],
+        details: [
+          {
+            field: 'recurrence.endsOn',
+            codes: ['no_occurrence_in_range'],
+            message: '重复规则在结束日期前没有可生成的日期。',
+          },
+        ],
       });
     }
 
@@ -182,11 +207,13 @@ export class EventsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{
-          field: 'endTime',
-          codes: ['recurring_duration_too_long'],
-          message: '重复事件的单次时长不能超过 24 小时。',
-        }],
+        details: [
+          {
+            field: 'endTime',
+            codes: ['recurring_duration_too_long'],
+            message: '重复事件的单次时长不能超过 24 小时。',
+          },
+        ],
       });
     }
     return {
@@ -198,7 +225,8 @@ export class EventsService {
         interval,
         byWeekday: recurrence.byWeekday ?? [],
         startsOn: new Date(`${recurrence.startsOn}T00:00:00.000Z`),
-        endsOn: recurrence.endsOn === undefined ? null : new Date(`${recurrence.endsOn}T00:00:00.000Z`),
+        endsOn:
+          recurrence.endsOn === undefined ? null : new Date(`${recurrence.endsOn}T00:00:00.000Z`),
         count: recurrence.count ?? null,
         timezone: recurrence.timezone,
         startTimeLocal: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
@@ -216,7 +244,9 @@ export class EventsService {
     try {
       const materialization = await this.materializer.materializeRule(ruleId);
       if (materialization.skipped) {
-        this.logger.warn(`rule ${ruleId} was locked when first saved; the scheduler will generate it`);
+        this.logger.warn(
+          `rule ${ruleId} was locked when first saved; the scheduler will generate it`,
+        );
       }
     } catch (error: unknown) {
       this.logger.error(`immediate materialization failed for rule ${ruleId}`, error);
@@ -231,14 +261,21 @@ export class EventsService {
     input: CreateEventDto,
   ): Promise<EventResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const trimmedTitle = input.title.trim();
     if (trimmedTitle.length < TITLE_MIN || trimmedTitle.length > TITLE_MAX) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'title', codes: ['length'], message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.` }],
+        details: [
+          {
+            field: 'title',
+            codes: ['length'],
+            message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.`,
+          },
+        ],
       });
     }
 
@@ -255,7 +292,13 @@ export class EventsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'endTime', codes: ['must_be_after_start'], message: 'End time must be after start time.' }],
+        details: [
+          {
+            field: 'endTime',
+            codes: ['must_be_after_start'],
+            message: 'End time must be after start time.',
+          },
+        ],
       });
     }
 
@@ -308,7 +351,13 @@ export class EventsService {
         await replaceLabels(tx, 'event', householdId, template.id, effectiveLabelIds);
         await setSeriesLabels(tx, rule.id, effectiveLabelIds ?? []);
         if (input.myReminder !== undefined) {
-          await writeReminderChoice(tx, actorId, 'event', { id: template.id, recurrenceRuleId: rule.id }, input.myReminder);
+          await writeReminderChoice(
+            tx,
+            actorId,
+            'event',
+            { id: template.id, recurrenceRuleId: rule.id },
+            input.myReminder,
+          );
         }
         return { eventId: template.id, ruleId: rule.id };
       });
@@ -353,7 +402,8 @@ export class EventsService {
     filters: ListFilters = {},
   ): Promise<EventListResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
     return this.listAcross(actorId, [householdId], filters);
   }
 
@@ -372,7 +422,10 @@ export class EventsService {
     // `startTime.gte: Invalid Date`, which throws inside the query and
     // surfaces as a 500 — `GET /events?startDate=abc` is a one-line
     // reproduction. Reject it here instead, before it reaches the `where`.
-    for (const [field, value] of [['startDate', startDate], ['endDate', endDate]] as const) {
+    for (const [field, value] of [
+      ['startDate', startDate],
+      ['endDate', endDate],
+    ] as const) {
       if (value !== undefined && isNaN(new Date(value).getTime())) {
         throw new BadRequestException({
           code: 'VALIDATION_FAILED',
@@ -384,16 +437,23 @@ export class EventsService {
     const expandRecurring = filters.expandRecurring === 'true';
     if (expandRecurring) {
       if (startDate === undefined || endDate === undefined) {
-        throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'Calendar expansion requires startDate and endDate.' });
+        throw new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Calendar expansion requires startDate and endDate.',
+        });
       }
       const from = parseRequestDate(startDate, 'startDate');
       const through = parseRequestDate(endDate, 'endDate');
       const days = (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000;
       if (days < 0 || days >= 366) {
-        throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'Calendar range must contain 1 to 366 days.' });
+        throw new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Calendar range must contain 1 to 366 days.',
+        });
       }
       if (recurring !== 'false') {
-        for (const householdId of householdIds) await this.materializer.materializeEventRange(householdId, from, through);
+        for (const householdId of householdIds)
+          await this.materializer.materializeEventRange(householdId, from, through);
       }
     }
     const where: Prisma.EventWhereInput = { householdId: { in: householdIds }, cancelledAt: null };
@@ -436,7 +496,10 @@ export class EventsService {
       // still active — scope the aggregate to rules that can still advance.
       this.prisma.recurrenceRule.aggregate({
         _min: { materializedThrough: true },
-        where: { householdId: { in: householdIds }, OR: [{ endsOn: null }, { endsOn: { gte: utcMidnightToday() } }] },
+        where: {
+          householdId: { in: householdIds },
+          OR: [{ endsOn: null }, { endsOn: { gte: utcMidnightToday() } }],
+        },
       }),
     ]);
 
@@ -448,13 +511,10 @@ export class EventsService {
     };
   }
 
-  async getById(
-    actorId: string,
-    householdId: string,
-    eventId: string,
-  ): Promise<EventResponseDto> {
+  async getById(actorId: string, householdId: string, eventId: string): Promise<EventResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
@@ -473,7 +533,8 @@ export class EventsService {
     input: UpdateEventDto,
   ): Promise<EventResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const event = await this.prisma.event.findUnique({ where: { id: eventId } });
     if (event === null || event.householdId !== householdId) {
@@ -502,7 +563,13 @@ export class EventsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'endTime', codes: ['must_be_after_start'], message: 'End time must be after start time.' }],
+        details: [
+          {
+            field: 'endTime',
+            codes: ['must_be_after_start'],
+            message: 'End time must be after start time.',
+          },
+        ],
       });
     }
     if (input.allDay !== undefined) data.allDay = input.allDay;
@@ -512,9 +579,10 @@ export class EventsService {
     // of the series create would have made. An occurrence that already has a
     // series ignores `recurrence`: a this-only edit sends the form's value
     // along, and series changes go through /series.
-    const plan = input.recurrence != null && event.recurrenceRuleId === null
-      ? this.seriesPlan(input.recurrence, nextStart, nextEnd)
-      : null;
+    const plan =
+      input.recurrence != null && event.recurrenceRuleId === null
+        ? this.seriesPlan(input.recurrence, nextStart, nextEnd)
+        : null;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const updatedAt = await lockContent(tx, 'event', householdId, eventId, input);
@@ -536,7 +604,10 @@ export class EventsService {
         // The series starts with the labels this row now carries.
         await setSeriesLabels(tx, rule.id, await rowLabelIds(tx, 'event', eventId));
         // Everyone's reminder on a recurring occurrence lives on its series.
-        await tx.reminderOverride.updateMany({ where: { eventId }, data: { eventId: null, recurrenceRuleId: rule.id } });
+        await tx.reminderOverride.updateMany({
+          where: { eventId },
+          data: { eventId: null, recurrenceRuleId: rule.id },
+        });
         Object.assign(data, {
           recurrenceRuleId: rule.id,
           occurrenceDate: plan.occurrenceDate,
@@ -545,18 +616,26 @@ export class EventsService {
         });
       }
       return tx.event.update({
-        where: { id: eventId }, data: { ...data, updatedAt },
+        where: { id: eventId },
+        data: { ...data, updatedAt },
         include: { labels: labelsByName, recurrenceRule: true },
       });
     });
 
-    if (plan === null) return this.toResponse(updated, await readReminderChoice(this.prisma, actorId, 'event', updated));
+    if (plan === null)
+      return this.toResponse(
+        updated,
+        await readReminderChoice(this.prisma, actorId, 'event', updated),
+      );
     await this.generateNewSeries(updated.recurrenceRuleId!);
     const converted = await this.prisma.event.findUniqueOrThrow({
       where: { id: eventId },
       include: { labels: labelsByName, recurrenceRule: true },
     });
-    return this.toResponse(converted, await readReminderChoice(this.prisma, actorId, 'event', converted));
+    return this.toResponse(
+      converted,
+      await readReminderChoice(this.prisma, actorId, 'event', converted),
+    );
   }
 
   async delete(
@@ -566,7 +645,8 @@ export class EventsService {
     expected?: { expectedUpdatedAt: string; expectedRuleUpdatedAt?: string },
   ): Promise<void> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const event = await this.prisma.event.findUnique({ where: { id: eventId } });
     if (event === null || event.householdId !== householdId) {
@@ -574,7 +654,10 @@ export class EventsService {
     }
 
     if (!this.canMutate(role, event.createdBy, actorId)) {
-      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Only the event creator, admin, or owner can delete this event.' });
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Only the event creator, admin, or owner can delete this event.',
+      });
     }
 
     // A generated occurrence must be cancelled, not removed: the generator
@@ -583,7 +666,10 @@ export class EventsService {
     await this.prisma.$transaction(async (tx) => {
       const updatedAt = await lockContent(tx, 'event', householdId, eventId, expected);
       if (event.recurrenceRuleId !== null) {
-        await tx.event.update({ where: { id: eventId }, data: { cancelledAt: new Date(), updatedAt } });
+        await tx.event.update({
+          where: { id: eventId },
+          data: { cancelledAt: new Date(), updatedAt },
+        });
       } else {
         await tx.event.delete({ where: { id: eventId } });
       }
@@ -594,9 +680,15 @@ export class EventsService {
 
   private toResponse(row: EventRow, myReminder: ReminderChoiceDto): EventResponseDto {
     const occurrenceDate = row.occurrenceDate?.toISOString().slice(0, 10) ?? null;
-    const endTime = row.allDay && occurrenceDate !== null && row.recurrenceRule !== null
-      ? recurringEventEnd(parseIsoDate(occurrenceDate), row.startTime, row.recurrenceRule, row.endTime)
-      : row.endTime;
+    const endTime =
+      row.allDay && occurrenceDate !== null && row.recurrenceRule !== null
+        ? recurringEventEnd(
+            parseIsoDate(occurrenceDate),
+            row.startTime,
+            row.recurrenceRule,
+            row.endTime,
+          )
+        : row.endTime;
     return {
       id: row.id,
       householdId: row.householdId,
@@ -609,21 +701,25 @@ export class EventsService {
       recurrenceRuleId: row.recurrenceRuleId,
       occurrenceDate,
       cancelledAt: row.cancelledAt?.toISOString() ?? null,
-      recurrence: row.recurrenceRule === null ? null : {
-        id: row.recurrenceRule.id,
-        freq: row.recurrenceRule.freq,
-        interval: row.recurrenceRule.interval,
-        byWeekday: row.recurrenceRule.byWeekday,
-        startsOn: row.recurrenceRule.startsOn.toISOString().slice(0, 10),
-        endsOn: row.recurrenceRule.endsOn?.toISOString().slice(0, 10) ?? null,
-        count: row.recurrenceRule.count,
-        timezone: row.recurrenceRule.timezone,
-        updatedAt: row.recurrenceRule.updatedAt.toISOString(),
-        materializedThrough: row.recurrenceRule.materializedThrough?.toISOString().slice(0, 10) ?? null,
-        startTimeLocal: row.recurrenceRule.startTimeLocal,
-        durationMinutes: row.recurrenceRule.durationMinutes,
-        ...seriesMarksResponse(row.recurrenceRule),
-      },
+      recurrence:
+        row.recurrenceRule === null
+          ? null
+          : {
+              id: row.recurrenceRule.id,
+              freq: row.recurrenceRule.freq,
+              interval: row.recurrenceRule.interval,
+              byWeekday: row.recurrenceRule.byWeekday,
+              startsOn: row.recurrenceRule.startsOn.toISOString().slice(0, 10),
+              endsOn: row.recurrenceRule.endsOn?.toISOString().slice(0, 10) ?? null,
+              count: row.recurrenceRule.count,
+              timezone: row.recurrenceRule.timezone,
+              updatedAt: row.recurrenceRule.updatedAt.toISOString(),
+              materializedThrough:
+                row.recurrenceRule.materializedThrough?.toISOString().slice(0, 10) ?? null,
+              startTimeLocal: row.recurrenceRule.startTimeLocal,
+              durationMinutes: row.recurrenceRule.durationMinutes,
+              ...seriesMarksResponse(row.recurrenceRule),
+            },
       createdBy: row.createdBy,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

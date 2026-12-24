@@ -1,5 +1,9 @@
 import { createTheme } from '@shopify/restyle';
-import { numericFontFamily, numericStrongFontFamily, systemFontFamily } from '../platform/typography/font-family';
+import {
+  numericFontFamily,
+  numericStrongFontFamily,
+  systemFontFamily,
+} from '../platform/typography/font-family';
 
 export type ColorScheme = 'light' | 'dark';
 
@@ -351,7 +355,9 @@ export const theme = createTheme({
 /** Blend user label colours onto the white workspace; never introduce another palette. */
 export function labelTint(color: string): string {
   if (!/^#[0-9a-f]{6}$/i.test(color)) return theme.colors.surfaceSubtle;
-  const channels = [1, 3, 5].map(index => Math.round(parseInt(color.slice(index, index + 2), 16) * 0.1 + 255 * 0.9));
+  const channels = [1, 3, 5].map((index) =>
+    Math.round(parseInt(color.slice(index, index + 2), 16) * 0.1 + 255 * 0.9),
+  );
   return `rgb(${channels.join(', ')})`;
 }
 
@@ -367,9 +373,18 @@ export type TextVariant = keyof Theme['textVariants'];
  * out so a label dot never reads as "overdue".
  */
 export const labelColorPresets: string[] = [
-  '#B5562F', '#C98A1B', '#8A9A2B', '#4C7537',
-  '#2C716C', '#3B7DD8', '#4A57A6', '#7A478A',
-  '#AD4067', '#87573A', '#4B6680', '#6E6A63',
+  '#B5562F',
+  '#C98A1B',
+  '#8A9A2B',
+  '#4C7537',
+  '#2C716C',
+  '#3B7DD8',
+  '#4A57A6',
+  '#7A478A',
+  '#AD4067',
+  '#87573A',
+  '#4B6680',
+  '#6E6A63',
 ];
 
 /**
@@ -378,8 +393,14 @@ export const labelColorPresets: string[] = [
  * them; vermilion is reserved for attention and never assigned to a person.
  */
 export const memberColors: string[] = [
-  '#4A57A6', '#4C7537', '#AD4067', '#956511',
-  '#2C716C', '#7A478A', '#4B6680', '#87573A',
+  '#4A57A6',
+  '#4C7537',
+  '#AD4067',
+  '#956511',
+  '#2C716C',
+  '#7A478A',
+  '#4B6680',
+  '#87573A',
 ];
 
 /**
@@ -390,5 +411,10 @@ export const memberColors: string[] = [
  * vermilion stays out.
  */
 export const householdMarkColors: string[] = [
-  '#4A57A6', '#2C716C', '#87573A', '#7A478A', '#4B6680', '#4C7537',
+  '#4A57A6',
+  '#2C716C',
+  '#87573A',
+  '#7A478A',
+  '#4B6680',
+  '#4C7537',
 ];

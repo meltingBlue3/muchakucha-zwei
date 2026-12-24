@@ -145,7 +145,10 @@ test.describe('household accessibility matrix', () => {
   // 2. HOUSEHOLD-SCOPED ACCESSIBILITY: authenticated routes with real data
   // ============================================================================
 
-  test('has no axe violations on household roster and settings pages', async ({ context, page }) => {
+  test('has no axe violations on household roster and settings pages', async ({
+    context,
+    page,
+  }) => {
     test.setTimeout(60_000);
 
     const owner = await prepareAccount('owner', '家主');
@@ -218,7 +221,9 @@ test.describe('household accessibility matrix', () => {
     await page.goto(`/households/${encodeURIComponent(household.id)}/settings`);
     await expect(page.getByRole('heading', { name: '成员', exact: true })).toBeVisible();
     await expect(page.getByText('家主', { exact: true })).toBeVisible();
-    await expect(page.getByRole('main').getByText('アクセシブル家', { exact: true }).last()).toBeVisible();
+    await expect(
+      page.getByRole('main').getByText('アクセシブル家', { exact: true }).last(),
+    ).toBeVisible();
     await expect(page.getByRole('button', { name: '编辑家庭名称' })).toBeVisible();
     await expect(page.getByRole('button', { name: '邀请家人' })).toBeVisible();
 
@@ -227,14 +232,18 @@ test.describe('household accessibility matrix', () => {
 
     // Rename and invite forms open in dialogs; audit each while open.
     await page.getByRole('button', { name: '编辑家庭名称' }).click();
-    await expect(page.getByRole('dialog').getByLabel('家庭名称', { exact: true })).toHaveValue('アクセシブル家');
+    await expect(page.getByRole('dialog').getByLabel('家庭名称', { exact: true })).toHaveValue(
+      'アクセシブル家',
+    );
     const renameResults = await new AxeBuilder({ page }).analyze();
     expect(renameResults.violations, 'rename household dialog').toEqual([]);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
     await page.getByRole('button', { name: '邀请家人' }).click();
-    await expect(page.getByRole('dialog').getByRole('button', { name: '发送邀请', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: '发送邀请', exact: true }),
+    ).toBeVisible();
     const inviteResults = await new AxeBuilder({ page }).analyze();
     expect(inviteResults.violations, 'invite dialog').toEqual([]);
     await page.keyboard.press('Escape');
@@ -266,18 +275,31 @@ test.describe('household accessibility matrix', () => {
     // The window traps focus. Its scroll region is keyboard reachable before the form.
     await page.getByRole('button', { name: '关闭创建家庭', exact: true }).focus();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('dialog').getByTestId('app-dialog-panel').locator('[tabindex="0"]').filter({ has: page.getByLabel('家庭名称', { exact: true }) }).last()).toBeFocused();
+    await expect(
+      page
+        .getByRole('dialog')
+        .getByTestId('app-dialog-panel')
+        .locator('[tabindex="0"]')
+        .filter({ has: page.getByLabel('家庭名称', { exact: true }) })
+        .last(),
+    ).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByLabel('家庭名称', { exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: '创建家庭', exact: true })).toBeFocused();
     // Tabbing past an empty name is not a mistake yet; it is reported on submit.
-    await expect(page.getByLabel('家庭名称', { exact: true })).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByLabel('家庭名称', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    );
 
     // Submitting reports it and moves focus to the first invalid field.
     await page.getByRole('button', { name: '创建家庭', exact: true }).click();
     await expect(page.getByLabel('家庭名称', { exact: true })).toBeFocused();
-    await expect(page.getByLabel('家庭名称', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('家庭名称', { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
   });
 
   // ============================================================================
@@ -285,7 +307,9 @@ test.describe('household accessibility matrix', () => {
   // ============================================================================
 
   for (const width of [320, 768] as const) {
-    test(`household handoff remains usable at 200% zoom (${width}px viewport)`, async ({ page }) => {
+    test(`household handoff remains usable at 200% zoom (${width}px viewport)`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await loginFixture(page, noHouseholdUsername);
       await page.goto('/household-handoff');

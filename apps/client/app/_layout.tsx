@@ -9,7 +9,11 @@ import {
   type SafeIntendedRoute,
   type SessionDestination,
 } from '../src/features/auth/session-bootstrap';
-import { sessionStateStore, sessionTransport, setSessionLostHandler } from '../src/features/auth/session-runtime';
+import {
+  sessionStateStore,
+  sessionTransport,
+  setSessionLostHandler,
+} from '../src/features/auth/session-runtime';
 // Loaded for its effect: the interface language is settled before the first screen renders.
 import '../src/i18n';
 import { installFocusRing } from '../src/platform/focus-ring/focus-ring';
@@ -28,7 +32,9 @@ export default function RootLayout() {
   const params = useGlobalSearchParams<{ intended?: string }>();
   const intendedRoute = sanitizeIntendedRoute(
     pathname === '/login' || pathname === '/register'
-      ? typeof params.intended === 'string' ? params.intended : undefined
+      ? typeof params.intended === 'string'
+        ? params.intended
+        : undefined
       : pathname,
   );
   const isPublicContinuation = pathname === '/register';
@@ -37,12 +43,13 @@ export default function RootLayout() {
       const reauthenticationRequired = sessionStateStore.get().kind === 'reauthRequired';
       router.replace({
         pathname: destination,
-        params: destination === '/login'
-          ? {
-              ...(intended === undefined ? {} : { intended }),
-              ...(reauthenticationRequired ? { reason: 'reauth-required' } : {}),
-            }
-          : undefined,
+        params:
+          destination === '/login'
+            ? {
+                ...(intended === undefined ? {} : { intended }),
+                ...(reauthenticationRequired ? { reason: 'reauth-required' } : {}),
+              }
+            : undefined,
       } as never);
     },
     [],

@@ -40,24 +40,31 @@ export default function HouseholdsIndexRoute() {
   // looked at one household.
   useEffect(() => {
     if (viewState === 'ready' && currentHouseholdId !== null) {
-      void router.replace(scope === 'overview' ? '/overview/today' : `/households/${encodeURIComponent(currentHouseholdId)}`);
+      void router.replace(
+        scope === 'overview'
+          ? '/overview/today'
+          : `/households/${encodeURIComponent(currentHouseholdId)}`,
+      );
     }
   }, [viewState, currentHouseholdId, router, scope]);
 
-  const handleSwitch = useCallback(async (householdId: string) => {
-    if (householdId === currentHouseholdId) {
+  const handleSwitch = useCallback(
+    async (householdId: string) => {
+      if (householdId === currentHouseholdId) {
+        setSwitcherOpen(false);
+        return;
+      }
+      setIsSwitching(true);
+      setSwitchError(false);
+      const success = await switchHousehold(householdId);
+      if (!success) {
+        setSwitchError(true);
+      }
+      setIsSwitching(false);
       setSwitcherOpen(false);
-      return;
-    }
-    setIsSwitching(true);
-    setSwitchError(false);
-    const success = await switchHousehold(householdId);
-    if (!success) {
-      setSwitchError(true);
-    }
-    setIsSwitching(false);
-    setSwitcherOpen(false);
-  }, [currentHouseholdId, switchHousehold]);
+    },
+    [currentHouseholdId, switchHousehold],
+  );
 
   const handleRetrySwitch = useCallback(async () => {
     setIsSwitching(true);
@@ -76,7 +83,9 @@ export default function HouseholdsIndexRoute() {
       <AppShell accessibilityLabel={t('accessChanged')}>
         <AccessChangedPanel
           hasOtherHouseholds={hasOtherHouseholds}
-          {...(accessChangedHouseholdName === undefined ? {} : { householdName: accessChangedHouseholdName })}
+          {...(accessChangedHouseholdName === undefined
+            ? {}
+            : { householdName: accessChangedHouseholdName })}
           onChooseOther={() => {
             void refreshHouseholds();
           }}
@@ -93,7 +102,11 @@ export default function HouseholdsIndexRoute() {
   if (viewState === 'resolving') {
     return (
       <AppShell accessibilityLabel={t('loading')}>
-        <Stack accessibilityLabel={t('loadingList')} gap={6} style={{ alignItems: 'center', paddingTop: 48 }}>
+        <Stack
+          accessibilityLabel={t('loadingList')}
+          gap={6}
+          style={{ alignItems: 'center', paddingTop: 48 }}
+        >
           <Spinner label={t('loading')} />
           <Text variant="bodySm">{t('loadingList')}</Text>
         </Stack>
@@ -105,8 +118,13 @@ export default function HouseholdsIndexRoute() {
   if (viewState === 'noHousehold') {
     return (
       <AppShell accessibilityLabel={t('noHousehold')} title={t('setupAction')} showProfile>
-        <Stack style={{ width: '100%', maxWidth: theme.layout.authCardMaxWidth, alignSelf: 'center' }}>
-          <HouseholdSetup onCreate={() => router.push('/households/new')} onJoin={() => router.push('/inbox')} />
+        <Stack
+          style={{ width: '100%', maxWidth: theme.layout.authCardMaxWidth, alignSelf: 'center' }}
+        >
+          <HouseholdSetup
+            onCreate={() => router.push('/households/new')}
+            onJoin={() => router.push('/inbox')}
+          />
         </Stack>
       </AppShell>
     );
@@ -114,7 +132,11 @@ export default function HouseholdsIndexRoute() {
 
   // ---- Ready (with households) ----
   return (
-    <AppShell accessibilityLabel={t('chooseTitle')} title={t('profile:links.households.label')} showProfile>
+    <AppShell
+      accessibilityLabel={t('chooseTitle')}
+      title={t('profile:links.households.label')}
+      showProfile
+    >
       <Stack gap={6}>
         {currentHousehold !== null ? (
           <HouseholdHeader
@@ -124,7 +146,13 @@ export default function HouseholdsIndexRoute() {
         ) : null}
 
         {viewState === 'offlineRetained' ? (
-          <LoadError title={t('auth:offline.title')} message={t('offlineList')} retryLabel={t('reload')} retrying={isSwitching} onRetry={() => void handleRetrySwitch()} />
+          <LoadError
+            title={t('auth:offline.title')}
+            message={t('offlineList')}
+            retryLabel={t('reload')}
+            retrying={isSwitching}
+            onRetry={() => void handleRetrySwitch()}
+          />
         ) : null}
 
         {switchError && currentHousehold !== null ? (
@@ -142,9 +170,7 @@ export default function HouseholdsIndexRoute() {
         ) : (
           <Stack gap={4}>
             <Text variant="bodySm">
-              {currentHousehold !== null
-                ? t('lastSelected')
-                : t('choose')}
+              {currentHousehold !== null ? t('lastSelected') : t('choose')}
             </Text>
 
             {households.map((household) => (
@@ -152,14 +178,13 @@ export default function HouseholdsIndexRoute() {
                 household={household}
                 isCurrent={household.id === currentHouseholdId}
                 key={household.id}
-                onSelect={(id) => { void handleSwitch(id); }}
+                onSelect={(id) => {
+                  void handleSwitch(id);
+                }}
               />
             ))}
 
-            <Button
-              label={t('create')}
-              onPress={() => void router.push('/households/new')}
-            />
+            <Button label={t('create')} onPress={() => void router.push('/households/new')} />
           </Stack>
         )}
       </Stack>
@@ -172,7 +197,9 @@ export default function HouseholdsIndexRoute() {
           setSwitcherOpen(false);
         }}
         onClose={() => setSwitcherOpen(false)}
-        onSelect={(id) => { void handleSwitch(id); }}
+        onSelect={(id) => {
+          void handleSwitch(id);
+        }}
         visible={switcherOpen}
       />
     </AppShell>

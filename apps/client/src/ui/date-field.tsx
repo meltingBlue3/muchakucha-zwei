@@ -1,10 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useTheme } from '@shopify/restyle';
-import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { Text } from './primitives';
 import type { Theme } from './theme';
-import { formatDateLabel, parseDateValue, parseTimeValue, toDateValue, toTimeValue } from './date-values';
+import {
+  formatDateLabel,
+  parseDateValue,
+  parseTimeValue,
+  toDateValue,
+  toTimeValue,
+} from './date-values';
 import { AppDialog } from './app-dialog';
 import { DatePickerPanel, PickerActions, TimePickerPanel } from './picker-panels';
 import { useWindowStep, type RouteWindowStep } from './window-step';
@@ -68,19 +77,35 @@ export function DateField({
   const title = t(`select.${mode}`);
   const displayValue = isEmpty
     ? (placeholder ?? title)
-    : mode === 'date' ? formatDateLabel(value) : value;
+    : mode === 'date'
+      ? formatDateLabel(value)
+      : value;
   const name = accessibilityLabel ?? label ?? t(`name.${mode}`);
 
   const close = useCallback(() => setOpen(false), []);
-  const apply = useCallback((next: string) => { setOpen(false); onChange(next); }, [onChange]);
+  const apply = useCallback(
+    (next: string) => {
+      setOpen(false);
+      onChange(next);
+    },
+    [onChange],
+  );
   const pickerValue = value === '' && pickerDefault !== undefined ? pickerDefault : value;
-  const panel = open ? <PickerPanel mode={mode} value={pickerValue} onConfirm={apply} onCancel={close} /> : null;
-  const step = useMemo<RouteWindowStep | null>(() => open && Platform.OS !== 'android' && !desktop ? {
-    title: title,
-    content: panel,
-    onClose: close,
-    onReturn: () => focusElement(trigger.current),
-  } : null, [open, title, panel, close, desktop]);
+  const panel = open ? (
+    <PickerPanel mode={mode} value={pickerValue} onConfirm={apply} onCancel={close} />
+  ) : null;
+  const step = useMemo<RouteWindowStep | null>(
+    () =>
+      open && Platform.OS !== 'android' && !desktop
+        ? {
+            title: title,
+            content: panel,
+            onClose: close,
+            onReturn: () => focusElement(trigger.current),
+          }
+        : null,
+    [open, title, panel, close, desktop],
+  );
   const inWindow = useWindowStep(step);
 
   const press = () => {
@@ -96,33 +121,38 @@ export function DateField({
         positiveButton: { label: t('common:confirm') },
         negativeButton: { label: t('common:cancel') },
         onChange: (event: DateTimePickerEvent, selected?: Date) => {
-          if (event.type === 'set' && selected !== undefined) onChange(mode === 'date' ? toDateValue(selected) : toTimeValue(selected));
+          if (event.type === 'set' && selected !== undefined)
+            onChange(mode === 'date' ? toDateValue(selected) : toTimeValue(selected));
         },
       });
       return;
     }
-    setOpen(current => !current);
+    setOpen((current) => !current);
   };
 
-  const fieldStyle = plain ? {
-    minHeight: dense ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget,
-    justifyContent: 'center' as const,
-    alignItems: align === 'end' ? 'flex-end' as const : 'flex-start' as const,
-  } : {
-    backgroundColor: activeTheme.colors.surface,
-    borderWidth: activeTheme.borderWidths.default,
-    borderColor: activeTheme.colors.border,
-    borderRadius: activeTheme.borderRadii.md,
-    paddingHorizontal: activeTheme.spacing[4],
-    paddingVertical: activeTheme.spacing[3],
-    minHeight: dense ? activeTheme.layout.desktopField : activeTheme.controlSizes.field,
-    justifyContent: 'center' as const,
-  };
+  const fieldStyle = plain
+    ? {
+        minHeight: dense ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget,
+        justifyContent: 'center' as const,
+        alignItems: align === 'end' ? ('flex-end' as const) : ('flex-start' as const),
+      }
+    : {
+        backgroundColor: activeTheme.colors.surface,
+        borderWidth: activeTheme.borderWidths.default,
+        borderColor: activeTheme.colors.border,
+        borderRadius: activeTheme.borderRadii.md,
+        paddingHorizontal: activeTheme.spacing[4],
+        paddingVertical: activeTheme.spacing[3],
+        minHeight: dense ? activeTheme.layout.desktopField : activeTheme.controlSizes.field,
+        justifyContent: 'center' as const,
+      };
 
   return (
     <View style={plain && align === 'end' ? undefined : { flex: 1 }}>
       {label !== undefined ? (
-        <Text variant="label" style={{ marginBottom: activeTheme.spacing[1] }}>{label}</Text>
+        <Text variant="label" style={{ marginBottom: activeTheme.spacing[1] }}>
+          {label}
+        </Text>
       ) : null}
       <Pressable
         ref={trigger}
@@ -131,26 +161,74 @@ export function DateField({
         accessibilityLabel={t('fieldName', { name, value: displayValue })}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: open }}
-        style={({ pressed }) => [fieldStyle, { borderRadius: plain ? activeTheme.borderRadii.sm : activeTheme.borderRadii.md, backgroundColor: pressed ? activeTheme.colors.surfaceMuted : plain ? activeTheme.colors.transparent : activeTheme.colors.surface }]}
+        style={({ pressed }) => [
+          fieldStyle,
+          {
+            borderRadius: plain ? activeTheme.borderRadii.sm : activeTheme.borderRadii.md,
+            backgroundColor: pressed
+              ? activeTheme.colors.surfaceMuted
+              : plain
+                ? activeTheme.colors.transparent
+                : activeTheme.colors.surface,
+          },
+        ]}
       >
-        <Text {...(dense ? { variant: 'bodySm' as const } : {})} color={isEmpty ? 'inkMuted' : 'ink'}>{displayValue}</Text>
+        <Text
+          {...(dense ? { variant: 'bodySm' as const } : {})}
+          color={isEmpty ? 'inkMuted' : 'ink'}
+        >
+          {displayValue}
+        </Text>
       </Pressable>
-      {desktop && open ? <AnchoredPopover title={title} onClose={close} trigger={trigger}>{panel}</AnchoredPopover> : !inWindow && open ? <AppDialog title={title} busy={false} onClose={close} trigger={trigger}>{panel}</AppDialog> : null}
+      {desktop && open ? (
+        <AnchoredPopover title={title} onClose={close} trigger={trigger}>
+          {panel}
+        </AnchoredPopover>
+      ) : !inWindow && open ? (
+        <AppDialog title={title} busy={false} onClose={close} trigger={trigger}>
+          {panel}
+        </AppDialog>
+      ) : null}
     </View>
   );
 }
 
-function PickerPanel({ mode, value, onConfirm, onCancel }: { mode: 'date' | 'time'; value: string; onConfirm(value: string): void; onCancel(): void }) {
-  if (Platform.OS === 'ios') return <IosPickerPanel mode={mode} value={value} onConfirm={onConfirm} onCancel={onCancel} />;
-  return mode === 'date'
-    ? <DatePickerPanel value={value} onConfirm={onConfirm} onCancel={onCancel} />
-    : <TimePickerPanel value={value} onConfirm={onConfirm} onCancel={onCancel} />;
+function PickerPanel({
+  mode,
+  value,
+  onConfirm,
+  onCancel,
+}: {
+  mode: 'date' | 'time';
+  value: string;
+  onConfirm(value: string): void;
+  onCancel(): void;
+}) {
+  if (Platform.OS === 'ios')
+    return <IosPickerPanel mode={mode} value={value} onConfirm={onConfirm} onCancel={onCancel} />;
+  return mode === 'date' ? (
+    <DatePickerPanel value={value} onConfirm={onConfirm} onCancel={onCancel} />
+  ) : (
+    <TimePickerPanel value={value} onConfirm={onConfirm} onCancel={onCancel} />
+  );
 }
 
 /** Native iOS calendar or wheel, confirmed explicitly like the other platforms. */
-function IosPickerPanel({ mode, value, onConfirm, onCancel }: { mode: 'date' | 'time'; value: string; onConfirm(value: string): void; onCancel(): void }) {
+function IosPickerPanel({
+  mode,
+  value,
+  onConfirm,
+  onCancel,
+}: {
+  mode: 'date' | 'time';
+  value: string;
+  onConfirm(value: string): void;
+  onCancel(): void;
+}) {
   const { i18n } = useTranslation('picker');
-  const [draft, setDraft] = useState(() => mode === 'date' ? parseDateValue(value) : parseTimeValue(value));
+  const [draft, setDraft] = useState(() =>
+    mode === 'date' ? parseDateValue(value) : parseTimeValue(value),
+  );
   return (
     <View>
       <DateTimePicker
@@ -158,9 +236,14 @@ function IosPickerPanel({ mode, value, onConfirm, onCancel }: { mode: 'date' | '
         mode={mode}
         display={mode === 'date' ? 'inline' : 'spinner'}
         locale={i18n.language === 'ja' ? 'ja-JP' : 'zh-Hans-CN'}
-        onChange={(_event, selected) => { if (selected !== undefined) setDraft(selected); }}
+        onChange={(_event, selected) => {
+          if (selected !== undefined) setDraft(selected);
+        }}
       />
-      <PickerActions onCancel={onCancel} onConfirm={() => onConfirm(mode === 'date' ? toDateValue(draft) : toTimeValue(draft))} />
+      <PickerActions
+        onCancel={onCancel}
+        onConfirm={() => onConfirm(mode === 'date' ? toDateValue(draft) : toTimeValue(draft))}
+      />
     </View>
   );
 }

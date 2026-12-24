@@ -47,19 +47,32 @@ export default function NotesListRoute() {
   const [members, setMembers] = useState<ReadonlyMap<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<'auth:errors.sessionExpired' | 'refreshError' | 'listError' | null>(null);
+  const [error, setError] = useState<
+    'auth:errors.sessionExpired' | 'refreshError' | 'listError' | null
+  >(null);
   const [pinError, setPinError] = useState<'pinFailed' | 'unpinFailed' | null>(null);
   const [query, setQuery] = useWorkspaceState(`view:${id}:notes:query`, '');
-  const [labelFilter, setLabelFilter] = useWorkspaceState(`view:${id}:notes:labelFilter`, ALL_LABELS);
+  const [labelFilter, setLabelFilter] = useWorkspaceState(
+    `view:${id}:notes:labelFilter`,
+    ALL_LABELS,
+  );
   const loadedHousehold = useRef<string | null>(null);
   const requestGeneration = useRef(0);
   // On a wide screen the latest note opens beside the list once per visit; closing it leaves the list.
   const openedLatest = useRef<string | null>(null);
 
   const householdId = id ?? currentHouseholdId;
-  const view = useMemo(() => noteListView(notes, {
-    query, labelId: labelFilter === ALL_LABELS ? null : labelFilter, wide: desktop, householdLabels, now: new Date(),
-  }), [notes, query, labelFilter, desktop, householdLabels]);
+  const view = useMemo(
+    () =>
+      noteListView(notes, {
+        query,
+        labelId: labelFilter === ALL_LABELS ? null : labelFilter,
+        wide: desktop,
+        householdLabels,
+        now: new Date(),
+      }),
+    [notes, query, labelFilter, desktop, householdLabels],
+  );
   const loaded = !loading && error === null && loadedHousehold.current === householdId;
 
   // A label that no note carries any more leaves the row, and the filter goes back to 全部.
@@ -70,7 +83,11 @@ export default function NotesListRoute() {
   const fetchData = useCallback(async () => {
     if (householdId === undefined || householdId === null || householdId === '') return;
     const request = ++requestGeneration.current;
-    if (loadedHousehold.current !== householdId) { setLoading(true); setNotes([]); setHouseholdLabels([]); }
+    if (loadedHousehold.current !== householdId) {
+      setLoading(true);
+      setNotes([]);
+      setHouseholdLabels([]);
+    }
     setError(null);
     try {
       const token = await sessionTransport.getAccessToken();
@@ -92,7 +109,8 @@ export default function NotesListRoute() {
       }
       loadedHousehold.current = householdId;
     } catch {
-      if (request === requestGeneration.current) setError(loadedHousehold.current === householdId ? 'refreshError' : 'listError');
+      if (request === requestGeneration.current)
+        setError(loadedHousehold.current === householdId ? 'refreshError' : 'listError');
     } finally {
       if (request === requestGeneration.current) setLoading(false);
     }
@@ -104,14 +122,18 @@ export default function NotesListRoute() {
   useFocusEffect(
     useCallback(() => {
       void fetchData();
-      return () => { requestGeneration.current++; };
+      return () => {
+        requestGeneration.current++;
+      };
     }, [fetchData]),
   );
 
   // A note saves itself, also just after its window closed: the list follows every save, at any width.
   useEffect(() => {
     if (!householdId) return undefined;
-    return subscribeContentChanges(changed => { if (changed === householdId) void fetchData(); });
+    return subscribeContentChanges((changed) => {
+      if (changed === householdId) void fetchData();
+    });
   }, [householdId, fetchData]);
 
   // Who wrote each note, by name, from the same source as the note's own byline; rows show no author until then.
@@ -124,10 +146,17 @@ export default function NotesListRoute() {
         const token = await sessionTransport.getAccessToken();
         if (token === null) return;
         const household = await sessionApiClient.getHousehold(token, householdId);
-        if (live) setMembers(new Map(household.members.map(member => [member.userId, member.displayName])));
-      } catch { /* Rows still show when and what, not who. */ }
+        if (live)
+          setMembers(
+            new Map(household.members.map((member) => [member.userId, member.displayName])),
+          );
+      } catch {
+        /* Rows still show when and what, not who. */
+      }
     })();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [householdId]);
 
   // The most recently changed note, whether pinned or not: a pin does not change which note was worked on last.
@@ -136,10 +165,20 @@ export default function NotesListRoute() {
   open.current = openResource;
   useEffect(() => {
     // Decided once, when the list first arrives: a note closed later stays closed.
-    if (!desktop || loading || !householdId || loadedHousehold.current !== householdId || openedLatest.current === householdId) return;
+    if (
+      !desktop ||
+      loading ||
+      !householdId ||
+      loadedHousehold.current !== householdId ||
+      openedLatest.current === householdId
+    )
+      return;
     openedLatest.current = householdId;
     // Opened above the list like a click would, so the list stays where it is behind it.
-    if (!openNoteId && latest) open.current(`/households/${encodeURIComponent(householdId)}/notes/${encodeURIComponent(latest.id)}`);
+    if (!openNoteId && latest)
+      open.current(
+        `/households/${encodeURIComponent(householdId)}/notes/${encodeURIComponent(latest.id)}`,
+      );
   }, [desktop, loading, openNoteId, latest, householdId]);
 
   const handleRefresh = useCallback(async () => {
@@ -174,10 +213,21 @@ export default function NotesListRoute() {
     openResource(`/households/${encodeURIComponent(householdId!)}/notes/new`);
   }, [householdId, openResource]);
 
-  const authorOf = (note: NoteResponseDto) => members === null ? null : members.get(note.createdBy) ?? t('formerMember');
-  const activeLabel = view.labels.find(label => label.id === view.labelId);
-  const searchField = <SearchField label={t('search')} placeholder={t('searchPlaceholder')} value={query} onChangeText={setQuery} />;
-  const clearAll = () => { setQuery(''); setLabelFilter(ALL_LABELS); };
+  const authorOf = (note: NoteResponseDto) =>
+    members === null ? null : (members.get(note.createdBy) ?? t('formerMember'));
+  const activeLabel = view.labels.find((label) => label.id === view.labelId);
+  const searchField = (
+    <SearchField
+      label={t('search')}
+      placeholder={t('searchPlaceholder')}
+      value={query}
+      onChangeText={setQuery}
+    />
+  );
+  const clearAll = () => {
+    setQuery('');
+    setLabelFilter(ALL_LABELS);
+  };
 
   return (
     <HouseholdScreen
@@ -187,18 +237,38 @@ export default function NotesListRoute() {
       onRefresh={handleRefresh}
       width="reading"
       floatingAction={<FloatingCreateButton label={t('create')} onPress={handleCreateNote} />}
-      aside={desktop && !openNoteId && latest ? <View style={{ flex: 1, paddingVertical: theme.spacing[5], paddingHorizontal: theme.spacing[6] }}>
-        <Text color="inkMuted">{t('pickNote')}</Text>
-      </View> : null}
+      aside={
+        desktop && !openNoteId && latest ? (
+          <View
+            style={{
+              flex: 1,
+              paddingVertical: theme.spacing[5],
+              paddingHorizontal: theme.spacing[6],
+            }}
+          >
+            <Text color="inkMuted">{t('pickNote')}</Text>
+          </View>
+        ) : null
+      }
     >
       <Stack gap={5}>
-        <PageIntro title={t('navigation:pages.notes')} {...(notes.length > 0 ? { subtitle: t('summary', { count: notes.length }) } : {})} action={desktop ? searchField : null} />
+        <PageIntro
+          title={t('navigation:pages.notes')}
+          {...(notes.length > 0 ? { subtitle: t('summary', { count: notes.length }) } : {})}
+          action={desktop ? searchField : null}
+        />
 
         {!desktop && (notes.length > 0 || query !== '') && searchField}
 
         {loading && <ListSkeleton label={t('loading')} rows={5} flush subtitle />}
 
-        {error !== null && <LoadError message={t(error)} onRetry={() => void fetchData()} retryAccessibilityLabel={t('retryLoad')} />}
+        {error !== null && (
+          <LoadError
+            message={t(error)}
+            onRetry={() => void fetchData()}
+            retryAccessibilityLabel={t('retryLoad')}
+          />
+        )}
 
         {pinError !== null && <Banner>{t(pinError)}</Banner>}
 
@@ -207,23 +277,55 @@ export default function NotesListRoute() {
         )}
 
         {view.labels.length > 0 && (
-          <LabelFilter name={t('labelFilter')} allLabel={t('allLabels')} labels={view.labels} value={view.labelId}
-            onChange={value => setLabelFilter(value ?? ALL_LABELS)} dense={dense} scroll={!desktop} />
+          <LabelFilter
+            name={t('labelFilter')}
+            allLabel={t('allLabels')}
+            labels={view.labels}
+            value={view.labelId}
+            onChange={(value) => setLabelFilter(value ?? ALL_LABELS)}
+            dense={dense}
+            scroll={!desktop}
+          />
         )}
 
         {!loading && error === null && notes.length > 0 && view.shown === 0 && (
           <EmptyState
-            message={activeLabel ? t('emptyLabelSearch', { label: labelName(activeLabel), query: query.trim() }) : t('emptySearch', { query: query.trim() })}
-            action={<Button label={t(activeLabel ? 'clearSearchAndFilter' : 'clearSearch')} tone="secondary" onPress={clearAll} />}
+            message={
+              activeLabel
+                ? t('emptyLabelSearch', { label: labelName(activeLabel), query: query.trim() })
+                : t('emptySearch', { query: query.trim() })
+            }
+            action={
+              <Button
+                label={t(activeLabel ? 'clearSearchAndFilter' : 'clearSearch')}
+                tone="secondary"
+                onPress={clearAll}
+              />
+            }
           />
         )}
 
-        {view.groups.map(group => <Stack key={group.key} gap={desktop ? 0 : 2}>{group.key !== 'all' ? <GroupLabel flush>{t(group.key === 'pinned' ? 'pinnedGroup' : group.key)}</GroupLabel> : null}<ListGroup flush>
-          {group.items.map(({ note, snippet }) => (
-            <NoteCard key={note.id} note={note} snippet={snippet} author={authorOf(note)} selected={note.id === openNoteId} onPress={handleNotePress}
-              onTogglePin={() => void togglePin(note)} onDelete={deleteNote(note)} />
-          ))}
-        </ListGroup></Stack>)}
+        {view.groups.map((group) => (
+          <Stack key={group.key} gap={desktop ? 0 : 2}>
+            {group.key !== 'all' ? (
+              <GroupLabel flush>{t(group.key === 'pinned' ? 'pinnedGroup' : group.key)}</GroupLabel>
+            ) : null}
+            <ListGroup flush>
+              {group.items.map(({ note, snippet }) => (
+                <NoteCard
+                  key={note.id}
+                  note={note}
+                  snippet={snippet}
+                  author={authorOf(note)}
+                  selected={note.id === openNoteId}
+                  onPress={handleNotePress}
+                  onTogglePin={() => void togglePin(note)}
+                  onDelete={deleteNote(note)}
+                />
+              ))}
+            </ListGroup>
+          </Stack>
+        ))}
       </Stack>
     </HouseholdScreen>
   );

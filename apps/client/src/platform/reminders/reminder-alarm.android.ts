@@ -24,7 +24,13 @@ export async function scheduledAlarmIds(): Promise<string[]> {
 }
 
 export async function scheduleAlarm(notification: ReminderNotification): Promise<void> {
-  await native?.schedule(notification.id, notification.fireAt.getTime(), notification.title, notification.body, `${APP_SCHEME}:/${notification.url}`);
+  await native?.schedule(
+    notification.id,
+    notification.fireAt.getTime(),
+    notification.title,
+    notification.body,
+    `${APP_SCHEME}:/${notification.url}`,
+  );
 }
 
 export async function cancelAlarm(id: string): Promise<void> {

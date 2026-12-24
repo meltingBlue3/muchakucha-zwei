@@ -15,11 +15,17 @@ import {
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 let app: NestFastifyApplication;
 let passwordHash: string;
 
-interface ActorFixture { accessToken: string; userId: string }
+interface ActorFixture {
+  accessToken: string;
+  userId: string;
+}
 
 // Fixture helpers copied verbatim from materializer.int.test.ts. This phase's
 // established convention is per-file fixture duplication rather than a
@@ -27,7 +33,11 @@ interface ActorFixture { accessToken: string; userId: string }
 async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: getTestDatabaseUrl() });
   await client.connect();
-  try { return await run(client); } finally { await client.end(); }
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
 }
 
 async function insertActor(username: string): Promise<ActorFixture> {
@@ -49,17 +59,24 @@ async function insertActor(username: string): Promise<ActorFixture> {
 }
 
 async function createHousehold(accessToken: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    payload: { name: 'Recurrence rules API household' },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      payload: { name: 'Recurrence rules API household' },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
-async function addMemberViaDb(householdId: string, actor: ActorFixture, role: string = 'MEMBER'): Promise<void> {
+async function addMemberViaDb(
+  householdId: string,
+  actor: ActorFixture,
+  role: string = 'MEMBER',
+): Promise<void> {
   await withDatabase(async (client) => {
     await client.query(
       `INSERT INTO "memberships" ("user_id", "household_id", "role") VALUES ($1, $2, $3)`,
@@ -77,10 +94,22 @@ async function taskApi(
   path: string = '',
   payload?: unknown,
 ): Promise<InjectResponse> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
@@ -119,10 +148,22 @@ async function recurrenceRulesApi(
   path: string = '',
   payload?: unknown,
 ): Promise<InjectResponse> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/recurrence-rules${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/recurrence-rules${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/recurrence-rules${path}`,
@@ -140,21 +181,27 @@ function weekdayOf(date: CalendarDate): number {
 }
 
 async function occurrenceDatesFor(table: 'tasks' | 'events', ruleId: string): Promise<string[]> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT to_char("occurrence_date", 'YYYY-MM-DD') AS day FROM "${table}"
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT to_char("occurrence_date", 'YYYY-MM-DD') AS day FROM "${table}"
       WHERE "recurrence_rule_id" = $1 ORDER BY "occurrence_date"`,
-    [ruleId],
-  ));
+      [ruleId],
+    ),
+  );
   return (result.rows as Array<{ day: string }>).map((row) => row.day);
 }
 
 // ends_on is a bare DATE column: read it through to_char so the pg driver's
 // local-midnight Date coercion cannot shift the calendar day under assertion.
-async function ruleBounds(ruleId: string): Promise<{ endsOn: string | null; count: number | null }> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT to_char("ends_on", 'YYYY-MM-DD') AS ends_on, "count" FROM "recurrence_rules" WHERE "id" = $1`,
-    [ruleId],
-  ));
+async function ruleBounds(
+  ruleId: string,
+): Promise<{ endsOn: string | null; count: number | null }> {
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT to_char("ends_on", 'YYYY-MM-DD') AS ends_on, "count" FROM "recurrence_rules" WHERE "id" = $1`,
+      [ruleId],
+    ),
+  );
   const row = result.rows[0] as { ends_on: string | null; count: number | null } | undefined;
   expect(row).toBeDefined();
   return { endsOn: row!.ends_on, count: row!.count };
@@ -174,20 +221,27 @@ interface RuleRow {
 // Same to_char discipline as ruleBounds: starts_on/ends_on are bare DATE
 // columns and must not go through the driver's local-midnight coercion.
 async function ruleRow(ruleId: string): Promise<RuleRow> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT to_char("starts_on", 'YYYY-MM-DD') AS starts_on,
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT to_char("starts_on", 'YYYY-MM-DD') AS starts_on,
             to_char("ends_on", 'YYYY-MM-DD') AS ends_on,
             "count", "freq", "by_weekday", "template_title",
             "start_time_local", "duration_minutes"
        FROM "recurrence_rules" WHERE "id" = $1`,
-    [ruleId],
-  ));
+      [ruleId],
+    ),
+  );
   const row = result.rows[0] as Record<string, never> | undefined;
   expect(row).toBeDefined();
   const value = row as unknown as {
-    starts_on: string; ends_on: string | null; count: number | null; freq: string;
-    by_weekday: number[]; template_title: string;
-    start_time_local: string | null; duration_minutes: number | null;
+    starts_on: string;
+    ends_on: string | null;
+    count: number | null;
+    freq: string;
+    by_weekday: number[];
+    template_title: string;
+    start_time_local: string | null;
+    duration_minutes: number | null;
   };
   return {
     startsOn: value.starts_on,
@@ -205,36 +259,47 @@ async function instancesFor(
   table: 'tasks' | 'events',
   ruleId: string,
 ): Promise<Array<{ id: string; day: string; title: string }>> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT "id", "title", to_char("occurrence_date", 'YYYY-MM-DD') AS day FROM "${table}"
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT "id", "title", to_char("occurrence_date", 'YYYY-MM-DD') AS day FROM "${table}"
       WHERE "recurrence_rule_id" = $1 ORDER BY "occurrence_date"`,
-    [ruleId],
-  ));
+      [ruleId],
+    ),
+  );
   return result.rows as Array<{ id: string; day: string; title: string }>;
 }
 
 async function taskAssigneeIds(taskId: string): Promise<string[]> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT "user_id" FROM "task_assignees" WHERE "task_id" = $1 ORDER BY "user_id"`,
-    [taskId],
-  ));
+  const result = await withDatabase((client) =>
+    client.query(`SELECT "user_id" FROM "task_assignees" WHERE "task_id" = $1 ORDER BY "user_id"`, [
+      taskId,
+    ]),
+  );
   return (result.rows as Array<{ user_id: string }>).map((row) => row.user_id);
 }
 
-async function labelNamesFor(table: 'task_labels' | 'event_labels', column: 'task_id' | 'event_id', ownerId: string): Promise<string[]> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT l."name" FROM "${table}" tl JOIN "labels" l ON l."id" = tl."label_id"
+async function labelNamesFor(
+  table: 'task_labels' | 'event_labels',
+  column: 'task_id' | 'event_id',
+  ownerId: string,
+): Promise<string[]> {
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT l."name" FROM "${table}" tl JOIN "labels" l ON l."id" = tl."label_id"
       WHERE tl."${column}" = $1 ORDER BY l."name"`,
-    [ownerId],
-  ));
+      [ownerId],
+    ),
+  );
   return (result.rows as Array<{ name: string }>).map((row) => row.name);
 }
 
 async function ruleCountFor(householdId: string): Promise<number> {
-  const result = await withDatabase((client) => client.query(
-    `SELECT count(*)::int AS total FROM "recurrence_rules" WHERE "household_id" = $1`,
-    [householdId],
-  ));
+  const result = await withDatabase((client) =>
+    client.query(
+      `SELECT count(*)::int AS total FROM "recurrence_rules" WHERE "household_id" = $1`,
+      [householdId],
+    ),
+  );
   return (result.rows[0] as { total: number }).total;
 }
 
@@ -264,8 +329,12 @@ beforeAll(async () => {
   await app.getHttpAdapter().getInstance().ready();
 });
 
-afterAll(async () => { await app?.close(); });
-beforeEach(async () => { await resetDatabase(); });
+afterAll(async () => {
+  await app?.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
 
 describe('GET /households/:householdId/recurrence-rules', () => {
   test('returns the correct nextOccurrenceDate for a healthy weekly rule with zero future instance rows', async () => {
@@ -294,10 +363,12 @@ describe('GET /households/:householdId/recurrence-rules', () => {
     const ruleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     // Confirm the premise: no task row exists strictly after today.
-    const futureRows = await withDatabase((client) => client.query(
-      `SELECT id FROM tasks WHERE recurrence_rule_id = $1 AND occurrence_date > $2::date`,
-      [ruleId, formatIsoDate(today)],
-    ));
+    const futureRows = await withDatabase((client) =>
+      client.query(
+        `SELECT id FROM tasks WHERE recurrence_rule_id = $1 AND occurrence_date > $2::date`,
+        [ruleId, formatIsoDate(today)],
+      ),
+    );
     expect(futureRows.rows).toHaveLength(0);
 
     const listed = await recurrenceRulesApi(owner.accessToken, householdId, 'GET');
@@ -374,7 +445,12 @@ describe('GET /households/:householdId/recurrence-rules', () => {
     // is long gone.
     const exhausted = await taskApi(owner.accessToken, householdId, 'POST', '', {
       title: 'Zzz exhausted rule',
-      recurrence: { freq: 'daily', startsOn: formatIsoDate(addDays(today, -30)), count: 1, timezone: 'UTC' },
+      recurrence: {
+        freq: 'daily',
+        startsOn: formatIsoDate(addDays(today, -30)),
+        count: 1,
+        timezone: 'UTC',
+      },
     });
     expect(exhausted.statusCode).toBe(201);
     const exhaustedRuleId = (exhausted.json() as { recurrenceRuleId: string }).recurrenceRuleId;
@@ -454,10 +530,11 @@ describe('GET /households/:householdId/recurrence-rules', () => {
     // Corrupt the timezone directly in the database — bypasses the DTO's
     // IsIanaTimeZone validation on purpose, to simulate the ICU-data-drift
     // scenario materializeAllDue's own comment anticipates.
-    await withDatabase((client) => client.query(
-      `UPDATE recurrence_rules SET timezone = 'Not/AZone' WHERE id = $1`,
-      [brokenRuleId],
-    ));
+    await withDatabase((client) =>
+      client.query(`UPDATE recurrence_rules SET timezone = 'Not/AZone' WHERE id = $1`, [
+        brokenRuleId,
+      ]),
+    );
 
     const listed = await recurrenceRulesApi(owner.accessToken, householdId, 'GET');
     expect(listed.statusCode).toBe(200);
@@ -466,7 +543,12 @@ describe('GET /households/:householdId/recurrence-rules', () => {
     expect(body.rules.find((rule) => rule.id === brokenRuleId)?.nextOccurrenceDate).toBeNull();
     expect(body.rules.find((rule) => rule.id === healthyRuleId)?.nextOccurrenceDate).not.toBeNull();
 
-    const detail = await recurrenceRulesApi(owner.accessToken, householdId, 'GET', `/${brokenRuleId}`);
+    const detail = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${brokenRuleId}`,
+    );
     expect(detail.statusCode).toBe(200);
     expect((detail.json() as RuleListItem).nextOccurrenceDate).toBeNull();
   });
@@ -487,7 +569,12 @@ describe('GET /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(otherOwner.accessToken, otherHouseholdId, 'GET', `/${ruleId}`);
+    const response = await recurrenceRulesApi(
+      otherOwner.accessToken,
+      otherHouseholdId,
+      'GET',
+      `/${ruleId}`,
+    );
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('RECURRENCE_RULE_NOT_FOUND');
   });
@@ -505,7 +592,12 @@ describe('GET /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(outsider.accessToken, householdId, 'GET', `/${ruleId}`);
+    const response = await recurrenceRulesApi(
+      outsider.accessToken,
+      householdId,
+      'GET',
+      `/${ruleId}`,
+    );
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
   });
@@ -525,7 +617,10 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
   // the anchor to assert against. A weekly rule covering BOTH today's and
   // tomorrow's weekday materializes exactly the two rows the anchor sits
   // between, which is what these tests need.
-  function straddlingWeeklyRecurrence(today: CalendarDate, startsOn: CalendarDate): Record<string, unknown> {
+  function straddlingWeeklyRecurrence(
+    today: CalendarDate,
+    startsOn: CalendarDate,
+  ): Record<string, unknown> {
     return {
       freq: 'weekly',
       byWeekday: [weekdayOf(today), weekdayOf(addDays(today, 1))],
@@ -547,10 +642,17 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
     // Premise: both sides of the anchor exist before the end.
-    expect(await occurrenceDatesFor('tasks', ruleId))
-      .toEqual([formatIsoDate(today), formatIsoDate(tomorrow)]);
+    expect(await occurrenceDatesFor('tasks', ruleId)).toEqual([
+      formatIsoDate(today),
+      formatIsoDate(tomorrow),
+    ]);
 
-    const ended = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const ended = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(ended.statusCode).toBe(204);
 
     // The anchor is TOMORROW. Today's occurrence may already be done —
@@ -574,7 +676,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     const historical = before.filter((day) => day < formatIsoDate(today));
     expect(historical.length).toBeGreaterThan(0);
 
-    const ended = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const ended = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(ended.statusCode).toBe(204);
 
     const after = await occurrenceDatesFor('tasks', ruleId);
@@ -597,7 +704,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
     expect((await ruleBounds(ruleId)).count).toBe(10);
 
-    const ended = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const ended = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(ended.statusCode).toBe(204);
 
     // endsOn and count are mutually exclusive bounds — a date bound must
@@ -626,7 +738,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
     expect(await occurrenceDatesFor('events', ruleId)).toEqual([todayIso, formatIsoDate(tomorrow)]);
 
-    const ended = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const ended = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(ended.statusCode).toBe(204);
 
     expect(await occurrenceDatesFor('events', ruleId)).toEqual([todayIso]);
@@ -647,7 +764,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(otherOwner.accessToken, otherHouseholdId, 'POST', `/${ruleId}/end`);
+    const response = await recurrenceRulesApi(
+      otherOwner.accessToken,
+      otherHouseholdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('RECURRENCE_RULE_NOT_FOUND');
     // The rule must be untouched by the rejected attempt.
@@ -667,7 +789,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(outsider.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const response = await recurrenceRulesApi(
+      outsider.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
     expect((await ruleBounds(ruleId)).endsOn).toBeNull();
@@ -687,7 +814,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(member.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const response = await recurrenceRulesApi(
+      member.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     // 403, not 404: the member can legitimately SEE this rule, so hiding its
     // existence here would contradict the list endpoint.
     expect(response.statusCode).toBe(403);
@@ -709,7 +841,12 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const response = await recurrenceRulesApi(member.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const response = await recurrenceRulesApi(
+      member.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(response.statusCode).toBe(204);
     expect((await ruleBounds(ruleId)).endsOn).toBe(formatIsoDate(today));
   });
@@ -736,11 +873,17 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const beforeList = await recurrenceRulesApi(owner.accessToken, householdId, 'GET');
-    const beforeItem = (beforeList.json() as { rules: RuleListItem[] }).rules
-      .find((rule) => rule.id === ruleId);
+    const beforeItem = (beforeList.json() as { rules: RuleListItem[] }).rules.find(
+      (rule) => rule.id === ruleId,
+    );
     expect(beforeItem?.nextOccurrenceDate).toBe(formatIsoDate(tomorrow));
 
-    const ended = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const ended = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(ended.statusCode).toBe(204);
 
     // "ended" is not "deleted" — the rule stays visible in the list.
@@ -765,12 +908,22 @@ describe('POST /households/:householdId/recurrence-rules/:ruleId/end', () => {
     expect(created.statusCode).toBe(201);
     const ruleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const first = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const first = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(first.statusCode).toBe(204);
     const rowsAfterFirst = await occurrenceDatesFor('tasks', ruleId);
     const boundsAfterFirst = await ruleBounds(ruleId);
 
-    const second = await recurrenceRulesApi(owner.accessToken, householdId, 'POST', `/${ruleId}/end`);
+    const second = await recurrenceRulesApi(
+      owner.accessToken,
+      householdId,
+      'POST',
+      `/${ruleId}/end`,
+    );
     expect(second.statusCode).toBe(204);
     expect(await occurrenceDatesFor('tasks', ruleId)).toEqual(rowsAfterFirst);
     expect(await ruleBounds(ruleId)).toEqual(boundsAfterFirst);
@@ -801,11 +954,18 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
   // anchor. That is deliberate: a daily rule's lookahead is 0 days, so the
   // materializer generates nothing for it at all — every row found under the
   // successor can only be the seed row the split itself wrote.
-  function dailyFrom(anchor: CalendarDate, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  function dailyFrom(
+    anchor: CalendarDate,
+    extra: Record<string, unknown> = {},
+  ): Record<string, unknown> {
     return { freq: 'daily', startsOn: formatIsoDate(anchor), timezone: 'UTC', ...extra };
   }
 
-  async function createLabel(accessToken: string, householdId: string, name: string): Promise<string> {
+  async function createLabel(
+    accessToken: string,
+    householdId: string,
+    name: string,
+  ): Promise<string> {
     const response = await (app.getHttpAdapter().getInstance() as any).inject({
       method: 'POST',
       url: `/api/v1/households/${householdId}/labels`,
@@ -849,7 +1009,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(before).toContain(formatIsoDate(tomorrow));
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -858,8 +1021,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
 
     // Yesterday and today are untouched — a rule-level edit anchors on
     // TOMORROW, so today's (possibly already completed) occurrence survives.
-    expect(await occurrenceDatesFor('tasks', oldRuleId))
-      .toEqual([formatIsoDate(yesterday), formatIsoDate(today)]);
+    expect(await occurrenceDatesFor('tasks', oldRuleId)).toEqual([
+      formatIsoDate(yesterday),
+      formatIsoDate(today),
+    ]);
     const oldBounds = await ruleBounds(oldRuleId);
     expect(oldBounds.endsOn).toBe(formatIsoDate(today));
     expect(oldBounds.count).toBeNull();
@@ -896,7 +1061,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     }
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -911,7 +1079,7 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(seeded[0]!.title).toBe('Series template title');
   });
 
-  test('writes a seed instance row at the successor\'s first occurrence from the anchor', async () => {
+  test("writes a seed instance row at the successor's first occurrence from the anchor", async () => {
     const owner = await insertActor('rule-edit-seed-owner');
     const householdId = await createHousehold(owner.accessToken);
     const today = currentCalendarDateIn('UTC');
@@ -925,7 +1093,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -959,15 +1130,26 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const instances = await instancesFor('tasks', oldRuleId);
-    expect(instances.map((row) => row.day)).toEqual([formatIsoDate(today), formatIsoDate(tomorrow)]);
+    expect(instances.map((row) => row.day)).toEqual([
+      formatIsoDate(today),
+      formatIsoDate(tomorrow),
+    ]);
     // Distinct assignees on either side of the anchor pin WHICH instance the
     // assignees are inherited from. Relabelling the very occurrence the
     // successor replaces shows the labels come from the series instead.
-    await editOccurrence(owner.accessToken, householdId, instances[0]!.id, { assigneeIds: [owner.userId] });
-    await editOccurrence(owner.accessToken, householdId, instances[1]!.id, { assigneeIds: [member.userId], labelIds: [onceLabelId] });
+    await editOccurrence(owner.accessToken, householdId, instances[0]!.id, {
+      assigneeIds: [owner.userId],
+    });
+    await editOccurrence(owner.accessToken, householdId, instances[1]!.id, {
+      assigneeIds: [member.userId],
+      labelIds: [onceLabelId],
+    });
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -999,12 +1181,19 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const instances = await instancesFor('tasks', oldRuleId);
-    expect(instances.map((row) => row.day))
-      .toEqual([formatIsoDate(addDays(today, -7)), formatIsoDate(today)]);
-    await editOccurrence(owner.accessToken, householdId, instances[1]!.id, { assigneeIds: [member.userId] });
+    expect(instances.map((row) => row.day)).toEqual([
+      formatIsoDate(addDays(today, -7)),
+      formatIsoDate(today),
+    ]);
+    await editOccurrence(owner.accessToken, householdId, instances[1]!.id, {
+      assigneeIds: [member.userId],
+    });
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -1015,7 +1204,7 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(await taskAssigneeIds(seeded[0]!.id)).toEqual([member.userId]);
   });
 
-  test('inherits the remaining count and clears the old rule\'s count atomically', async () => {
+  test("inherits the remaining count and clears the old rule's count atomically", async () => {
     const owner = await insertActor('rule-edit-count-owner');
     const householdId = await createHousehold(owner.accessToken);
     const today = currentCalendarDateIn('UTC');
@@ -1029,12 +1218,16 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
     // Premise: exactly three occurrences have already elapsed before the
     // anchor, so 10 - 3 = 7 remain for the successor to inherit.
-    const elapsed = (await occurrenceDatesFor('tasks', oldRuleId))
-      .filter((day) => day < formatIsoDate(tomorrow));
+    const elapsed = (await occurrenceDatesFor('tasks', oldRuleId)).filter(
+      (day) => day < formatIsoDate(tomorrow),
+    );
     expect(elapsed).toHaveLength(3);
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -1062,11 +1255,17 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow, { endsOn: formatIsoDate(addDays(today, 30)), count: 5 }) },
     );
     expect(response.statusCode).toBe(400);
-    const error = response.json().error as { code: string; details: Array<{ field: string; codes: string[] }> };
+    const error = response.json().error as {
+      code: string;
+      details: Array<{ field: string; codes: string[] }>;
+    };
     expect(error.code).toBe('VALIDATION_FAILED');
     expect(error.details[0]!.field).toBe('recurrence.endsOn');
     expect(error.details[0]!.codes).toContain('ends_on_and_count_mutually_exclusive');
@@ -1093,11 +1292,17 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     // endsOn strictly before the anchor: the successor could never produce a
     // single occurrence.
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow, { endsOn: formatIsoDate(today) }) },
     );
     expect(response.statusCode).toBe(400);
-    const error = response.json().error as { code: string; details: Array<{ field: string; codes: string[] }> };
+    const error = response.json().error as {
+      code: string;
+      details: Array<{ field: string; codes: string[] }>;
+    };
     expect(error.code).toBe('VALIDATION_FAILED');
     expect(error.details[0]!.codes).toContain('no_occurrence_in_range');
 
@@ -1136,13 +1341,18 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     // the request can influence is already range-checked by RecurrenceDto
     // before it reaches the database, and every template column the successor
     // copies is copied from a row that necessarily already satisfies it.
-    await withDatabase((client) => client.query(
-      `ALTER TABLE "tasks" ADD CONSTRAINT "tmp_split_seed_must_fail"
+    await withDatabase((client) =>
+      client.query(
+        `ALTER TABLE "tasks" ADD CONSTRAINT "tmp_split_seed_must_fail"
          CHECK ("title" <> '${doomedTitle}') NOT VALID`,
-    ));
+      ),
+    );
     try {
       const response = await recurrenceRulesApi(
-        owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+        owner.accessToken,
+        householdId,
+        'PUT',
+        `/${oldRuleId}`,
         { recurrence: dailyFrom(tomorrow) },
       );
       expect(response.statusCode).toBeGreaterThanOrEqual(400);
@@ -1155,9 +1365,9 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     } finally {
       // Unconditional: resetDatabase truncates rows and never touches DDL, so
       // a leaked constraint would poison every later test in the run.
-      await withDatabase((client) => client.query(
-        `ALTER TABLE "tasks" DROP CONSTRAINT IF EXISTS "tmp_split_seed_must_fail"`,
-      ));
+      await withDatabase((client) =>
+        client.query(`ALTER TABLE "tasks" DROP CONSTRAINT IF EXISTS "tmp_split_seed_must_fail"`),
+      );
     }
   });
 
@@ -1177,7 +1387,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const response = await recurrenceRulesApi(
-      otherOwner.accessToken, otherHouseholdId, 'PUT', `/${oldRuleId}`,
+      otherOwner.accessToken,
+      otherHouseholdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(404);
@@ -1200,7 +1413,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const response = await recurrenceRulesApi(
-      outsider.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      outsider.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(404);
@@ -1224,7 +1440,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const ownersRuleId = (ownersRule.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const edited = await recurrenceRulesApi(
-      member.accessToken, householdId, 'PUT', `/${ownersRuleId}`,
+      member.accessToken,
+      householdId,
+      'PUT',
+      `/${ownersRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(edited.statusCode).toBe(200);
@@ -1241,7 +1460,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const ownRuleId = (ownRule.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const allowed = await recurrenceRulesApi(
-      member.accessToken, householdId, 'PUT', `/${ownRuleId}`,
+      member.accessToken,
+      householdId,
+      'PUT',
+      `/${ownRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(allowed.statusCode).toBe(200);
@@ -1269,14 +1491,19 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     expect(before).toContain(formatIsoDate(tomorrow));
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
     const newRuleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    expect(await occurrenceDatesFor('events', oldRuleId))
-      .toEqual([yesterdayIso, formatIsoDate(today)]);
+    expect(await occurrenceDatesFor('events', oldRuleId)).toEqual([
+      yesterdayIso,
+      formatIsoDate(today),
+    ]);
     expect((await ruleBounds(oldRuleId)).endsOn).toBe(formatIsoDate(today));
     expect(await occurrenceDatesFor('events', newRuleId)).toEqual([formatIsoDate(tomorrow)]);
 
@@ -1284,13 +1511,16 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     // duration_minutes, not from any surviving instance's own times.
     const successor = await ruleRow(newRuleId);
     expect(successor.durationMinutes).toBe(60);
-    const seed = await withDatabase((client) => client.query(
-      `SELECT "start_time", "end_time" FROM "events" WHERE "recurrence_rule_id" = $1`,
-      [newRuleId],
-    ));
+    const seed = await withDatabase((client) =>
+      client.query(
+        `SELECT "start_time", "end_time" FROM "events" WHERE "recurrence_rule_id" = $1`,
+        [newRuleId],
+      ),
+    );
     const seedRow = seed.rows[0] as { start_time: Date; end_time: Date };
-    expect(seedRow.end_time.getTime() - seedRow.start_time.getTime())
-      .toBe(successor.durationMinutes! * 60_000);
+    expect(seedRow.end_time.getTime() - seedRow.start_time.getTime()).toBe(
+      successor.durationMinutes! * 60_000,
+    );
   });
 
   test('lists the successor before the superseded rule after an edit', async () => {
@@ -1310,7 +1540,10 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const oldRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const response = await recurrenceRulesApi(
-      owner.accessToken, householdId, 'PUT', `/${oldRuleId}`,
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${oldRuleId}`,
       { recurrence: dailyFrom(tomorrow) },
     );
     expect(response.statusCode).toBe(200);
@@ -1326,7 +1559,8 @@ describe('PUT /households/:householdId/recurrence-rules/:ruleId', () => {
     const newItem = body.rules.find((rule) => rule.id === newRuleId);
     expect(oldItem?.nextOccurrenceDate).toBeNull();
     expect(newItem?.nextOccurrenceDate).toBe(formatIsoDate(tomorrow));
-    expect(body.rules.findIndex((rule) => rule.id === newRuleId))
-      .toBeLessThan(body.rules.findIndex((rule) => rule.id === oldRuleId));
+    expect(body.rules.findIndex((rule) => rule.id === newRuleId)).toBeLessThan(
+      body.rules.findIndex((rule) => rule.id === oldRuleId),
+    );
   });
 });

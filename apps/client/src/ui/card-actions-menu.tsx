@@ -10,7 +10,11 @@ import { RowInteraction } from './row-interaction';
 import { useTranslation } from '../i18n';
 
 type ActionIcon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-interface ActionLook { label: string; icon: ActionIcon; destructive?: boolean }
+interface ActionLook {
+  label: string;
+  icon: ActionIcon;
+  destructive?: boolean;
+}
 
 /**
  * One menu item: `kind` picks the standard 编辑 or 删除, otherwise the item
@@ -32,11 +36,23 @@ const STANDARD_LOOK: Record<'edit' | 'delete', Omit<ActionLook, 'label'>> = {
  * The "…" menu on a card or list row. `subject` names the item ("任务：买菜")
  * and titles the trigger "更多操作：任务：买菜". Renders nothing without actions.
  */
-export function CardActionsMenu(props: { subject: string; actions: CardAction[]; disabled?: boolean }) {
+export function CardActionsMenu(props: {
+  subject: string;
+  actions: CardAction[];
+  disabled?: boolean;
+}) {
   return props.actions.length === 0 ? null : <ActionsMenu {...props} />;
 }
 
-function ActionsMenu({ subject, actions, disabled = false }: { subject: string; actions: CardAction[]; disabled?: boolean }) {
+function ActionsMenu({
+  subject,
+  actions,
+  disabled = false,
+}: {
+  subject: string;
+  actions: CardAction[];
+  disabled?: boolean;
+}) {
   const { t } = useTranslation(['shared', 'common']);
   const dense = useDesktopDensity();
   const hovered = useContext(RowInteraction);
@@ -46,25 +62,62 @@ function ActionsMenu({ subject, actions, disabled = false }: { subject: string; 
   const trigger = useRef<View>(null);
   const close = useCallback(() => setOpen(false), []);
   const menuLabel = t('moreActions', { subject });
-  return <>
-    <Pressable ref={trigger} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} accessibilityRole="button" accessibilityLabel={menuLabel} accessibilityState={{ disabled, expanded: open }} aria-expanded={open} aria-haspopup="menu" disabled={disabled} onPress={() => setOpen(true)} style={({ pressed }) => ({ minWidth: control, minHeight: control, opacity: dense && !hovered && !focused && !open ? 0 : 1, alignItems: 'center', justifyContent: 'center', borderRadius: theme.borderRadii.full, backgroundColor: pressed || open ? theme.colors.surfaceMuted : theme.colors.transparent })}>
-      <Ellipsis size={theme.controlSizes.icon} color={theme.colors.inkFaint} strokeWidth={theme.controlSizes.iconStroke} />
-    </Pressable>
-    {open ? <AnchoredMenu label={menuLabel} trigger={trigger} align="end" onClose={close} dismissTestID="card-menu-dismiss">
-      {actions.map((action, index) => {
-        const { icon, destructive = false } = action.kind ? STANDARD_LOOK[action.kind] : action;
-        return (
-          <MenuItem
-            key={action.accessibilityLabel}
-            initial={index === 0}
-            icon={icon}
-            destructive={destructive}
-            label={action.kind ? t(`common:${action.kind}`) : action.label}
-            accessibilityLabel={action.accessibilityLabel}
-            onPress={() => { close(); requestAnimationFrame(() => action.onPress(trigger.current)); }}
-          />
-        );
-      })}
-    </AnchoredMenu> : null}
-  </>;
+  return (
+    <>
+      <Pressable
+        ref={trigger}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        accessibilityRole="button"
+        accessibilityLabel={menuLabel}
+        accessibilityState={{ disabled, expanded: open }}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        disabled={disabled}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => ({
+          minWidth: control,
+          minHeight: control,
+          opacity: dense && !hovered && !focused && !open ? 0 : 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: theme.borderRadii.full,
+          backgroundColor: pressed || open ? theme.colors.surfaceMuted : theme.colors.transparent,
+        })}
+      >
+        <Ellipsis
+          size={theme.controlSizes.icon}
+          color={theme.colors.inkFaint}
+          strokeWidth={theme.controlSizes.iconStroke}
+        />
+      </Pressable>
+      {open ? (
+        <AnchoredMenu
+          label={menuLabel}
+          trigger={trigger}
+          align="end"
+          onClose={close}
+          dismissTestID="card-menu-dismiss"
+        >
+          {actions.map((action, index) => {
+            const { icon, destructive = false } = action.kind ? STANDARD_LOOK[action.kind] : action;
+            return (
+              <MenuItem
+                key={action.accessibilityLabel}
+                initial={index === 0}
+                icon={icon}
+                destructive={destructive}
+                label={action.kind ? t(`common:${action.kind}`) : action.label}
+                accessibilityLabel={action.accessibilityLabel}
+                onPress={() => {
+                  close();
+                  requestAnimationFrame(() => action.onPress(trigger.current));
+                }}
+              />
+            );
+          })}
+        </AnchoredMenu>
+      ) : null}
+    </>
+  );
 }

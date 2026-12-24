@@ -10,11 +10,39 @@ import { theme } from './theme';
  * Menus anchored to a button stay on a transparent dismiss layer instead.
  * A window docked beside the page leaves it unblurred, so the list stays readable.
  */
-export function DialogBackdrop({ onPress, testID = 'app-dialog', blur = true, target }: { onPress(): void; testID?: string; blur?: boolean; target?: RefObject<View | null> | undefined }) {
+export function DialogBackdrop({
+  onPress,
+  testID = 'app-dialog',
+  blur = true,
+  target,
+}: {
+  onPress(): void;
+  testID?: string;
+  blur?: boolean;
+  target?: RefObject<View | null> | undefined;
+}) {
   const contextTarget = useContext(DialogBackground);
   const blurTarget = target ?? contextTarget;
-  return <>
-    {blur ? <BlurView testID={`${testID}-blur`} pointerEvents="none" {...(blurTarget ? { blurTarget } : {})} blurMethod="dimezisBlurView" intensity={theme.blur.dialog} tint="light" style={StyleSheet.absoluteFill} /> : null}
-    <Pressable testID={`${testID}-dismiss`} accessible={false} tabIndex={-1} onPress={onPress} style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.dialogOverlay }]} />
-  </>;
+  return (
+    <>
+      {blur ? (
+        <BlurView
+          testID={`${testID}-blur`}
+          pointerEvents="none"
+          {...(blurTarget ? { blurTarget } : {})}
+          blurMethod="dimezisBlurView"
+          intensity={theme.blur.dialog}
+          tint="light"
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <Pressable
+        testID={`${testID}-dismiss`}
+        accessible={false}
+        tabIndex={-1}
+        onPress={onPress}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.dialogOverlay }]}
+      />
+    </>
+  );
 }

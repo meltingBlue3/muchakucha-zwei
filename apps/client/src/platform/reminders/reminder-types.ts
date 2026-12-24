@@ -1,7 +1,8 @@
 /**
  * Reminders scheduled on this device, including ringing Android alarms.
  */
-export type NotificationPermission = 'granted' | 'undetermined' | 'denied' | 'blocked' | 'unsupported';
+export type NotificationPermission =
+  'granted' | 'undetermined' | 'denied' | 'blocked' | 'unsupported';
 export type WebReminderSupport = 'supported' | 'unsupported' | 'requiresHomeScreen';
 export type ReminderPushProvider = 'expo' | 'fcm' | 'web';
 

@@ -10,20 +10,24 @@ import { sessionApiClient, sessionTransport } from '../auth/session-runtime';
  */
 export function useInboxCount(enabled: boolean): number {
   const [count, setCount] = useState(0);
-  useFocusEffect(useCallback(() => {
-    if (!enabled) return undefined;
-    let live = true;
-    void (async () => {
-      try {
-        const token = await sessionTransport.getAccessToken();
-        if (!token) return;
-        const result = await sessionApiClient.listInvitationInbox(token);
-        if (live) setCount(result.invitations.length);
-      } catch {
-        // Keep the last known count.
-      }
-    })();
-    return () => { live = false; };
-  }, [enabled]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!enabled) return undefined;
+      let live = true;
+      void (async () => {
+        try {
+          const token = await sessionTransport.getAccessToken();
+          if (!token) return;
+          const result = await sessionApiClient.listInvitationInbox(token);
+          if (live) setCount(result.invitations.length);
+        } catch {
+          // Keep the last known count.
+        }
+      })();
+      return () => {
+        live = false;
+      };
+    }, [enabled]),
+  );
   return count;
 }

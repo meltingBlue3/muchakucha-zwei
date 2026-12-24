@@ -76,7 +76,11 @@ function parsePort(value: string | undefined): number {
  * caller spoof `X-Forwarded-For` and claim a fresh quota.
  */
 function parseTrustedProxies(value: string | undefined): string[] | false {
-  const entries = value?.split(',').map((entry) => entry.trim()).filter(Boolean) ?? [];
+  const entries =
+    value
+      ?.split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean) ?? [];
   if (entries.length === 0) {
     return false;
   }
@@ -132,19 +136,19 @@ class StableHttpExceptionFilter implements ExceptionFilter {
     const context = host.switchToHttp();
     const request = context.getRequest<HttpRequest>();
     const reply = context.getResponse<HttpReply>();
-    const status = exception instanceof HttpException
-      ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    const status =
+      exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const response = exception instanceof HttpException ? exception.getResponse() : undefined;
-    const structured = typeof response === 'object' && response !== null
-      ? response as Record<string, unknown>
-      : undefined;
+    const structured =
+      typeof response === 'object' && response !== null
+        ? (response as Record<string, unknown>)
+        : undefined;
     const code = typeof structured?.code === 'string' ? structured.code : codeForStatus(status);
-    const message = typeof structured?.message === 'string' ? structured.message : messageForStatus(status);
+    const message =
+      typeof structured?.message === 'string' ? structured.message : messageForStatus(status);
     const details = structured?.details;
-    const retryAfterSeconds = typeof structured?.retryAfterSeconds === 'number'
-      ? structured.retryAfterSeconds
-      : undefined;
+    const retryAfterSeconds =
+      typeof structured?.retryAfterSeconds === 'number' ? structured.retryAfterSeconds : undefined;
 
     if (status >= 500) {
       request.log.error(
@@ -198,9 +202,13 @@ export async function createApplication(
     requestIdHeader: false,
     trustProxy: config.trustProxy,
   });
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule.register(environment), adapter, {
-    abortOnError: true,
-  });
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule.register(environment),
+    adapter,
+    {
+      abortOnError: true,
+    },
+  );
 
   await app.register(fastifyCookie);
   app.setGlobalPrefix(API_PREFIX);
@@ -216,34 +224,40 @@ export async function createApplication(
       callback(null, origin === undefined || config.webOrigins.has(origin));
     },
   });
-  app.useGlobalPipes(new ValidationPipe({
-    forbidNonWhitelisted: true,
-    forbidUnknownValues: true,
-    transform: true,
-    whitelist: true,
-    validationError: { target: false, value: false },
-    exceptionFactory: (errors) => new BadRequestException({
-      code: 'VALIDATION_FAILED',
-      message: 'Request validation failed.',
-      details: validationDetails(errors),
+  app.useGlobalPipes(
+    new ValidationPipe({
+      forbidNonWhitelisted: true,
+      forbidUnknownValues: true,
+      transform: true,
+      whitelist: true,
+      validationError: { target: false, value: false },
+      exceptionFactory: (errors) =>
+        new BadRequestException({
+          code: 'VALIDATION_FAILED',
+          message: 'Request validation failed.',
+          details: validationDetails(errors),
+        }),
     }),
-  }));
+  );
   app.useGlobalFilters(new StableHttpExceptionFilter());
 
   const fastify = app.getHttpAdapter().getInstance();
-  fastify.addHook('onRequest', async (request: { id: string; method: string; url: string }, reply: HttpReply) => {
-    const path = request.url.split('?', 1)[0];
-    if (path?.startsWith(`/${API_PREFIX}/auth/`) && !AUTH_MUTATION_METHODS.has(request.method)) {
-      const payload: ErrorResponse = {
-        error: {
-          code: 'METHOD_NOT_ALLOWED',
-          message: 'Authentication state changes require POST.',
-        },
-        requestId: request.id,
-      };
-      await reply.status(HttpStatus.METHOD_NOT_ALLOWED).send(payload);
-    }
-  });
+  fastify.addHook(
+    'onRequest',
+    async (request: { id: string; method: string; url: string }, reply: HttpReply) => {
+      const path = request.url.split('?', 1)[0];
+      if (path?.startsWith(`/${API_PREFIX}/auth/`) && !AUTH_MUTATION_METHODS.has(request.method)) {
+        const payload: ErrorResponse = {
+          error: {
+            code: 'METHOD_NOT_ALLOWED',
+            message: 'Authentication state changes require POST.',
+          },
+          requestId: request.id,
+        };
+        await reply.status(HttpStatus.METHOD_NOT_ALLOWED).send(payload);
+      }
+    },
+  );
 
   const document = createOpenApiDocument(app);
   SwaggerModule.setup(`${API_PREFIX}/docs`, app, document, {

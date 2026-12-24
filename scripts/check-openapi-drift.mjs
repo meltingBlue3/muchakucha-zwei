@@ -25,15 +25,23 @@ if (generation.status !== 0) {
 
 const diff = run('git', ['diff', '--exit-code', 'HEAD', '--', generatedPath]);
 if (diff.status !== 0) {
-  throw new Error(`OpenAPI drift detected under '${generatedPath}'. Regenerate and commit the client.`);
+  throw new Error(
+    `OpenAPI drift detected under '${generatedPath}'. Regenerate and commit the client.`,
+  );
 }
 
-const untracked = run('git', ['ls-files', '--others', '--exclude-standard', '--', generatedPath], { capture: true });
+const untracked = run('git', ['ls-files', '--others', '--exclude-standard', '--', generatedPath], {
+  capture: true,
+});
 if (untracked.status !== 0) {
   throw new Error(`Unable to inspect untracked OpenAPI output under '${generatedPath}'.`);
 }
 if (untracked.stdout.trim() !== '') {
-  throw new Error(`OpenAPI generation produced untracked files under '${generatedPath}':\n${untracked.stdout.trim()}`);
+  throw new Error(
+    `OpenAPI generation produced untracked files under '${generatedPath}':\n${untracked.stdout.trim()}`,
+  );
 }
 
-process.stdout.write(`PASS: generated OpenAPI client matches the committed '${generatedPath}' tree.\n`);
+process.stdout.write(
+  `PASS: generated OpenAPI client matches the committed '${generatedPath}' tree.\n`,
+);

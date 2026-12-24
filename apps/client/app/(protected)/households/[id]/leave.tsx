@@ -4,8 +4,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiClientError } from '@muchakucha/api-client';
 import { sessionApiClient, sessionTransport } from '../../../../src/features/auth/session-runtime';
 import { useHouseholdContext } from '../../../../src/features/households/household-context';
-import { HouseholdActionWindow, useHouseholdActionClose } from '../../../../src/features/households/household-action-window';
-import { Banner, ConfirmActions, LoadError, LoadingState, Stack, Text } from '../../../../src/ui/primitives';
+import {
+  HouseholdActionWindow,
+  useHouseholdActionClose,
+} from '../../../../src/features/households/household-action-window';
+import {
+  Banner,
+  ConfirmActions,
+  LoadError,
+  LoadingState,
+  Stack,
+  Text,
+} from '../../../../src/ui/primitives';
 
 /**
  * 离开家庭 without handing anything over: a member or admin leaves, and an
@@ -15,7 +25,10 @@ import { Banner, ConfirmActions, LoadError, LoadingState, Stack, Text } from '..
  */
 export default function LeaveHouseholdMembershipPage() {
   const { t } = useTranslation(['households', 'auth']);
-  const { id, householdName: routeHouseholdName } = useLocalSearchParams<{ id: string; householdName?: string }>();
+  const { id, householdName: routeHouseholdName } = useLocalSearchParams<{
+    id: string;
+    householdName?: string;
+  }>();
   const router = useRouter();
   const close = useHouseholdActionClose();
   const exitAllowed = useRef(false);
@@ -23,19 +36,29 @@ export default function LeaveHouseholdMembershipPage() {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const householdName = routeHouseholdName ?? t('governance.householdFallback');
-  const [error, setError] = useState<'governance.leaveNetworkError' | 'auth:errors.sessionExpired' | null>(null);
+  const [error, setError] = useState<
+    'governance.leaveNetworkError' | 'auth:errors.sessionExpired' | null
+  >(null);
   // The caller's place in the roster: the owner alone deletes the household; the owner among others hands over first.
-  const [roster, setRoster] = useState<'loading' | 'failed' | { lastMember: boolean; mustTransfer: boolean }>('loading');
+  const [roster, setRoster] = useState<
+    'loading' | 'failed' | { lastMember: boolean; mustTransfer: boolean }
+  >('loading');
 
   const loadRoster = useCallback(async () => {
     setRoster('loading');
     try {
       const token = await sessionTransport.getAccessToken();
-      if (token === null) { setRoster('failed'); return; }
+      if (token === null) {
+        setRoster('failed');
+        return;
+      }
       const household = await sessionApiClient.getHousehold(token, id);
-      const me = household.members.find(member => member.isCurrentUser);
+      const me = household.members.find((member) => member.isCurrentUser);
       const owner = me !== undefined && me.membershipId === household.ownerMembershipId;
-      setRoster({ lastMember: owner && household.members.length === 1, mustTransfer: owner && household.members.length > 1 });
+      setRoster({
+        lastMember: owner && household.members.length === 1,
+        mustTransfer: owner && household.members.length > 1,
+      });
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 404) {
         enterAccessChanged(routeHouseholdName, id);
@@ -46,7 +69,9 @@ export default function LeaveHouseholdMembershipPage() {
       setRoster('failed');
     }
   }, [id, routeHouseholdName, enterAccessChanged, router]);
-  useEffect(() => { void loadRoster(); }, [loadRoster]);
+  useEffect(() => {
+    void loadRoster();
+  }, [loadRoster]);
 
   const lastMember = typeof roster === 'object' && roster.lastMember;
   const mustTransfer = typeof roster === 'object' && roster.mustTransfer;
@@ -91,13 +116,48 @@ export default function LeaveHouseholdMembershipPage() {
     }
   }
 
-  return <HouseholdActionWindow title={t('governance.confirmLeave')} busy={busy} onClose={close} exitAllowed={exitAllowed} preferCancel={lastMember}>
-    {roster === 'loading' ? <LoadingState label={t('settings.loadingMembers')} />
-      : roster === 'failed' ? <LoadError message={t('settings.loadMembersFailed')} onRetry={() => void loadRoster()} retryAccessibilityLabel={t('settings.retryMembers')} />
-        : <Stack gap={4}>
-          {error ? <Banner title={t('governance.leaveFailed')}>{t(error)}</Banner> : mustTransfer ? <Banner>{t('governance.transferRequired')}</Banner> : null}
-          <Text>{lastMember ? t('governance.leaveLastMemberDetail', { householdName }) : t('governance.leaveMemberDetail', { householdName })}</Text>
-          <ConfirmActions cancelLabel={t('governance.cancelLeave')} confirmLabel={lastMember ? t('governance.confirmLeaveAndDelete') : t('governance.confirmLeave')} destructive alignEnd={lastMember} busy={busy} confirmDisabled={mustTransfer} onCancel={close} onConfirm={() => void leave()} />
-        </Stack>}
-  </HouseholdActionWindow>;
+  return (
+    <HouseholdActionWindow
+      title={t('governance.confirmLeave')}
+      busy={busy}
+      onClose={close}
+      exitAllowed={exitAllowed}
+      preferCancel={lastMember}
+    >
+      {roster === 'loading' ? (
+        <LoadingState label={t('settings.loadingMembers')} />
+      ) : roster === 'failed' ? (
+        <LoadError
+          message={t('settings.loadMembersFailed')}
+          onRetry={() => void loadRoster()}
+          retryAccessibilityLabel={t('settings.retryMembers')}
+        />
+      ) : (
+        <Stack gap={4}>
+          {error ? (
+            <Banner title={t('governance.leaveFailed')}>{t(error)}</Banner>
+          ) : mustTransfer ? (
+            <Banner>{t('governance.transferRequired')}</Banner>
+          ) : null}
+          <Text>
+            {lastMember
+              ? t('governance.leaveLastMemberDetail', { householdName })
+              : t('governance.leaveMemberDetail', { householdName })}
+          </Text>
+          <ConfirmActions
+            cancelLabel={t('governance.cancelLeave')}
+            confirmLabel={
+              lastMember ? t('governance.confirmLeaveAndDelete') : t('governance.confirmLeave')
+            }
+            destructive
+            alignEnd={lastMember}
+            busy={busy}
+            confirmDisabled={mustTransfer}
+            onCancel={close}
+            onConfirm={() => void leave()}
+          />
+        </Stack>
+      )}
+    </HouseholdActionWindow>
+  );
 }

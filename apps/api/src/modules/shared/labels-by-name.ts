@@ -6,7 +6,13 @@ import type { Prisma } from '../../generated/prisma/client.js';
  * an item by its first label, so the order must not depend on how they were
  * chosen or on which rows the database happens to return first.
  */
-export const labelOrder: Prisma.LabelOrderByWithRelationInput[] = [{ name: { sort: 'asc', nulls: 'last' } }, { systemKey: 'asc' }];
+export const labelOrder: Prisma.LabelOrderByWithRelationInput[] = [
+  { name: { sort: 'asc', nulls: 'last' } },
+  { systemKey: 'asc' },
+];
 
 /** An item's labels in the household list's order. */
-export const labelsByName = { include: { label: true } as const, orderBy: labelOrder.map((label) => ({ label })) };
+export const labelsByName = {
+  include: { label: true } as const,
+  orderBy: labelOrder.map((label) => ({ label })),
+};

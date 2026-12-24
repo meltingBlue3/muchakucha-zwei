@@ -1,5 +1,8 @@
 import { useTranslation } from '../../../../../src/i18n';
-import { HouseholdActionWindow, useHouseholdActionClose } from '../../../../../src/features/households/household-action-window';
+import {
+  HouseholdActionWindow,
+  useHouseholdActionClose,
+} from '../../../../../src/features/households/household-action-window';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -50,11 +53,7 @@ export default function TransferOwnershipPage() {
 
     try {
       const apiClient = new ApiClient(API_ORIGIN);
-      await apiClient.transferOwnership(
-        accessToken,
-        householdId,
-        { successorMembershipId },
-      );
+      await apiClient.transferOwnership(accessToken, householdId, { successorMembershipId });
 
       // Success — navigate back to settings page with updated household state.
       exitAllowed.current = true;
@@ -86,14 +85,40 @@ export default function TransferOwnershipPage() {
     return null;
   }
 
-  const closeStep = () => { if (stage === 'final') setStage('consequence'); else handleCancel(); };
-  return <HouseholdActionWindow title={stage === 'final' ? t('governance.transferFinal') : t('governance.transferTitle')} busy={busy} onClose={closeStep} onBackStep={stage === 'final' ? closeStep : undefined} exitAllowed={exitAllowed}>
-    <Stack gap={4}>
-      {error ? <Banner>{t(error)}</Banner> : null}
-      <Text>{t('governance.transferDetail', { householdName, successorDisplayName })}</Text>
-      {stage === 'final' ? <Text>{t('governance.finalDetail')}</Text> : null}
-      {/* Only the final step commits, so only it carries the destructive treatment. */}
-      <ConfirmActions cancelLabel={t('governance.cancelTransfer')} confirmLabel={stage === 'consequence' ? t('governance.continue') : t('governance.confirmTransfer')} destructive={stage !== 'consequence'} busy={busy} onCancel={() => { exitAllowed.current = true; handleCancel(); }} onConfirm={() => { if (stage === 'consequence') handleContinue(); else void handleConfirm(); }} />
-    </Stack>
-  </HouseholdActionWindow>;
+  const closeStep = () => {
+    if (stage === 'final') setStage('consequence');
+    else handleCancel();
+  };
+  return (
+    <HouseholdActionWindow
+      title={stage === 'final' ? t('governance.transferFinal') : t('governance.transferTitle')}
+      busy={busy}
+      onClose={closeStep}
+      onBackStep={stage === 'final' ? closeStep : undefined}
+      exitAllowed={exitAllowed}
+    >
+      <Stack gap={4}>
+        {error ? <Banner>{t(error)}</Banner> : null}
+        <Text>{t('governance.transferDetail', { householdName, successorDisplayName })}</Text>
+        {stage === 'final' ? <Text>{t('governance.finalDetail')}</Text> : null}
+        {/* Only the final step commits, so only it carries the destructive treatment. */}
+        <ConfirmActions
+          cancelLabel={t('governance.cancelTransfer')}
+          confirmLabel={
+            stage === 'consequence' ? t('governance.continue') : t('governance.confirmTransfer')
+          }
+          destructive={stage !== 'consequence'}
+          busy={busy}
+          onCancel={() => {
+            exitAllowed.current = true;
+            handleCancel();
+          }}
+          onConfirm={() => {
+            if (stage === 'consequence') handleContinue();
+            else void handleConfirm();
+          }}
+        />
+      </Stack>
+    </HouseholdActionWindow>
+  );
 }

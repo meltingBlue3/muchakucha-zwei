@@ -6,15 +6,37 @@ import type { SessionStateStore } from './session-state';
 import type { RestoreOutcome, SessionTransport } from '../../platform/session/session-transport';
 import { AuthShell, Button, Spinner, Stack, StatusPanel } from '../../ui/primitives';
 
-export const SAFE_INTENDED_ROUTES = ['/household-handoff', '/profile', '/settings', '/reminders', '/inbox', '/households', '/households/new', '/overview/today', '/overview/events', '/overview/tasks'] as const;
+export const SAFE_INTENDED_ROUTES = [
+  '/household-handoff',
+  '/profile',
+  '/settings',
+  '/reminders',
+  '/inbox',
+  '/households',
+  '/households/new',
+  '/overview/today',
+  '/overview/events',
+  '/overview/tasks',
+] as const;
 export type SafeIntendedRoute = (typeof SAFE_INTENDED_ROUTES)[number] | `/households/${string}`;
 export type SessionDestination = SafeIntendedRoute | '/login' | '/offline';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HOUSEHOLD_PAGES = new Set(['more', 'settings', 'today', 'tasks', 'events', 'notes', 'labels', 'recurrence-rules', 'birthdays']);
+const HOUSEHOLD_PAGES = new Set([
+  'more',
+  'settings',
+  'today',
+  'tasks',
+  'events',
+  'notes',
+  'labels',
+  'recurrence-rules',
+  'birthdays',
+]);
 const EDITABLE_RESOURCES = new Set(['tasks', 'events', 'notes']);
 
-const isUuid = (value: string | undefined): boolean => value !== undefined && UUID_PATTERN.test(value);
+const isUuid = (value: string | undefined): boolean =>
+  value !== undefined && UUID_PATTERN.test(value);
 
 function isHouseholdPage(value: string): boolean {
   const [prefix, root, householdId, ...segments] = value.split('/');
@@ -25,9 +47,13 @@ function isHouseholdPage(value: string): boolean {
     const [, collection, itemId, itemAction] = segments;
     if (segments.length === 1) return true;
     if (collection === 'providers') {
-      return (segments.length === 2)
-        || (segments.length === 3 && itemId === 'new')
-        || (segments.length === 4 && isUuid(itemId) && (itemAction === 'edit' || itemAction === 'delete'));
+      return (
+        segments.length === 2 ||
+        (segments.length === 3 && itemId === 'new') ||
+        (segments.length === 4 &&
+          isUuid(itemId) &&
+          (itemAction === 'edit' || itemAction === 'delete'))
+      );
     }
     if (collection === 'conversations' && isUuid(itemId)) {
       return segments.length === 3 || (segments.length === 4 && itemAction === 'delete');
@@ -91,10 +117,10 @@ export const SessionBootstrap = ({
     !restorationRequired
       ? 'resolved'
       : initialState.kind === 'offlineWaiting'
-      ? 'offline'
-      : initialState.kind === 'booting'
-        ? 'booting'
-        : 'resolved',
+        ? 'offline'
+        : initialState.kind === 'booting'
+          ? 'booting'
+          : 'resolved',
   );
   const [safeIntendedRoute] = useState(() => sanitizeIntendedRoute(intendedRoute));
   const launchRoute = useRef<Promise<SafeIntendedRoute | undefined> | undefined>(undefined);
@@ -123,18 +149,23 @@ export const SessionBootstrap = ({
       sessionStateStore.enterUnauthenticated();
       onRoute('/login', destination);
       setViewState('resolved');
-    }, [onRoute, sessionStateStore, sessionTransport],
+    },
+    [onRoute, sessionStateStore, sessionTransport],
   );
 
   const restore = useCallback(async (): Promise<void> => {
     setViewState('booting');
     try {
       // Read the tap once so a retry after going offline can still open its route.
-      launchRoute.current ??= takeLaunchRoute?.().then(
-        route => sanitizeIntendedRoute(route ?? undefined) ?? safeIntendedRoute,
-        () => safeIntendedRoute,
-      ) ?? Promise.resolve(safeIntendedRoute);
-      const [outcome, destination] = await Promise.all([sessionTransport.restore(), launchRoute.current]);
+      launchRoute.current ??=
+        takeLaunchRoute?.().then(
+          (route) => sanitizeIntendedRoute(route ?? undefined) ?? safeIntendedRoute,
+          () => safeIntendedRoute,
+        ) ?? Promise.resolve(safeIntendedRoute);
+      const [outcome, destination] = await Promise.all([
+        sessionTransport.restore(),
+        launchRoute.current,
+      ]);
       await applyOutcome(outcome, destination);
     } catch {
       await applyOutcome({ kind: 'offline', retainedCredential: true });

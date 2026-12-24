@@ -63,7 +63,12 @@ export class EventsController {
   @ApiQuery({ name: 'startDate', required: false, description: 'ISO date string (inclusive)' })
   @ApiQuery({ name: 'endDate', required: false, description: 'ISO date string (inclusive)' })
   @ApiQuery({ name: 'recurring', required: false })
-  @ApiQuery({ name: 'expandRecurring', required: false, type: Boolean, description: 'Generate recurring events for a bounded calendar range (at most 366 days).' })
+  @ApiQuery({
+    name: 'expandRecurring',
+    required: false,
+    type: Boolean,
+    description: 'Generate recurring events for a bounded calendar range (at most 366 days).',
+  })
   @ApiOkResponse({ type: EventListResponseDto })
   list(
     @Req() request: AuthenticatedRequest,
@@ -73,7 +78,12 @@ export class EventsController {
     @Query('recurring') recurring?: string,
     @Query('expandRecurring') expandRecurring?: string,
   ): Promise<EventListResponseDto> {
-    return this.eventsService.list(request.auth.sub, householdId, { startDate, endDate, recurring, expandRecurring });
+    return this.eventsService.list(request.auth.sub, householdId, {
+      startDate,
+      endDate,
+      recurring,
+      expandRecurring,
+    });
   }
 
   @Get(':eventId')
@@ -109,6 +119,11 @@ export class EventsController {
     @Param('eventId', uuidParam) eventId: string,
     @Query() query: DeleteVersionQueryDto,
   ): Promise<void> {
-    await this.eventsService.delete(request.auth.sub, householdId, eventId, deletePrecondition(query));
+    await this.eventsService.delete(
+      request.auth.sub,
+      householdId,
+      eventId,
+      deletePrecondition(query),
+    );
   }
 }

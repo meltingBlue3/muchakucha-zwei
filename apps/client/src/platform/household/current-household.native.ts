@@ -45,7 +45,8 @@ export function createNativeCurrentHouseholdStore(): CurrentHouseholdStore {
         readStore(SCOPE_KEY),
       ]).then(([storedId, storedTimestamps, storedScope]) => {
         cachedId = storedId;
-        cachedScope = storedScope === 'overview' || storedScope === 'household' ? storedScope : null;
+        cachedScope =
+          storedScope === 'overview' || storedScope === 'household' ? storedScope : null;
         if (storedTimestamps === null) {
           cachedTimestamps = {};
           return;
@@ -118,4 +119,5 @@ export function createNativeCurrentHouseholdStore(): CurrentHouseholdStore {
   };
 }
 
-export const createCurrentHouseholdStore: () => CurrentHouseholdStore = createNativeCurrentHouseholdStore;
+export const createCurrentHouseholdStore: () => CurrentHouseholdStore =
+  createNativeCurrentHouseholdStore;

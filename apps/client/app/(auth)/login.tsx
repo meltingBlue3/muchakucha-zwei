@@ -16,7 +16,9 @@ export default function LoginRoute() {
       <LoginForm
         onAuthenticated={() => router.replace((intended ?? '/household-handoff') as never)}
         onOffline={() => router.replace('/offline' as never)}
-        onRegister={() => router.push({ pathname: '/register', params: intended ? { intended } : {} } as never)}
+        onRegister={() =>
+          router.push({ pathname: '/register', params: intended ? { intended } : {} } as never)
+        }
         reauthenticationRequired={params.reason !== undefined}
         sessionStateStore={sessionStateStore}
         sessionTransport={sessionTransport}

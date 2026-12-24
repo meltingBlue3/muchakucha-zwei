@@ -28,38 +28,167 @@ export function AuthTodaySample() {
   const { t } = useTranslation('auth');
   const now = useMemo(() => new Date(), []);
   const minutes = now.getHours() * 60 + now.getMinutes();
-  const nowIndex = (() => { const index = ITEMS.findIndex(item => minuteOf(item.time) > minutes); return index < 0 ? ITEMS.length : index; })();
-  const rows = ITEMS.map(item => <SampleRow key={item.time} item={{ ...item, title: t(item.title) }} />);
-  const lines = [...rows.slice(0, nowIndex), <NowLine key="now" time={toTimeValue(now)} />, ...rows.slice(nowIndex)];
+  const nowIndex = (() => {
+    const index = ITEMS.findIndex((item) => minuteOf(item.time) > minutes);
+    return index < 0 ? ITEMS.length : index;
+  })();
+  const rows = ITEMS.map((item) => (
+    <SampleRow key={item.time} item={{ ...item, title: t(item.title) }} />
+  ));
+  const lines = [
+    ...rows.slice(0, nowIndex),
+    <NowLine key="now" time={toTimeValue(now)} />,
+    ...rows.slice(nowIndex),
+  ];
   return (
-    <View testID="auth-decoration" aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: '100%', maxWidth: theme.layout.authSampleWidth, paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[5], paddingBottom: theme.spacing[2], borderRadius: theme.borderRadii.md, borderWidth: theme.borderWidths.default, borderColor: theme.colors.separator, backgroundColor: theme.colors.surface, boxShadow: theme.shadow.soft }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.spacing[2], marginBottom: theme.spacing[2] }}>
-        <Text style={{ ...theme.typography.section, fontSize: theme.typography.section.fontSize + 1, fontWeight: '700', fontFamily: theme.fontFamilies.numericStrong, color: theme.colors.ink }}>{formatDate(now)}</Text>
-        <Text style={{ ...theme.typography.meta, color: theme.colors.inkMuted }}>{t('sampleSummary', { weekday: formatWeekday(now) })}</Text>
+    <View
+      testID="auth-decoration"
+      aria-hidden
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        width: '100%',
+        maxWidth: theme.layout.authSampleWidth,
+        paddingHorizontal: theme.spacing[5],
+        paddingTop: theme.spacing[5],
+        paddingBottom: theme.spacing[2],
+        borderRadius: theme.borderRadii.md,
+        borderWidth: theme.borderWidths.default,
+        borderColor: theme.colors.separator,
+        backgroundColor: theme.colors.surface,
+        boxShadow: theme.shadow.soft,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          gap: theme.spacing[2],
+          marginBottom: theme.spacing[2],
+        }}
+      >
+        <Text
+          style={{
+            ...theme.typography.section,
+            fontSize: theme.typography.section.fontSize + 1,
+            fontWeight: '700',
+            fontFamily: theme.fontFamilies.numericStrong,
+            color: theme.colors.ink,
+          }}
+        >
+          {formatDate(now)}
+        </Text>
+        <Text style={{ ...theme.typography.meta, color: theme.colors.inkMuted }}>
+          {t('sampleSummary', { weekday: formatWeekday(now) })}
+        </Text>
       </View>
-      {lines.map((line, index) => <View key={line.key} style={index > 0 && lines[index - 1]?.key !== 'now' ? { borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator } : undefined}>{line}</View>)}
+      {lines.map((line, index) => (
+        <View
+          key={line.key}
+          style={
+            index > 0 && lines[index - 1]?.key !== 'now'
+              ? {
+                  borderTopWidth: theme.borderWidths.default,
+                  borderTopColor: theme.colors.separator,
+                }
+              : undefined
+          }
+        >
+          {line}
+        </View>
+      ))}
     </View>
   );
 }
 
 function SampleRow({ item }: { item: SampleItem }) {
   return (
-    <View style={{ height: rowHeight, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] }}>
-      <Text style={{ ...theme.typography.time, width: timeColumn, color: theme.colors.inkMuted, fontFamily: theme.fontFamilies.numeric }}>{item.time}</Text>
-      {item.color
-        ? <View style={{ width: theme.borderWidths.focus + 1, height: theme.spacing[4] + 2, borderRadius: theme.borderRadii.full, backgroundColor: item.color }} />
-        : <View style={{ width: theme.spacing[4] - 1, height: theme.spacing[4] - 1, marginLeft: -theme.spacing[1] - 1, marginRight: -theme.spacing[1] + 2, borderRadius: theme.borderRadii.full, borderWidth: theme.borderWidths.default + 0.5, borderColor: theme.colors.inkMuted }} />}
-      <Text numberOfLines={1} style={{ ...theme.typography.bodySm, flex: 1, color: theme.colors.ink }}>{item.title}</Text>
+    <View
+      style={{
+        height: rowHeight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing[3],
+      }}
+    >
+      <Text
+        style={{
+          ...theme.typography.time,
+          width: timeColumn,
+          color: theme.colors.inkMuted,
+          fontFamily: theme.fontFamilies.numeric,
+        }}
+      >
+        {item.time}
+      </Text>
+      {item.color ? (
+        <View
+          style={{
+            width: theme.borderWidths.focus + 1,
+            height: theme.spacing[4] + 2,
+            borderRadius: theme.borderRadii.full,
+            backgroundColor: item.color,
+          }}
+        />
+      ) : (
+        <View
+          style={{
+            width: theme.spacing[4] - 1,
+            height: theme.spacing[4] - 1,
+            marginLeft: -theme.spacing[1] - 1,
+            marginRight: -theme.spacing[1] + 2,
+            borderRadius: theme.borderRadii.full,
+            borderWidth: theme.borderWidths.default + 0.5,
+            borderColor: theme.colors.inkMuted,
+          }}
+        />
+      )}
+      <Text
+        numberOfLines={1}
+        style={{ ...theme.typography.bodySm, flex: 1, color: theme.colors.ink }}
+      >
+        {item.title}
+      </Text>
     </View>
   );
 }
 
 function NowLine({ time }: { time: string }) {
   return (
-    <View style={{ height: theme.spacing[6], flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] }}>
-      <Text style={{ ...theme.typography.caption, width: timeColumn, color: theme.colors.accent, fontFamily: theme.fontFamilies.numericStrong }}>{time}</Text>
-      <View style={{ width: theme.spacing[1] + 2, height: theme.spacing[1] + 2, marginLeft: -theme.spacing[1], borderRadius: theme.borderRadii.full, backgroundColor: theme.colors.accent }} />
-      <View style={{ flex: 1, height: theme.borderWidths.focus - 0.5, backgroundColor: theme.colors.accent }} />
+    <View
+      style={{
+        height: theme.spacing[6],
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing[3],
+      }}
+    >
+      <Text
+        style={{
+          ...theme.typography.caption,
+          width: timeColumn,
+          color: theme.colors.accent,
+          fontFamily: theme.fontFamilies.numericStrong,
+        }}
+      >
+        {time}
+      </Text>
+      <View
+        style={{
+          width: theme.spacing[1] + 2,
+          height: theme.spacing[1] + 2,
+          marginLeft: -theme.spacing[1],
+          borderRadius: theme.borderRadii.full,
+          backgroundColor: theme.colors.accent,
+        }}
+      />
+      <View
+        style={{
+          flex: 1,
+          height: theme.borderWidths.focus - 0.5,
+          backgroundColor: theme.colors.accent,
+        }}
+      />
     </View>
   );
 }

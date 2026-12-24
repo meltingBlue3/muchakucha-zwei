@@ -34,14 +34,17 @@ async function login(context: BrowserContext, username: string): Promise<Page> {
 }
 
 test.describe('Authenticated account actions', () => {
-  test('updates the current nickname independently of the username and permits shared nicknames', async ({ page, request }) => {
+  test('updates the current nickname independently of the username and permits shared nicknames', async ({
+    page,
+    request,
+  }) => {
     const duplicateName = '可重复的家庭昵称';
     const duplicate = await request.post(`${API_ORIGIN}/api/v1/auth/register`, {
       data: { username: uniqueUsername(), password, confirmPassword: password, platform: 'web' },
       headers: { origin: WEB_ORIGIN },
     });
     expect(duplicate.status()).toBe(202);
-    const { accessToken } = await duplicate.json() as { accessToken: string };
+    const { accessToken } = (await duplicate.json()) as { accessToken: string };
     const renamed = await request.patch(`${API_ORIGIN}/api/v1/users/me`, {
       data: { displayName: duplicateName },
       headers: { authorization: `Bearer ${accessToken}` },
@@ -62,7 +65,10 @@ test.describe('Authenticated account actions', () => {
     await expect(form.getByText(username, { exact: true })).toBeVisible();
   });
 
-  test('logs out only the current browser while a second device stays authenticated', async ({ browser, page }) => {
+  test('logs out only the current browser while a second device stays authenticated', async ({
+    browser,
+    page,
+  }) => {
     const username = await registerAndLogin(page);
     const secondDevice = await browser.newContext();
     try {
@@ -70,7 +76,10 @@ test.describe('Authenticated account actions', () => {
       await expect(secondPage.getByRole('heading', { name: '个人资料' })).toBeVisible();
       await page.getByRole('button', { name: '退出登录' }).click();
       await expect(page.getByRole('dialog')).toContainText('退出这台设备？');
-      await page.getByRole('dialog').getByRole('button', { name: '确认退出登录', exact: true }).click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '确认退出登录', exact: true })
+        .click();
       await expect(page).toHaveURL(/\/login/);
       await page.reload();
       await expect(page).toHaveURL(/\/login/);

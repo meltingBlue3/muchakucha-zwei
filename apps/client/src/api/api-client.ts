@@ -1,8 +1,4 @@
-import {
-  type ApiClient,
-  type CurrentUserDto,
-  type LoginDto,
-} from '@muchakucha/api-client';
+import { type ApiClient, type CurrentUserDto, type LoginDto } from '@muchakucha/api-client';
 
 import {
   type IssuedSession,
@@ -17,17 +13,11 @@ export class SessionRestoreError extends Error {
   }
 }
 
-export type GeneratedSessionClient = Pick<
-  ApiClient,
-  'getMe' | 'login' | 'refresh'
->;
+export type GeneratedSessionClient = Pick<ApiClient, 'getMe' | 'login' | 'refresh'>;
 
 export interface SessionApiClient {
   getCurrentUser(): Promise<CurrentUserDto>;
-  login(
-    credentials: LoginCredentials,
-    platform: LoginDto['platform'],
-  ): Promise<IssuedSession>;
+  login(credentials: LoginCredentials, platform: LoginDto['platform']): Promise<IssuedSession>;
   refreshNative(refreshToken: string): Promise<IssuedSession>;
   refreshWeb(): Promise<IssuedSession>;
 }
@@ -106,8 +96,7 @@ export function createSessionApiClient(
       return mapSessionRequest(() => client.getMe(accessToken));
     },
     login: (credentials, platform) => client.login({ ...credentials, platform }),
-    refreshNative: (refreshToken) =>
-      mapSessionRequest(() => client.refresh({ refreshToken })),
+    refreshNative: (refreshToken) => mapSessionRequest(() => client.refresh({ refreshToken })),
     refreshWeb: () => mapSessionRequest(() => client.refresh({})),
   };
 }

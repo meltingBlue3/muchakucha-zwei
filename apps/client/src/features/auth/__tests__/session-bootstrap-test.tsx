@@ -19,18 +19,40 @@ const householdId = '123e4567-e89b-12d3-a456-426614174000';
 const resourceId = '123e4567-e89b-12d3-a456-426614174001';
 const householdRoute = `/households/${householdId}`;
 const householdPageSuffixes = [
-  '', '/settings', '/today', '/labels',
-  '/tasks', '/tasks/new', `/tasks/${resourceId}`, `/tasks/${resourceId}/edit`,
-  '/events', '/events/new', `/events/${resourceId}`, `/events/${resourceId}/edit`,
-  '/notes', '/notes/new', `/notes/${resourceId}`, `/notes/${resourceId}/edit`,
-  `/tasks/${resourceId}/delete`, `/events/${resourceId}/delete`, `/notes/${resourceId}/delete`,
-  '/recurrence-rules', `/recurrence-rules/${resourceId}`, `/recurrence-rules/${resourceId}/edit`,
-  '/ownership/transfer', '/ownership/leave',
-  `/members/${resourceId}/role`, `/members/${resourceId}/remove`,
+  '',
+  '/settings',
+  '/today',
+  '/labels',
+  '/tasks',
+  '/tasks/new',
+  `/tasks/${resourceId}`,
+  `/tasks/${resourceId}/edit`,
+  '/events',
+  '/events/new',
+  `/events/${resourceId}`,
+  `/events/${resourceId}/edit`,
+  '/notes',
+  '/notes/new',
+  `/notes/${resourceId}`,
+  `/notes/${resourceId}/edit`,
+  `/tasks/${resourceId}/delete`,
+  `/events/${resourceId}/delete`,
+  `/notes/${resourceId}/delete`,
+  '/recurrence-rules',
+  `/recurrence-rules/${resourceId}`,
+  `/recurrence-rules/${resourceId}/edit`,
+  '/ownership/transfer',
+  '/ownership/leave',
+  `/members/${resourceId}/role`,
+  `/members/${resourceId}/remove`,
   `/invitations/${resourceId}/revoke`,
-  '/assistant', '/assistant/providers', '/assistant/providers/new',
-  `/assistant/providers/${resourceId}/edit`, `/assistant/providers/${resourceId}/delete`,
-  `/assistant/conversations/${resourceId}`, `/assistant/conversations/${resourceId}/delete`,
+  '/assistant',
+  '/assistant/providers',
+  '/assistant/providers/new',
+  `/assistant/providers/${resourceId}/edit`,
+  `/assistant/providers/${resourceId}/delete`,
+  `/assistant/conversations/${resourceId}`,
+  `/assistant/conversations/${resourceId}/delete`,
 ];
 
 function deferred<T>() {
@@ -55,12 +77,14 @@ function createTransport(
   };
 }
 
-async function renderBootstrap(options: {
-  fontsReady?: boolean;
-  intendedRoute?: string;
-  outcome?: Awaited<ReturnType<SessionTransport['restore']>>;
-  transport?: SessionTransport;
-} = {}) {
+async function renderBootstrap(
+  options: {
+    fontsReady?: boolean;
+    intendedRoute?: string;
+    outcome?: Awaited<ReturnType<SessionTransport['restore']>>;
+    transport?: SessionTransport;
+  } = {},
+) {
   const sessionStateStore = createSessionStateStore();
   const sessionTransport = options.transport ?? createTransport(options.outcome);
   const stateAtNavigation: unknown[] = [];
@@ -121,7 +145,10 @@ describe('session bootstrap contract', () => {
 
     await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith('/household-handoff'));
     expect(result.stateAtNavigation).toEqual([
-      { destination: '/household-handoff', state: { kind: 'authenticated', session: outcome.session } },
+      {
+        destination: '/household-handoff',
+        state: { kind: 'authenticated', session: outcome.session },
+      },
     ]);
   });
 
@@ -144,22 +171,28 @@ describe('session bootstrap contract', () => {
     expect(result.onRoute).not.toHaveBeenCalledWith('/household-handoff');
   });
 
-  test.each(householdPageSuffixes)('restores the current household page %s instead of the household handoff', async (suffix) => {
-    const intendedRoute = `${householdRoute}${suffix}`;
-    const result = await renderBootstrap({
-      intendedRoute,
-      outcome: { kind: 'authenticated', session: { accessToken: 'access-secret', currentUser } },
-    });
+  test.each(householdPageSuffixes)(
+    'restores the current household page %s instead of the household handoff',
+    async (suffix) => {
+      const intendedRoute = `${householdRoute}${suffix}`;
+      const result = await renderBootstrap({
+        intendedRoute,
+        outcome: { kind: 'authenticated', session: { accessToken: 'access-secret', currentUser } },
+      });
 
-    await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith(intendedRoute));
-  });
+      await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith(intendedRoute));
+    },
+  );
 
-  test.each(householdPageSuffixes)('preserves the household page %s when login is required', async (suffix) => {
-    const intendedRoute = `${householdRoute}${suffix}`;
-    const result = await renderBootstrap({ intendedRoute });
+  test.each(householdPageSuffixes)(
+    'preserves the household page %s when login is required',
+    async (suffix) => {
+      const intendedRoute = `${householdRoute}${suffix}`;
+      const result = await renderBootstrap({ intendedRoute });
 
-    await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith('/login', intendedRoute));
-  });
+      await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith('/login', intendedRoute));
+    },
+  );
 
   test.each([
     `${householdRoute}/calendar`,
@@ -216,13 +249,16 @@ describe('session bootstrap contract', () => {
     expect(result.sessionTransport.clear).not.toHaveBeenCalled();
   });
 
-  test.each(['https://attacker.test', '//attacker.test', '/households/../../profile', '/profile?next=unsafe'])(
-    'does not preserve an unsafe cold-start return route %s', async (intendedRoute) => {
-      const result = await renderBootstrap({ intendedRoute });
+  test.each([
+    'https://attacker.test',
+    '//attacker.test',
+    '/households/../../profile',
+    '/profile?next=unsafe',
+  ])('does not preserve an unsafe cold-start return route %s', async (intendedRoute) => {
+    const result = await renderBootstrap({ intendedRoute });
 
-      await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith('/login', undefined));
-    },
-  );
+    await waitFor(() => expect(result.onRoute).toHaveBeenCalledWith('/login', undefined));
+  });
 
   test.each(['timeout', 'dns', 'offline', 'server-5xx'])(
     'retains credentials and offers retry for %s restoration failure',
@@ -246,8 +282,9 @@ describe('session bootstrap contract', () => {
     expect(sanitizeIntendedRoute('/profile')).toBe('/profile');
     expect(sanitizeIntendedRoute('/household-handoff')).toBe('/household-handoff');
     expect(sanitizeIntendedRoute('/households')).toBe('/households');
-    expect(sanitizeIntendedRoute('/households/123e4567-e89b-12d3-a456-426614174000/settings'))
-      .toBe('/households/123e4567-e89b-12d3-a456-426614174000/settings');
+    expect(sanitizeIntendedRoute('/households/123e4567-e89b-12d3-a456-426614174000/settings')).toBe(
+      '/households/123e4567-e89b-12d3-a456-426614174000/settings',
+    );
     expect(sanitizeIntendedRoute('/inbox')).toBe('/inbox');
     expect(sanitizeIntendedRoute('/settings')).toBe('/settings');
     expect(sanitizeIntendedRoute('/reminders')).toBe('/reminders');

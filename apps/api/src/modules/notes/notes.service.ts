@@ -1,6 +1,11 @@
 import { lockContent, replaceLabels } from '../shared/edit-version.js';
 import { labelsByName } from '../shared/labels-by-name.js';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { labelResponse, type LabelRow } from '../labels/starter-labels.js';
@@ -63,10 +68,15 @@ export class NotesService {
 
   private async requireMember(actorId: string, householdId: string): Promise<void> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
   }
 
-  private canMutate(actorRole: 'OWNER' | 'ADMIN' | 'MEMBER', noteCreatorId: string, actorId: string): boolean {
+  private canMutate(
+    actorRole: 'OWNER' | 'ADMIN' | 'MEMBER',
+    noteCreatorId: string,
+    actorId: string,
+  ): boolean {
     if (actorRole === 'MEMBER') return noteCreatorId === actorId;
     return true;
   }
@@ -77,14 +87,21 @@ export class NotesService {
     input: CreateNoteDto,
   ): Promise<NoteResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const trimmedTitle = input.title.trim();
     if (trimmedTitle.length < TITLE_MIN || trimmedTitle.length > TITLE_MAX) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'title', codes: ['length'], message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.` }],
+        details: [
+          {
+            field: 'title',
+            codes: ['length'],
+            message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.`,
+          },
+        ],
       });
     }
 
@@ -107,12 +124,10 @@ export class NotesService {
     return this.toResponse(note);
   }
 
-  async list(
-    actorId: string,
-    householdId: string,
-  ): Promise<NoteListResponseDto> {
+  async list(actorId: string, householdId: string): Promise<NoteListResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const notes = await this.prisma.note.findMany({
       where: { householdId },
@@ -128,13 +143,10 @@ export class NotesService {
     };
   }
 
-  async getById(
-    actorId: string,
-    householdId: string,
-    noteId: string,
-  ): Promise<NoteResponseDto> {
+  async getById(actorId: string, householdId: string, noteId: string): Promise<NoteResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const note = await this.prisma.note.findUnique({ where: { id: noteId }, include: withLabels });
     if (note === null || note.householdId !== householdId) throw noteNotFound();
@@ -148,7 +160,8 @@ export class NotesService {
     input: UpdateNoteDto,
   ): Promise<NoteResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const note = await this.prisma.note.findUnique({ where: { id: noteId } });
     if (note === null || note.householdId !== householdId) {
@@ -174,7 +187,9 @@ export class NotesService {
     const updated = await this.prisma.$transaction(async (tx) => {
       const updatedAt = await lockContent(tx, 'note', householdId, noteId, input);
       return tx.note.update({
-        where: { id: noteId }, data: { ...data, updatedAt, updatedBy: actorId }, include: withLabels,
+        where: { id: noteId },
+        data: { ...data, updatedAt, updatedBy: actorId },
+        include: withLabels,
       });
     });
 
@@ -200,7 +215,7 @@ export class NotesService {
       return tx.note.update({
         where: { id: noteId },
         data: {
-          pinnedAt: pinned ? current.pinnedAt ?? new Date() : null,
+          pinnedAt: pinned ? (current.pinnedAt ?? new Date()) : null,
           // Prisma's @updatedAt stamps every update with the current time
           // unless it is given a value. Writing the read one back keeps a pin
           // from counting as an edit, which would turn the next body save of
@@ -244,7 +259,8 @@ export class NotesService {
     expected?: { expectedUpdatedAt: string },
   ): Promise<void> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const note = await this.prisma.note.findUnique({ where: { id: noteId } });
     if (note === null || note.householdId !== householdId) {
@@ -258,7 +274,7 @@ export class NotesService {
       });
     }
 
-    await this.prisma.$transaction(async tx => {
+    await this.prisma.$transaction(async (tx) => {
       await lockContent(tx, 'note', householdId, noteId, expected);
       await tx.note.delete({ where: { id: noteId } });
     });

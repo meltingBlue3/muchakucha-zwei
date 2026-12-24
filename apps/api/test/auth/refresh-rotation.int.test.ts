@@ -24,7 +24,12 @@ async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> 
 
 async function insertSession(
   token: string,
-  input: { absoluteExpired?: boolean; consumed?: boolean; refreshExpired?: boolean; revoked?: boolean } = {},
+  input: {
+    absoluteExpired?: boolean;
+    consumed?: boolean;
+    refreshExpired?: boolean;
+    revoked?: boolean;
+  } = {},
 ): Promise<{ sessionId: string; tokenId: string }> {
   return withDatabase(async (client) => {
     const user = await client.query<{ id: string }>(
@@ -33,18 +38,28 @@ async function insertSession(
       [`${token}`],
     );
     const createdAt = input.absoluteExpired ? new Date(Date.now() - 100_000) : new Date();
-    const absoluteEndsAt = input.absoluteExpired ? new Date(Date.now() - 50_000) : new Date(Date.now() + 90 * 86_400_000);
+    const absoluteEndsAt = input.absoluteExpired
+      ? new Date(Date.now() - 50_000)
+      : new Date(Date.now() + 90 * 86_400_000);
     const session = await client.query<{ id: string }>(
       `INSERT INTO "AuthSession" ("user_id", "created_at", "last_seen_at", "absolute_ends_at", "revoked_at")
        VALUES ($1, $2, $2, $3, $4) RETURNING "id"`,
       [user.rows[0]!.id, createdAt, absoluteEndsAt, input.revoked ? new Date() : null],
     );
     const tokenCreatedAt = input.refreshExpired ? new Date(Date.now() - 100_000) : createdAt;
-    const expiresAt = input.refreshExpired ? new Date(Date.now() - 50_000) : new Date(Date.now() + 30 * 86_400_000);
+    const expiresAt = input.refreshExpired
+      ? new Date(Date.now() - 50_000)
+      : new Date(Date.now() + 30 * 86_400_000);
     const refresh = await client.query<{ id: string }>(
       `INSERT INTO "RefreshToken" ("session_id", "token_hash", "created_at", "expires_at", "consumed_at")
        VALUES ($1, $2, $3, $4, $5) RETURNING "id"`,
-      [session.rows[0]!.id, hashToken(token), tokenCreatedAt, expiresAt, input.consumed ? new Date() : null],
+      [
+        session.rows[0]!.id,
+        hashToken(token),
+        tokenCreatedAt,
+        expiresAt,
+        input.consumed ? new Date() : null,
+      ],
     );
     return { sessionId: session.rows[0]!.id, tokenId: refresh.rows[0]!.id };
   });
@@ -54,17 +69,20 @@ let app: NestFastifyApplication;
 let requestAddress = 1;
 
 async function refresh(input: { refreshToken?: string; cookie?: string; origin?: string }) {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/auth/refresh',
-    headers: {
-      'content-type': 'application/json',
-      ...(input.cookie ? { cookie: input.cookie } : {}),
-      ...(input.origin ? { origin: input.origin } : {}),
-    },
-    payload: input.refreshToken === undefined ? {} : { refreshToken: input.refreshToken },
-    remoteAddress: `127.30.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      headers: {
+        'content-type': 'application/json',
+        ...(input.cookie ? { cookie: input.cookie } : {}),
+        ...(input.origin ? { origin: input.origin } : {}),
+      },
+      payload: input.refreshToken === undefined ? {} : { refreshToken: input.refreshToken },
+      remoteAddress: `127.30.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
+    });
   return response;
 }
 
@@ -94,35 +112,48 @@ describe('refresh rotation API contract', () => {
     const fixture = await insertSession(token);
     const response = await refresh({ refreshToken: token });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ accessToken: expect.any(String), refreshToken: expect.any(String) });
+    expect(response.json()).toMatchObject({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
     await withDatabase(async (client) => {
       const rows = await client.query<{
-        id: string; parent_id: string | null; token_hash: string; consumed_at: Date | null;
-      }>(`SELECT "id", "parent_id", "token_hash", "consumed_at" FROM "RefreshToken" ORDER BY "created_at", "id"`);
+        id: string;
+        parent_id: string | null;
+        token_hash: string;
+        consumed_at: Date | null;
+      }>(
+        `SELECT "id", "parent_id", "token_hash", "consumed_at" FROM "RefreshToken" ORDER BY "created_at", "id"`,
+      );
       expect(rows.rows).toHaveLength(2);
       const predecessor = rows.rows.find(({ id }) => id === fixture.tokenId)!;
       const successor = rows.rows.find(({ id }) => id !== fixture.tokenId)!;
       expect(predecessor.consumed_at).not.toBeNull();
       expect(successor.parent_id).toBe(predecessor.id);
       expect(successor.token_hash.trim()).toBe(hashToken(response.json().refreshToken));
-      expect(rows.rows.map(({ token_hash }) => token_hash)).not.toContain(response.json().refreshToken);
+      expect(rows.rows.map(({ token_hash }) => token_hash)).not.toContain(
+        response.json().refreshToken,
+      );
     });
   });
 
   test.each([
     ['expired', { refreshExpired: true }],
     ['revoked', { revoked: true }],
-  ] as const)('rejects a %s refresh token without issuing successor credentials', async (_kind, options) => {
-    const token = `${_kind}-refresh-token`;
-    await insertSession(token, options);
-    const response = await refresh({ refreshToken: token });
-    expect(response.statusCode).toBe(401);
-    expect(response.json().error.code).toBe('INVALID_REFRESH_TOKEN');
-    await withDatabase(async (client) => {
-      const result = await client.query(`SELECT 1 FROM "RefreshToken"`);
-      expect(result.rows).toHaveLength(1);
-    });
-  });
+  ] as const)(
+    'rejects a %s refresh token without issuing successor credentials',
+    async (_kind, options) => {
+      const token = `${_kind}-refresh-token`;
+      await insertSession(token, options);
+      const response = await refresh({ refreshToken: token });
+      expect(response.statusCode).toBe(401);
+      expect(response.json().error.code).toBe('INVALID_REFRESH_TOKEN');
+      await withDatabase(async (client) => {
+        const result = await client.query(`SELECT 1 FROM "RefreshToken"`);
+        expect(result.rows).toHaveLength(1);
+      });
+    },
+  );
 
   test('rejects an unknown refresh token without issuing credentials', async () => {
     const response = await refresh({ refreshToken: 'unknown-refresh-token' });
@@ -140,7 +171,8 @@ describe('refresh rotation API contract', () => {
     expect(replay.json().error.code).toBe('REFRESH_REPLAYED');
     await withDatabase(async (client) => {
       const session = await client.query<{ revoked_at: Date | null; compromised_at: Date | null }>(
-        `SELECT "revoked_at", "compromised_at" FROM "AuthSession" WHERE "id" = $1`, [fixture.sessionId],
+        `SELECT "revoked_at", "compromised_at" FROM "AuthSession" WHERE "id" = $1`,
+        [fixture.sessionId],
       );
       expect(session.rows[0]!.revoked_at).not.toBeNull();
       expect(session.rows[0]!.compromised_at).not.toBeNull();
@@ -173,7 +205,8 @@ describe('refresh rotation API contract', () => {
     expect(responses.filter(({ statusCode }) => statusCode === 401)).toHaveLength(1);
     await withDatabase(async (client) => {
       const session = await client.query<{ revoked_at: Date | null; compromised_at: Date | null }>(
-        `SELECT "revoked_at", "compromised_at" FROM "AuthSession" WHERE "id" = $1`, [fixture.sessionId],
+        `SELECT "revoked_at", "compromised_at" FROM "AuthSession" WHERE "id" = $1`,
+        [fixture.sessionId],
       );
       expect(session.rows[0]!.revoked_at).not.toBeNull();
       expect(session.rows[0]!.compromised_at).not.toBeNull();
@@ -206,13 +239,19 @@ describe('refresh rotation API contract', () => {
   test('accepts one credential source and rejects ambiguous, missing, or cross-platform transport', async () => {
     await insertSession('web-token');
     const ambiguous = await refresh({
-      refreshToken: 'native-token', cookie: 'mk_refresh_dev=web-token', origin: allowedOrigin,
+      refreshToken: 'native-token',
+      cookie: 'mk_refresh_dev=web-token',
+      origin: allowedOrigin,
     });
     const missing = await refresh({});
     const nativeOrigin = await refresh({ refreshToken: 'web-token', origin: allowedOrigin });
     const webNoOrigin = await refresh({ cookie: 'mk_refresh_dev=web-token' });
-    expect([ambiguous.statusCode, missing.statusCode, nativeOrigin.statusCode, webNoOrigin.statusCode])
-      .toEqual([400, 400, 400, 400]);
+    expect([
+      ambiguous.statusCode,
+      missing.statusCode,
+      nativeOrigin.statusCode,
+      webNoOrigin.statusCode,
+    ]).toEqual([400, 400, 400, 400]);
   });
 
   test('rotates Web cookie credentials without exposing refresh material in JSON', async () => {

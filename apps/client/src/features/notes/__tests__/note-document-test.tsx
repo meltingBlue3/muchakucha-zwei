@@ -29,7 +29,11 @@ jest.mock('expo-router', () => ({
     getState: () => ({
       routes: [
         { key: 'list-key', name: 'households/[id]/notes/index', params: { id: 'home' } },
-        { key: 'note-route-key', name: 'households/[id]/notes/[noteId]/index', params: { id: 'home', noteId: 'note-1' } },
+        {
+          key: 'note-route-key',
+          name: 'households/[id]/notes/[noteId]/index',
+          params: { id: 'home', noteId: 'note-1' },
+        },
       ],
     }),
     setOptions: jest.fn(),
@@ -46,7 +50,9 @@ jest.mock('../note-window', () => {
     NoteWindow: (props: Parameters<typeof actual.NoteWindow>[0]) => {
       React.useEffect(() => {
         mockState.windowMounts++;
-        return () => { mockState.windowUnmounts++; };
+        return () => {
+          mockState.windowUnmounts++;
+        };
       }, []);
       return React.createElement(actual.NoteWindow, props);
     },
@@ -58,7 +64,11 @@ jest.mock('expo-blur', () => {
   const { View: NativeView } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     BlurTargetView: React.forwardRef((props: Record<string, unknown>, ref: unknown) =>
-      React.createElement(NativeView, { ...props, ref, testID: typeof props.testID === 'string' ? props.testID : 'blur-target' } as never),
+      React.createElement(NativeView, {
+        ...props,
+        ref,
+        testID: typeof props.testID === 'string' ? props.testID : 'blur-target',
+      } as never),
     ),
     BlurView: (props: Record<string, unknown>) => React.createElement(NativeView, props),
   };
@@ -66,13 +76,26 @@ jest.mock('expo-blur', () => {
 
 jest.mock('../note-editor-dom', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { View: NativeView, Text: NativeText } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { View: NativeView, Text: NativeText } =
+    jest.requireActual<typeof import('react-native')>('react-native');
   return {
     __esModule: true,
-    default: ({ initialTitle, onReady }: { initialTitle: string; onReady: () => Promise<void> }) => {
+    default: ({
+      initialTitle,
+      onReady,
+    }: {
+      initialTitle: string;
+      onReady: () => Promise<void>;
+    }) => {
       mockState.onReady = onReady;
-      React.useEffect(() => { mockState.editorMounts++; }, []);
-      return React.createElement(NativeView, { testID: 'mock-note-editor' }, React.createElement(NativeText, null, initialTitle));
+      React.useEffect(() => {
+        mockState.editorMounts++;
+      }, []);
+      return React.createElement(
+        NativeView,
+        { testID: 'mock-note-editor' },
+        React.createElement(NativeText, null, initialTitle),
+      );
     },
   };
 });
@@ -98,7 +121,15 @@ jest.mock('../../households/household-context', () => ({
 }));
 
 const sampleLabel = (id: string, name: string): LabelListItemDto => ({
-  id, householdId: 'home', name, color: '#4C7537', systemKey: null, localizedNames: null, createdBy: 'user', createdAt: '2026-10-22T00:00:00.000Z', usage: { events: 0, tasks: 0, notes: 0 },
+  id,
+  householdId: 'home',
+  name,
+  color: '#4C7537',
+  systemKey: null,
+  localizedNames: null,
+  createdBy: 'user',
+  createdAt: '2026-10-22T00:00:00.000Z',
+  usage: { events: 0, tasks: 0, notes: 0 },
 });
 
 const sampleNote = (patch: Partial<NoteResponseDto> = {}): NoteResponseDto => ({
@@ -115,12 +146,17 @@ const sampleNote = (patch: Partial<NoteResponseDto> = {}): NoteResponseDto => ({
   ...patch,
 });
 
-const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 44, right: 0, bottom: 34, left: 0 } };
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 44, right: 0, bottom: 34, left: 0 },
+};
 
 let store: ReturnType<typeof createWorkspaceState>;
 
 beforeEach(() => {
-  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
+  jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 844, scale: 2, fontScale: 1 });
   store = createWorkspaceState();
   mockState.onReady = null;
   mockState.editorMounts = 0;
@@ -130,7 +166,11 @@ beforeEach(() => {
   mockGetHousehold.mockReset();
   mockListLabels.mockReset();
   mockSetNoteLabels.mockReset();
-  mockGetHousehold.mockResolvedValue({ id: 'home', name: '学习', members: [{ userId: 'user', displayName: 'kuroko' }] });
+  mockGetHousehold.mockResolvedValue({
+    id: 'home',
+    name: '学习',
+    members: [{ userId: 'user', displayName: 'kuroko' }],
+  });
 });
 
 afterEach(() => {
@@ -151,7 +191,11 @@ function renderNoteRoute() {
 
 test('keeps one NoteWindow mounted across loading and waits for the native editor before showing chrome', async () => {
   let resolveNote!: (note: NoteResponseDto) => void;
-  mockGetNote.mockReturnValue(new Promise<NoteResponseDto>(resolve => { resolveNote = resolve; }));
+  mockGetNote.mockReturnValue(
+    new Promise<NoteResponseDto>((resolve) => {
+      resolveNote = resolve;
+    }),
+  );
 
   const view = await renderNoteRoute();
   expect(mockState.windowMounts).toBe(1);
@@ -159,7 +203,9 @@ test('keeps one NoteWindow mounted across loading and waits for the native edito
   expect(view.getByLabelText('正在加载笔记')).toBeTruthy();
   expect(view.queryByRole('button', { name: '标签' })).toBeNull();
 
-  await act(async () => { resolveNote(sampleNote()); });
+  await act(async () => {
+    resolveNote(sampleNote());
+  });
 
   // Same NoteWindow stays mounted: no close/reopen modal flash between loading and loaded.
   expect(mockState.windowMounts).toBe(1);
@@ -169,7 +215,9 @@ test('keeps one NoteWindow mounted across loading and waits for the native edito
   expect(view.getByLabelText('正在加载笔记')).toBeTruthy();
   expect(view.queryByRole('button', { name: '标签' })).toBeNull();
 
-  await act(async () => { await mockState.onReady?.(); });
+  await act(async () => {
+    await mockState.onReady?.();
+  });
 
   expect(mockState.windowMounts).toBe(1);
   expect(mockState.windowUnmounts).toBe(0);
@@ -186,7 +234,9 @@ test('keeps a timed-out native editor covered and waits for the current attempt 
     await waitFor(() => expect(mockState.onReady).not.toBeNull());
     const staleReady = mockState.onReady;
 
-    await act(async () => { await jest.advanceTimersByTimeAsync(10_000); });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(10_000);
+    });
     expect(view.getByText('笔记编辑器未能启动，请重试。')).toBeTruthy();
     expect(view.queryByTestId('mock-note-editor')).toBeNull();
     expect(view.queryByRole('button', { name: '标签' })).toBeNull();
@@ -194,11 +244,15 @@ test('keeps a timed-out native editor covered and waits for the current attempt 
     await fireEvent.press(view.getByRole('button', { name: '重试' }));
     expect(mockState.windowMounts).toBe(1);
     expect(mockState.editorMounts).toBe(2);
-    await act(async () => { await staleReady?.(); });
+    await act(async () => {
+      await staleReady?.();
+    });
     expect(view.getByLabelText('正在加载笔记')).toBeTruthy();
     expect(view.queryByRole('button', { name: '标签' })).toBeNull();
 
-    await act(async () => { await mockState.onReady?.(); });
+    await act(async () => {
+      await mockState.onReady?.();
+    });
     expect(view.getByTestId('mock-note-editor')).toBeTruthy();
     expect(view.getByRole('button', { name: '标签' })).toBeTruthy();
   } finally {
@@ -210,11 +264,17 @@ test('disables 完成 while labels are loading or failed so existing labels cann
   const existing = sampleLabel('health', '健康');
   mockGetNote.mockResolvedValue(sampleNote({ labels: [existing] }));
   let rejectLabels!: (error: Error) => void;
-  mockListLabels.mockReturnValueOnce(new Promise((_resolve, reject) => { rejectLabels = reject; }));
+  mockListLabels.mockReturnValueOnce(
+    new Promise((_resolve, reject) => {
+      rejectLabels = reject;
+    }),
+  );
 
   const view = await renderNoteRoute();
   await waitFor(() => expect(mockState.onReady).not.toBeNull());
-  await act(async () => { await mockState.onReady?.(); });
+  await act(async () => {
+    await mockState.onReady?.();
+  });
 
   await fireEvent.press(view.getByRole('button', { name: '标签' }));
   expect(view.getByText('加载标签中…')).toBeTruthy();
@@ -223,7 +283,9 @@ test('disables 完成 while labels are loading or failed so existing labels cann
   await fireEvent.press(done);
   expect(mockSetNoteLabels).not.toHaveBeenCalled();
 
-  await act(async () => { rejectLabels(new Error('offline')); });
+  await act(async () => {
+    rejectLabels(new Error('offline'));
+  });
   expect(await view.findByText('标签没有加载成功。')).toBeTruthy();
   expect(view.getByRole('button', { name: '完成' }).props.accessibilityState.disabled).toBe(true);
   await fireEvent.press(view.getByRole('button', { name: '完成' }));
@@ -238,7 +300,9 @@ test('opening 标签 on a phone shows cached labels immediately and keeps the ed
 
   const view = await renderNoteRoute();
   await waitFor(() => expect(mockState.onReady).not.toBeNull());
-  await act(async () => { await mockState.onReady?.(); });
+  await act(async () => {
+    await mockState.onReady?.();
+  });
 
   await fireEvent.press(view.getByRole('button', { name: '标签' }));
 

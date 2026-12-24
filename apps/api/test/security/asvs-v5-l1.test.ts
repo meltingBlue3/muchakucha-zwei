@@ -10,8 +10,10 @@ const securityAssets = [asvsMapPath] as const;
 
 const EXPECTED_ASVS_SOURCE_URL =
   'https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv';
-const EXPECTED_ASVS_SOURCE_SHA256 = '98c8fe911b9edb403af8ee05d3ce8201ecac2659e313b053890a62847cdcf680';
-const EXPECTED_REQUIREMENTS_SHA256 = '14fdccac09d0c2276b41a7796cbf494aa60cc078766739a81a9ff7c150d86298';
+const EXPECTED_ASVS_SOURCE_SHA256 =
+  '98c8fe911b9edb403af8ee05d3ce8201ecac2659e313b053890a62847cdcf680';
+const EXPECTED_REQUIREMENTS_SHA256 =
+  '14fdccac09d0c2276b41a7796cbf494aa60cc078766739a81a9ff7c150d86298';
 
 const EXPECTED_IDS = [
   // Phase 1: account entry
@@ -126,10 +128,20 @@ describe('OWASP ASVS 5.0.0 L1 security evidence', () => {
     // one L1 NOT SATISFIED row. Validate that every row has a valid level and
     // applicability value.
     const validLevels = new Set(['L1', 'L2']);
-    const validApplicability = new Set(['Applicable', 'Defense-in-depth', 'NOT SATISFIED', 'Not applicable']);
+    const validApplicability = new Set([
+      'Applicable',
+      'Defense-in-depth',
+      'NOT SATISFIED',
+      'Not applicable',
+    ]);
     for (const row of rows) {
-      expect(validLevels.has(row.level), `${row.id}: level "${row.level}" is not L1 or L2`).toBe(true);
-      expect(validApplicability.has(row.applicability), `${row.id}: applicability "${row.applicability}" is invalid`).toBe(true);
+      expect(validLevels.has(row.level), `${row.id}: level "${row.level}" is not L1 or L2`).toBe(
+        true,
+      );
+      expect(
+        validApplicability.has(row.applicability),
+        `${row.id}: applicability "${row.applicability}" is invalid`,
+      ).toBe(true);
     }
 
     // L1 rows must have L1 level.
@@ -141,7 +153,9 @@ describe('OWASP ASVS 5.0.0 L1 security evidence', () => {
     }
 
     const byId = new Map(rows.map((row) => [row.id, row]));
-    const normalizedRequirements = EXPECTED_IDS.map((id) => `${id}\t${byId.get(id)!.requirement}\n`).join('');
+    const normalizedRequirements = EXPECTED_IDS.map(
+      (id) => `${id}\t${byId.get(id)!.requirement}\n`,
+    ).join('');
     expect(sha256(normalizedRequirements)).toBe(EXPECTED_REQUIREMENTS_SHA256);
   });
 
@@ -150,7 +164,10 @@ describe('OWASP ASVS 5.0.0 L1 security evidence', () => {
 
     for (const row of rows) {
       const absoluteTestPath = resolve(repoRoot, row.testPath);
-      expect(existsSync(absoluteTestPath), `${row.id} evidence path does not exist: ${row.testPath}`).toBe(true);
+      expect(
+        existsSync(absoluteTestPath),
+        `${row.id} evidence path does not exist: ${row.testPath}`,
+      ).toBe(true);
       expect(row.testPath).toMatch(/(?:\.test\.ts|\.spec\.ts)$/);
       expect(row.assertion.length, `${row.id} has no named assertion`).toBeGreaterThan(0);
       const testSource = readFileSync(absoluteTestPath, 'utf8');

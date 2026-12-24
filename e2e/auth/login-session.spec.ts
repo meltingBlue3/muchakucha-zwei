@@ -8,7 +8,11 @@ const currentUser = {
 
 async function mockCurrentUser(context: BrowserContext): Promise<void> {
   await context.route('**/api/v1/users/me', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(currentUser) }),
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(currentUser),
+    }),
   );
 }
 
@@ -34,7 +38,9 @@ test.describe('Web login and session restoration', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        headers: { 'set-cookie': 'mucha_refresh=session; HttpOnly; Path=/api/v1/auth; SameSite=None' },
+        headers: {
+          'set-cookie': 'mucha_refresh=session; HttpOnly; Path=/api/v1/auth; SameSite=None',
+        },
         body: JSON.stringify({ accessToken: 'login-access' }),
       });
     });
@@ -58,21 +64,31 @@ test.describe('Web login and session restoration', () => {
     const restored = await context.newPage();
     await restored.goto('/');
     await expect(restored).toHaveURL(/\/household-handoff/);
-    const storage = await restored.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }));
+    const storage = await restored.evaluate(() =>
+      JSON.stringify({ ...localStorage, ...sessionStorage }),
+    );
     expect(storage).not.toMatch(/refresh|token/i);
   });
 
-  test('keeps the session during a restoration availability failure and offers offline retry', async ({ context, page }) => {
+  test('keeps the session during a restoration availability failure and offers offline retry', async ({
+    context,
+    page,
+  }) => {
     await context.route('**/api/v1/auth/refresh', (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
     );
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: '暂时无法连接' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: '暂时无法连接' })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByRole('button', { name: '重试连接' })).toBeVisible();
     await expect(page).not.toHaveURL(/\/login/);
   });
 
-  test('clears a rejected session and preserves only a safe internal intended route', async ({ context, page }) => {
+  test('clears a rejected session and preserves only a safe internal intended route', async ({
+    context,
+    page,
+  }) => {
     await context.route('**/api/v1/auth/refresh', (route) =>
       route.fulfill({
         status: 401,
@@ -86,7 +102,10 @@ test.describe('Web login and session restoration', () => {
     await expect(page).not.toHaveURL(/https?%3A|javascript%3A/i);
   });
 
-  test('holds the branded splash until restoration resolves without flashing login', async ({ context, page }) => {
+  test('holds the branded splash until restoration resolves without flashing login', async ({
+    context,
+    page,
+  }) => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
     await mockCurrentUser(context);

@@ -28,7 +28,7 @@ function frequencySummary(rule: RecurrenceDto): string {
       const weekdays = [...new Set(rule.byWeekday ?? [])]
         .filter((weekday) => weekday >= 0 && weekday < 7)
         // Listed from Monday, so Sunday comes last as it does in the weekday picker.
-        .sort((left, right) => (left + 6) % 7 - (right + 6) % 7)
+        .sort((left, right) => ((left + 6) % 7) - ((right + 6) % 7))
         .map(weekdayName)
         .join('、');
       if (weekdays === '') return t(interval > 1 ? 'weeklyAnyInterval' : 'weeklyAny', { interval });
@@ -39,7 +39,10 @@ function frequencySummary(rule: RecurrenceDto): string {
     case 'yearly':
       return rule.lunar === undefined
         ? t(interval > 1 ? 'yearlyInterval' : 'yearly', { interval, month, day })
-        : t(interval > 1 ? 'lunarYearlyInterval' : 'lunarYearly', { interval, date: formatLunarAnchor(rule.lunar) });
+        : t(interval > 1 ? 'lunarYearlyInterval' : 'lunarYearly', {
+            interval,
+            date: formatLunarAnchor(rule.lunar),
+          });
     default:
       return t('repeat');
   }
@@ -61,13 +64,16 @@ export function formatRecurrenceSummary(
 
   return {
     summary,
-    clampNote: rule.freq === 'monthly' && day >= 29
-      ? t('clampMonth')
-      : rule.freq === 'yearly' && rule.lunar !== undefined
-        ? rule.lunar.day === 30 ? t('clampLunar') : null
-        : rule.freq === 'yearly' && month === 2 && day === 29
-          ? t('clampLeap')
-          : null,
+    clampNote:
+      rule.freq === 'monthly' && day >= 29
+        ? t('clampMonth')
+        : rule.freq === 'yearly' && rule.lunar !== undefined
+          ? rule.lunar.day === 30
+            ? t('clampLunar')
+            : null
+          : rule.freq === 'yearly' && month === 2 && day === 29
+            ? t('clampLeap')
+            : null,
     timeZoneNote:
       rule.timezone === deviceTimeZone ? null : t('timeZone', { timezone: rule.timezone }),
   };
@@ -82,7 +88,17 @@ interface RecurrenceSummaryProps {
 export function RecurrenceNotes({ rule, deviceTimeZone }: RecurrenceSummaryProps) {
   useTranslation('recurrence');
   const formatted = formatRecurrenceSummary(rule, deviceTimeZone);
-  const notes = [formatted.clampNote, formatted.timeZoneNote].filter((note): note is string => note !== null);
+  const notes = [formatted.clampNote, formatted.timeZoneNote].filter(
+    (note): note is string => note !== null,
+  );
   if (notes.length === 0) return null;
-  return <>{notes.map(note => <Text key={note} variant="caption" color="inkMuted">{note}</Text>)}</>;
+  return (
+    <>
+      {notes.map((note) => (
+        <Text key={note} variant="caption" color="inkMuted">
+          {note}
+        </Text>
+      ))}
+    </>
+  );
 }

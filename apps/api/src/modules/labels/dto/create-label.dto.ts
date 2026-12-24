@@ -17,13 +17,22 @@ export class CreateLabelDto {
 
 /** Labels have no updatedAt; the name and colour read before deleting are its version. Send both or neither. */
 export class DeleteLabelQueryDto {
-  @ApiPropertyOptional({ description: 'Name read before deleting; with expectedColor, a changed label returns 409 EDIT_CONFLICT.' })
-  @ValidateIf((query: DeleteLabelQueryDto) => query.expectedName !== undefined || query.expectedColor !== undefined)
+  @ApiPropertyOptional({
+    description:
+      'Name read before deleting; with expectedColor, a changed label returns 409 EDIT_CONFLICT.',
+  })
+  @ValidateIf(
+    (query: DeleteLabelQueryDto) =>
+      query.expectedName !== undefined || query.expectedColor !== undefined,
+  )
   @IsString()
   expectedName?: string;
 
   @ApiPropertyOptional({ description: 'Colour read before deleting; sent with expectedName.' })
-  @ValidateIf((query: DeleteLabelQueryDto) => query.expectedName !== undefined || query.expectedColor !== undefined)
+  @ValidateIf(
+    (query: DeleteLabelQueryDto) =>
+      query.expectedName !== undefined || query.expectedColor !== undefined,
+  )
   @IsString()
   expectedColor?: string;
 }
@@ -49,13 +58,22 @@ export class UpdateLabelDto {
  * and require both, which an inherited ValidateIf would let them skip.
  */
 export class UpdateLabelRequestDto extends UpdateLabelDto {
-  @ApiPropertyOptional({ description: 'Name read before editing; with expectedColor, a changed label returns 409 EDIT_CONFLICT.' })
-  @ValidateIf((input: UpdateLabelRequestDto) => input.expectedName !== undefined || input.expectedColor !== undefined)
+  @ApiPropertyOptional({
+    description:
+      'Name read before editing; with expectedColor, a changed label returns 409 EDIT_CONFLICT.',
+  })
+  @ValidateIf(
+    (input: UpdateLabelRequestDto) =>
+      input.expectedName !== undefined || input.expectedColor !== undefined,
+  )
   @IsString()
   expectedName?: string;
 
   @ApiPropertyOptional({ description: 'Colour read before editing; sent with expectedName.' })
-  @ValidateIf((input: UpdateLabelRequestDto) => input.expectedName !== undefined || input.expectedColor !== undefined)
+  @ValidateIf(
+    (input: UpdateLabelRequestDto) =>
+      input.expectedName !== undefined || input.expectedColor !== undefined,
+  )
   @IsString()
   expectedColor?: string;
 }
@@ -76,16 +94,29 @@ export class LabelResponseDto {
   @ApiProperty()
   householdId!: string;
 
-  @ApiProperty({ description: 'The label\'s own name. A starter label that keeps its default name reports the Chinese one here; see localizedNames.' })
+  @ApiProperty({
+    description:
+      "The label's own name. A starter label that keeps its default name reports the Chinese one here; see localizedNames.",
+  })
   name!: string;
 
   @ApiProperty()
   color!: string;
 
-  @ApiProperty({ enum: LABEL_SYSTEM_KEYS, nullable: true, description: 'The starter label this one began as, renamed or not. New birthdays are tagged with `birthday`.' })
+  @ApiProperty({
+    enum: LABEL_SYSTEM_KEYS,
+    nullable: true,
+    description:
+      'The starter label this one began as, renamed or not. New birthdays are tagged with `birthday`.',
+  })
   systemKey!: LabelSystemKey | null;
 
-  @ApiProperty({ type: () => LabelNamesDto, nullable: true, description: 'Set while a starter label keeps its default name: that name in each interface language, so apps show the reader\'s own.' })
+  @ApiProperty({
+    type: () => LabelNamesDto,
+    nullable: true,
+    description:
+      "Set while a starter label keeps its default name: that name in each interface language, so apps show the reader's own.",
+  })
   localizedNames!: LabelNamesDto | null;
 
   @ApiProperty()
@@ -107,7 +138,10 @@ export class LabelUsageDto {
 }
 
 export class LabelListItemDto extends LabelResponseDto {
-  @ApiProperty({ type: () => LabelUsageDto, description: 'Events, tasks and notes carrying the label; a recurring series counts once.' })
+  @ApiProperty({
+    type: () => LabelUsageDto,
+    description: 'Events, tasks and notes carrying the label; a recurring series counts once.',
+  })
   usage!: LabelUsageDto;
 }
 

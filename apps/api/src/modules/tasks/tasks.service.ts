@@ -2,9 +2,19 @@ import { lockTaskAssignments } from '../shared/task-assignment.js';
 import { labelsByName } from '../shared/labels-by-name.js';
 import { rowLabelIds, setSeriesLabels } from '../shared/series-labels.js';
 import { lockContent, replaceLabels } from '../shared/edit-version.js';
-import { readReminderChoice, readReminderChoices, writeReminderChoice } from '../shared/reminder-overrides.js';
+import {
+  readReminderChoice,
+  readReminderChoices,
+  writeReminderChoice,
+} from '../shared/reminder-overrides.js';
 import type { ReminderChoiceDto } from '../reminders/dto/reminder.dto.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import type {
@@ -68,9 +78,21 @@ interface TaskRow {
   recurrenceRuleId: string | null;
   occurrenceDate: Date | null;
   recurrenceRule: {
-    id: string; freq: string; interval: number; byWeekday: number[]; startsOn: Date; endsOn: Date | null;
-    count: number | null; timezone: string; materializedThrough: Date | null; updatedAt: Date; startTimeLocal: string | null;
-    durationMinutes: number | null; lunarMonth: number | null; lunarDay: number | null; occasion: string | null;
+    id: string;
+    freq: string;
+    interval: number;
+    byWeekday: number[];
+    startsOn: Date;
+    endsOn: Date | null;
+    count: number | null;
+    timezone: string;
+    materializedThrough: Date | null;
+    updatedAt: Date;
+    startTimeLocal: string | null;
+    durationMinutes: number | null;
+    lunarMonth: number | null;
+    lunarDay: number | null;
+    occasion: string | null;
     birthYear: number | null;
   } | null;
   labels: Array<{ label: LabelRow }>;
@@ -109,12 +131,20 @@ export class TasksService {
     return membership.role as 'ADMIN' | 'MEMBER';
   }
 
-  private canMutate(actorRole: 'OWNER' | 'ADMIN' | 'MEMBER', taskCreatorId: string, actorId: string): boolean {
+  private canMutate(
+    actorRole: 'OWNER' | 'ADMIN' | 'MEMBER',
+    taskCreatorId: string,
+    actorId: string,
+  ): boolean {
     if (actorRole === 'MEMBER') return taskCreatorId === actorId;
     return true; // OWNER or ADMIN
   }
 
-  private async validateAssigneeIds(tx: Prisma.TransactionClient, householdId: string, assigneeIds: string[]): Promise<void> {
+  private async validateAssigneeIds(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    assigneeIds: string[],
+  ): Promise<void> {
     if (assigneeIds.length === 0) return;
     const memberships = await tx.membership.findMany({
       where: { householdId, userId: { in: assigneeIds } },
@@ -123,7 +153,13 @@ export class TasksService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'assigneeIds', codes: ['not_household_member'], message: 'All assignees must be household members.' }],
+        details: [
+          {
+            field: 'assigneeIds',
+            codes: ['not_household_member'],
+            message: 'All assignees must be household members.',
+          },
+        ],
       });
     }
   }
@@ -136,14 +172,21 @@ export class TasksService {
     input: CreateTaskDto,
   ): Promise<TaskResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const trimmedTitle = input.title.trim();
     if (trimmedTitle.length < TITLE_MIN || trimmedTitle.length > TITLE_MAX) {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'title', codes: ['length'], message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.` }],
+        details: [
+          {
+            field: 'title',
+            codes: ['length'],
+            message: `Title must be ${TITLE_MIN}–${TITLE_MAX} characters.`,
+          },
+        ],
       });
     }
 
@@ -219,14 +262,20 @@ export class TasksService {
         await replaceLabels(tx, 'task', householdId, task.id, input.labelIds);
         await setSeriesLabels(tx, rule.id, input.labelIds ?? []);
         if (input.myReminder !== undefined) {
-          await writeReminderChoice(tx, actorId, 'task', { id: task.id, recurrenceRuleId: rule.id }, input.myReminder);
+          await writeReminderChoice(
+            tx,
+            actorId,
+            'task',
+            { id: task.id, recurrenceRuleId: rule.id },
+            input.myReminder,
+          );
         }
         return { taskId: task.id, ruleId: rule.id };
       });
       await this.generateNewSeries(created.ruleId);
       const task = await this.prisma.task.findUniqueOrThrow({
         where: { id: created.taskId },
-          include: { labels: labelsByName, assignees: true, recurrenceRule: true },
+        include: { labels: labelsByName, assignees: true, recurrenceRule: true },
       });
       return this.toResponse(task, await readReminderChoice(this.prisma, actorId, 'task', task));
     }
@@ -235,7 +284,16 @@ export class TasksService {
       await lockTaskAssignments(tx, householdId);
       await this.validateAssigneeIds(tx, householdId, assigneeIds);
       const created = await tx.task.create({
-        data: { householdId, title: trimmedTitle, description: input.description?.trim() || null, status: input.status ?? 'pending', priority: input.priority ?? 'medium', dueDate, createdBy: actorId, assignees: { create: assigneeIds.map((userId) => ({ userId })) } },
+        data: {
+          householdId,
+          title: trimmedTitle,
+          description: input.description?.trim() || null,
+          status: input.status ?? 'pending',
+          priority: input.priority ?? 'medium',
+          dueDate,
+          createdBy: actorId,
+          assignees: { create: assigneeIds.map((userId) => ({ userId })) },
+        },
       });
       await replaceLabels(tx, 'task', householdId, created.id, input.labelIds);
       if (input.myReminder !== undefined) {
@@ -256,7 +314,8 @@ export class TasksService {
     filters: ListFilters = {},
   ): Promise<TaskListResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
     return this.listAcross(actorId, [householdId], filters);
   }
 
@@ -280,7 +339,11 @@ export class TasksService {
     const [tasks, watermark] = await Promise.all([
       this.prisma.task.findMany({
         where,
-        orderBy: [{ priority: 'asc' }, { dueDate: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
+        orderBy: [
+          { priority: 'asc' },
+          { dueDate: { sort: 'asc', nulls: 'last' } },
+          { createdAt: 'desc' },
+        ],
         include: { labels: labelsByName, assignees: true, recurrenceRule: true },
       }),
       // The monotonic watermark means an ended rule's watermark is frozen
@@ -289,7 +352,10 @@ export class TasksService {
       // still active — scope the aggregate to rules that can still advance.
       this.prisma.recurrenceRule.aggregate({
         _min: { materializedThrough: true },
-        where: { householdId: { in: householdIds }, OR: [{ endsOn: null }, { endsOn: { gte: utcMidnightToday() } }] },
+        where: {
+          householdId: { in: householdIds },
+          OR: [{ endsOn: null }, { endsOn: { gte: utcMidnightToday() } }],
+        },
       }),
     ]);
 
@@ -301,13 +367,10 @@ export class TasksService {
     };
   }
 
-  async getById(
-    actorId: string,
-    householdId: string,
-    taskId: string,
-  ): Promise<TaskResponseDto> {
+  async getById(actorId: string, householdId: string, taskId: string): Promise<TaskResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const task = await this.prisma.task.findUnique({
       where: { id: taskId },
@@ -326,7 +389,8 @@ export class TasksService {
     input: UpdateTaskDto,
   ): Promise<TaskResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const task = await this.prisma.task.findUnique({ where: { id: taskId } });
     if (task === null || task.householdId !== householdId) {
@@ -399,7 +463,10 @@ export class TasksService {
     // form sends the old due date along. An occurrence that already has a
     // series ignores `recurrence`: a this-only edit sends the form's value
     // along, and series changes go through /series.
-    const plan = input.recurrence != null && task.recurrenceRuleId === null ? this.seriesPlan(input.recurrence) : null;
+    const plan =
+      input.recurrence != null && task.recurrenceRuleId === null
+        ? this.seriesPlan(input.recurrence)
+        : null;
     if (plan !== null) data.dueDate = plan.dueDate;
 
     const updated = await this.prisma.$transaction(async (tx) => {
@@ -408,7 +475,9 @@ export class TasksService {
       if (nextAssigneeIds !== null) {
         await this.validateAssigneeIds(tx, householdId, nextAssigneeIds);
         await tx.taskAssignee.deleteMany({ where: { taskId } });
-        await tx.taskAssignee.createMany({ data: nextAssigneeIds.map(userId => ({ taskId, userId })) });
+        await tx.taskAssignee.createMany({
+          data: nextAssigneeIds.map((userId) => ({ taskId, userId })),
+        });
       }
       await replaceLabels(tx, 'task', householdId, taskId, input.labelIds);
       if (plan !== null) {
@@ -427,22 +496,33 @@ export class TasksService {
         // The series starts with the labels this row now carries.
         await setSeriesLabels(tx, rule.id, await rowLabelIds(tx, 'task', taskId));
         // Everyone's reminder on a recurring occurrence lives on its series.
-        await tx.reminderOverride.updateMany({ where: { taskId }, data: { taskId: null, recurrenceRuleId: rule.id } });
+        await tx.reminderOverride.updateMany({
+          where: { taskId },
+          data: { taskId: null, recurrenceRuleId: rule.id },
+        });
         Object.assign(data, { recurrenceRuleId: rule.id, occurrenceDate: plan.occurrenceDate });
       }
       return tx.task.update({
-        where: { id: taskId }, data: { ...data, updatedAt },
-          include: { labels: labelsByName, assignees: true, recurrenceRule: true },
+        where: { id: taskId },
+        data: { ...data, updatedAt },
+        include: { labels: labelsByName, assignees: true, recurrenceRule: true },
       });
     });
 
-    if (plan === null) return this.toResponse(updated, await readReminderChoice(this.prisma, actorId, 'task', updated));
+    if (plan === null)
+      return this.toResponse(
+        updated,
+        await readReminderChoice(this.prisma, actorId, 'task', updated),
+      );
     await this.generateNewSeries(updated.recurrenceRuleId!);
     const converted = await this.prisma.task.findUniqueOrThrow({
       where: { id: taskId },
       include: { labels: labelsByName, assignees: true, recurrenceRule: true },
     });
-    return this.toResponse(converted, await readReminderChoice(this.prisma, actorId, 'task', converted));
+    return this.toResponse(
+      converted,
+      await readReminderChoice(this.prisma, actorId, 'task', converted),
+    );
   }
 
   /**
@@ -455,7 +535,13 @@ export class TasksService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'recurrence.endsOn', codes: ['ends_on_and_count_mutually_exclusive'], message: '结束日期与重复次数只能二选一。' }],
+        details: [
+          {
+            field: 'recurrence.endsOn',
+            codes: ['ends_on_and_count_mutually_exclusive'],
+            message: '结束日期与重复次数只能二选一。',
+          },
+        ],
       });
     }
     const marks = resolveSeriesMarks(recurrence, null);
@@ -466,7 +552,10 @@ export class TasksService {
       interval,
       byWeekday: recurrence.byWeekday ?? [],
       startsOn,
-      endsOn: recurrence.endsOn === undefined ? null : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn'),
+      endsOn:
+        recurrence.endsOn === undefined
+          ? null
+          : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn'),
       count: recurrence.count ?? null,
       lunar: recurrence.lunar ?? null,
     });
@@ -474,11 +563,13 @@ export class TasksService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{
-          field: 'recurrence.endsOn',
-          codes: ['no_occurrence_in_range'],
-          message: '重复规则在结束日期前没有可生成的日期。',
-        }],
+        details: [
+          {
+            field: 'recurrence.endsOn',
+            codes: ['no_occurrence_in_range'],
+            message: '重复规则在结束日期前没有可生成的日期。',
+          },
+        ],
       });
     }
     const startTime = recurrence.startTimeLocal ?? null;
@@ -492,7 +583,8 @@ export class TasksService {
         interval,
         byWeekday: recurrence.byWeekday ?? [],
         startsOn: new Date(`${recurrence.startsOn}T00:00:00.000Z`),
-        endsOn: recurrence.endsOn === undefined ? null : new Date(`${recurrence.endsOn}T00:00:00.000Z`),
+        endsOn:
+          recurrence.endsOn === undefined ? null : new Date(`${recurrence.endsOn}T00:00:00.000Z`),
         count: recurrence.count ?? null,
         timezone: recurrence.timezone,
         startTimeLocal: startTime,
@@ -508,7 +600,9 @@ export class TasksService {
     try {
       const materialization = await this.materializer.materializeRule(ruleId);
       if (materialization.skipped) {
-        this.logger.warn(`rule ${ruleId} was locked when first saved; the scheduler will generate it`);
+        this.logger.warn(
+          `rule ${ruleId} was locked when first saved; the scheduler will generate it`,
+        );
       }
     } catch (error: unknown) {
       this.logger.error(`immediate materialization failed for rule ${ruleId}`, error);
@@ -522,7 +616,8 @@ export class TasksService {
     expected?: { expectedUpdatedAt: string; expectedRuleUpdatedAt?: string },
   ): Promise<void> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const task = await this.prisma.task.findUnique({ where: { id: taskId } });
     if (task === null || task.householdId !== householdId) {
@@ -564,21 +659,27 @@ export class TasksService {
       dueDate: row.dueDate?.toISOString() ?? null,
       recurrenceRuleId: row.recurrenceRuleId,
       occurrenceDate: row.occurrenceDate?.toISOString().slice(0, 10) ?? null,
-      recurrence: row.recurrenceRule === null ? null : {
-        id: row.recurrenceRule.id,
-        freq: row.recurrenceRule.freq,
-        interval: row.recurrenceRule.interval,
-        byWeekday: row.recurrenceRule.byWeekday,
-        startsOn: formatIsoDate(parseIsoDate(row.recurrenceRule.startsOn.toISOString().slice(0, 10))),
-        endsOn: row.recurrenceRule.endsOn?.toISOString().slice(0, 10) ?? null,
-        count: row.recurrenceRule.count,
-        timezone: row.recurrenceRule.timezone,
-        updatedAt: row.recurrenceRule.updatedAt.toISOString(),
-        materializedThrough: row.recurrenceRule.materializedThrough?.toISOString().slice(0, 10) ?? null,
-        startTimeLocal: row.recurrenceRule.startTimeLocal,
-        durationMinutes: row.recurrenceRule.durationMinutes,
-        ...seriesMarksResponse(row.recurrenceRule),
-      },
+      recurrence:
+        row.recurrenceRule === null
+          ? null
+          : {
+              id: row.recurrenceRule.id,
+              freq: row.recurrenceRule.freq,
+              interval: row.recurrenceRule.interval,
+              byWeekday: row.recurrenceRule.byWeekday,
+              startsOn: formatIsoDate(
+                parseIsoDate(row.recurrenceRule.startsOn.toISOString().slice(0, 10)),
+              ),
+              endsOn: row.recurrenceRule.endsOn?.toISOString().slice(0, 10) ?? null,
+              count: row.recurrenceRule.count,
+              timezone: row.recurrenceRule.timezone,
+              updatedAt: row.recurrenceRule.updatedAt.toISOString(),
+              materializedThrough:
+                row.recurrenceRule.materializedThrough?.toISOString().slice(0, 10) ?? null,
+              startTimeLocal: row.recurrenceRule.startTimeLocal,
+              durationMinutes: row.recurrenceRule.durationMinutes,
+              ...seriesMarksResponse(row.recurrenceRule),
+            },
       createdBy: row.createdBy,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),

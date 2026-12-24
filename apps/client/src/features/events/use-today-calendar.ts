@@ -13,8 +13,7 @@ type CalendarResult = {
 
 /** Whose events the grid counts: one household, or the households the 总览 includes. */
 export type TodayCalendarSource =
-  | { householdId: string | null | undefined }
-  | { overview: readonly string[] };
+  { householdId: string | null | undefined } | { overview: readonly string[] };
 
 export function useTodayCalendar(source: TodayCalendarSource, today: string, enabled: boolean) {
   const householdId = 'householdId' in source ? source.householdId : null;
@@ -36,17 +35,28 @@ export function useTodayCalendar(source: TodayCalendarSource, today: string, ena
   const key = [scope, included, range.start, range.end].join(':');
   const visibleResult = result?.key === key ? result : undefined;
 
-  const selectMonth = useCallback((year: number, month: number) => {
-    setSelection({ dayKey, month: new Date(year, month, 1) });
-  }, [dayKey]);
+  const selectMonth = useCallback(
+    (year: number, month: number) => {
+      setSelection({ dayKey, month: new Date(year, month, 1) });
+    },
+    [dayKey],
+  );
 
   const refresh = useCallback(async () => {
     if (!enabled || (!householdId && !included)) return;
     const request = ++requestGeneration.current;
-    setResult(previous => ({ key, status: 'loading', events: previous?.key === key ? previous.events : null }));
+    setResult((previous) => ({
+      key,
+      status: 'loading',
+      events: previous?.key === key ? previous.events : null,
+    }));
     const fail = () => {
       if (request !== requestGeneration.current) return;
-      setResult(previous => ({ key, status: 'error', events: previous?.key === key ? previous.events : null }));
+      setResult((previous) => ({
+        key,
+        status: 'error',
+        events: previous?.key === key ? previous.events : null,
+      }));
     };
 
     try {
@@ -61,7 +71,15 @@ export function useTodayCalendar(source: TodayCalendarSource, today: string, ena
       const end = parseDateValue(range.end);
       end.setDate(end.getDate() + 1);
       const { events } = householdId
-        ? await sessionApiClient.listEvents(token, householdId, range.start, toDateIso(end), undefined, undefined, true)
+        ? await sessionApiClient.listEvents(
+            token,
+            householdId,
+            range.start,
+            toDateIso(end),
+            undefined,
+            undefined,
+            true,
+          )
         : await sessionApiClient.listOverviewEvents(token, range.start, toDateIso(end), true);
       if (request === requestGeneration.current) setResult({ key, status: 'ready', events });
     } catch {
@@ -72,19 +90,30 @@ export function useTodayCalendar(source: TodayCalendarSource, today: string, ena
   // Opening a desktop detail can blur Today while leaving the grid usable.
   useEffect(() => {
     void refresh();
-    return () => { requestGeneration.current++; };
+    return () => {
+      requestGeneration.current++;
+    };
   }, [refresh]);
 
   const latestRefresh = useRef(refresh);
   latestRefresh.current = refresh;
   const hasFocusedOnce = useRef(false);
-  useFocusEffect(useCallback(() => {
-    if (!hasFocusedOnce.current) {
-      hasFocusedOnce.current = true;
-      return;
-    }
-    void latestRefresh.current();
-  }, []));
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFocusedOnce.current) {
+        hasFocusedOnce.current = true;
+        return;
+      }
+      void latestRefresh.current();
+    }, []),
+  );
 
-  return { month, range, selectMonth, refresh, events: visibleResult?.events ?? null, status: visibleResult?.status ?? 'loading' };
+  return {
+    month,
+    range,
+    selectMonth,
+    refresh,
+    events: visibleResult?.events ?? null,
+    status: visibleResult?.status ?? 'loading',
+  };
 }

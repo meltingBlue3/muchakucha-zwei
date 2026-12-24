@@ -8,7 +8,12 @@ import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const origin = 'http://127.0.0.1:8081';
 const password = 'password';
-const registration = { username: 'Family_member', password, confirmPassword: password, platform: 'native' };
+const registration = {
+  username: 'Family_member',
+  password,
+  confirmPassword: password,
+  platform: 'native',
+};
 let app: NestFastifyApplication;
 let requestAddress = 1;
 
@@ -22,14 +27,21 @@ async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> 
   }
 }
 
-async function post(path: string, payload: Record<string, unknown>, headers: Record<string, string> = {}) {
-  return app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/auth/${path}`,
-    headers: { 'content-type': 'application/json', ...headers },
-    payload,
-    remoteAddress: `127.51.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
-  });
+async function post(
+  path: string,
+  payload: Record<string, unknown>,
+  headers: Record<string, string> = {},
+) {
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/auth/${path}`,
+      headers: { 'content-type': 'application/json', ...headers },
+      payload,
+      remoteAddress: `127.51.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
+    });
 }
 
 beforeAll(async () => {
@@ -55,15 +67,26 @@ describe('username registration and login', () => {
   test('registers directly into a native session without an email or verification step', async () => {
     const response = await post('register', registration);
     expect(response.statusCode).toBe(202);
-    const credentials = response.json<{ code: string; accessToken: string; refreshToken: string }>();
+    const credentials = response.json<{
+      code: string;
+      accessToken: string;
+      refreshToken: string;
+    }>();
     expect(credentials).toEqual({
-      code: 'REGISTRATION_ACCEPTED', accessToken: expect.any(String), refreshToken: expect.any(String),
+      code: 'REGISTRATION_ACCEPTED',
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
     });
     expect(response.headers['set-cookie']).toBeUndefined();
 
-    const me = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET', url: '/api/v1/users/me', headers: { authorization: `Bearer ${credentials.accessToken}` },
-    });
+    const me = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: '/api/v1/users/me',
+        headers: { authorization: `Bearer ${credentials.accessToken}` },
+      });
     expect(me.statusCode).toBe(200);
     expect(me.json()).toMatchObject({ username: 'Family_member', displayName: 'Family_member' });
 
@@ -75,8 +98,12 @@ describe('username registration and login', () => {
       expect(result.rows).toHaveLength(1);
       expect(result.rows[0]!.password_hash).toMatch(/^\$argon2id\$/);
       expect(await argon2.verify(result.rows[0]!.password_hash, password)).toBe(true);
-      const tokens = await client.query<{ token_hash: string }>('SELECT "token_hash" FROM "RefreshToken"');
-      expect(tokens.rows).toEqual([{ token_hash: createHash('sha256').update(credentials.refreshToken).digest('hex') }]);
+      const tokens = await client.query<{ token_hash: string }>(
+        'SELECT "token_hash" FROM "RefreshToken"',
+      );
+      expect(tokens.rows).toEqual([
+        { token_hash: createHash('sha256').update(credentials.refreshToken).digest('hex') },
+      ]);
     });
 
     const refreshed = await post('refresh', { refreshToken: credentials.refreshToken });
@@ -87,7 +114,10 @@ describe('username registration and login', () => {
   test('issues Web refresh only in a bounded HttpOnly cookie and restores the registered session', async () => {
     const response = await post('register', { ...registration, platform: 'web' }, { origin });
     expect(response.statusCode).toBe(202);
-    expect(response.json()).toEqual({ code: 'REGISTRATION_ACCEPTED', accessToken: expect.any(String) });
+    expect(response.json()).toEqual({
+      code: 'REGISTRATION_ACCEPTED',
+      accessToken: expect.any(String),
+    });
     const cookie = response.headers['set-cookie'] as string;
     expect(cookie).toMatch(/^mk_refresh_dev=/);
     expect(cookie).toContain('Path=/api/v1/auth');
@@ -108,7 +138,11 @@ describe('username registration and login', () => {
     process.env.NODE_ENV = 'production';
     process.env.WEB_ORIGIN = 'https://family.example.test';
     try {
-      const response = await post('register', { ...registration, platform: 'web' }, { origin: 'https://family.example.test' });
+      const response = await post(
+        'register',
+        { ...registration, platform: 'web' },
+        { origin: 'https://family.example.test' },
+      );
       expect(response.statusCode).toBe(202);
       expect(response.headers['set-cookie']).toMatch(/^__Secure-mk_refresh=/);
       expect(response.headers['set-cookie']).toMatch(/HttpOnly; Secure; SameSite=Lax/i);
@@ -127,7 +161,9 @@ describe('username registration and login', () => {
       post('register', { ...registration, username: 'm\u00e9mber' }),
     ]);
     expect(responses.map(({ statusCode }) => statusCode).sort()).toEqual([202, 409]);
-    expect(responses.find(({ statusCode }) => statusCode === 409)!.json().error.code).toBe('USERNAME_TAKEN');
+    expect(responses.find(({ statusCode }) => statusCode === 409)!.json().error.code).toBe(
+      'USERNAME_TAKEN',
+    );
     await withDatabase(async (client) => {
       const users = await client.query('SELECT 1 FROM "User"');
       const sessions = await client.query('SELECT 1 FROM "AuthSession"');
@@ -139,18 +175,32 @@ describe('username registration and login', () => {
   test('accepts Unicode letters and digits and uses Unicode case normalization for login', async () => {
     for (const username of ['家庭123', 'İPEK', '𐐀bc', 'İ'.repeat(32)]) {
       expect((await post('register', { ...registration, username })).statusCode).toBe(202);
-      expect((await post('login', { username, password, platform: 'native' })).statusCode).toBe(200);
-      expect((await post('login', { username: username.toLowerCase(), password, platform: 'native' })).statusCode).toBe(200);
+      expect((await post('login', { username, password, platform: 'native' })).statusCode).toBe(
+        200,
+      );
+      expect(
+        (await post('login', { username: username.toLowerCase(), password, platform: 'native' }))
+          .statusCode,
+      ).toBe(200);
     }
-    expect((await post('register', { ...registration, username: '  Me\u0301Mber ' })).statusCode).toBe(202);
+    expect(
+      (await post('register', { ...registration, username: '  Me\u0301Mber ' })).statusCode,
+    ).toBe(202);
     const response = await post('login', { username: ' MÉMBER ', password, platform: 'native' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ accessToken: expect.any(String), refreshToken: expect.any(String) });
+    expect(response.json()).toEqual({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
   });
 
   test('returns generic invalid credentials for missing accounts and incorrect passwords', async () => {
     await post('register', registration);
-    const wrong = await post('login', { username: registration.username, password: 'wrong-password', platform: 'native' });
+    const wrong = await post('login', {
+      username: registration.username,
+      password: 'wrong-password',
+      platform: 'native',
+    });
     const missing = await post('login', { username: 'missing', password, platform: 'native' });
     expect([wrong.statusCode, missing.statusCode]).toEqual([401, 401]);
     expect(wrong.json().error).toEqual(missing.json().error);
@@ -186,7 +236,12 @@ describe('username registration and login', () => {
 
   test('rejects ambiguous login identities and mixed credential transports', async () => {
     const bodies = [
-      { username: registration.username, email: 'member@example.test', password, platform: 'native' },
+      {
+        username: registration.username,
+        email: 'member@example.test',
+        password,
+        platform: 'native',
+      },
       { password, platform: 'native' },
       { username: null, password, platform: 'native' },
     ];
@@ -203,35 +258,65 @@ describe('username registration and login', () => {
       ];
       for (const identity of invalidIdentityColumns) {
         const placeholders = identity.values.map((_, index) => `, $${index + 1}`).join('');
-        await expect(client.query(
-          `INSERT INTO "User" ("display_name", "password_hash"${identity.columns}) VALUES ('Member', '$argon2id$fixture'${placeholders})`,
-          identity.values,
-        )).rejects.toMatchObject({ code: '23502' });
+        await expect(
+          client.query(
+            `INSERT INTO "User" ("display_name", "password_hash"${identity.columns}) VALUES ('Member', '$argon2id$fixture'${placeholders})`,
+            identity.values,
+          ),
+        ).rejects.toMatchObject({ code: '23502' });
       }
     });
   });
 
   test('preserves password whitespace, case, and Unicode without truncation', async () => {
     const exactPassword = '  Aa密码👪 e\u0301  ';
-    expect((await post('register', {
-      ...registration, password: exactPassword, confirmPassword: exactPassword,
-    })).statusCode).toBe(202);
-    expect((await post('login', {
-      username: registration.username, password: exactPassword, platform: 'native',
-    })).statusCode).toBe(200);
-    for (const modified of [exactPassword.trim(), exactPassword.toLowerCase(), exactPassword.normalize('NFC')]) {
-      expect((await post('login', {
-        username: registration.username, password: modified, platform: 'native',
-      })).statusCode).toBe(401);
+    expect(
+      (
+        await post('register', {
+          ...registration,
+          password: exactPassword,
+          confirmPassword: exactPassword,
+        })
+      ).statusCode,
+    ).toBe(202);
+    expect(
+      (
+        await post('login', {
+          username: registration.username,
+          password: exactPassword,
+          platform: 'native',
+        })
+      ).statusCode,
+    ).toBe(200);
+    for (const modified of [
+      exactPassword.trim(),
+      exactPassword.toLowerCase(),
+      exactPassword.normalize('NFC'),
+    ]) {
+      expect(
+        (
+          await post('login', {
+            username: registration.username,
+            password: modified,
+            platform: 'native',
+          })
+        ).statusCode,
+      ).toBe(401);
     }
   });
 
   test('exposes no email verification, password recovery, or generated activation credentials', async () => {
     const openApi = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET', url: '/api/v1/openapi.json',
+      method: 'GET',
+      url: '/api/v1/openapi.json',
     });
     const paths = openApi.json<{ paths: Record<string, unknown> }>().paths;
-    for (const path of ['email-verifications/complete', 'email-verifications/resend', 'password-reset/request', 'password-reset/complete']) {
+    for (const path of [
+      'email-verifications/complete',
+      'email-verifications/resend',
+      'password-reset/request',
+      'password-reset/complete',
+    ]) {
       expect(paths).not.toHaveProperty(`/api/v1/auth/${path}`);
       expect((await post(path, {})).statusCode).toBe(404);
     }
@@ -247,14 +332,20 @@ describe('username registration and login', () => {
 
   test('rejects email-only registration and login without creating accounts or sessions', async () => {
     const registered = await post('register', {
-      email: 'legacy@example.test', displayName: 'Legacy', password, platform: 'native',
+      email: 'legacy@example.test',
+      displayName: 'Legacy',
+      password,
+      platform: 'native',
     });
-    const loggedIn = await post('login', { email: 'legacy@example.test', password, platform: 'native' });
+    const loggedIn = await post('login', {
+      email: 'legacy@example.test',
+      password,
+      platform: 'native',
+    });
     expect([registered.statusCode, loggedIn.statusCode]).toEqual([400, 400]);
     await withDatabase(async (client) => {
       expect((await client.query('SELECT 1 FROM "User"')).rows).toHaveLength(0);
       expect((await client.query('SELECT 1 FROM "AuthSession"')).rows).toHaveLength(0);
     });
   });
-
 });

@@ -11,7 +11,12 @@ export interface ReminderDefaults {
   alarm: boolean;
 }
 
-export const DEFAULT_REMINDER_SETTINGS: ReminderDefaults = { taskMinutesBefore: 0, eventMinutesBefore: 15, dateOnlyTime: '09:00', alarm: false };
+export const DEFAULT_REMINDER_SETTINGS: ReminderDefaults = {
+  taskMinutesBefore: 0,
+  eventMinutesBefore: 15,
+  dateOnlyTime: '09:00',
+  alarm: false,
+};
 
 export interface ReminderCandidate {
   key: string;
@@ -32,19 +37,33 @@ export interface ReminderCandidate {
   alarm: boolean | null;
 }
 
-export interface PlannedReminder extends Omit<ReminderCandidate, 'minutesBefore' | 'allDay' | 'alarm'> {
+export interface PlannedReminder
+  extends Omit<ReminderCandidate, 'minutesBefore' | 'allDay' | 'alarm'> {
   dateOnly: boolean;
   fireAt: Date;
   alarm: boolean;
 }
 
 /** Calendar date and minutes past midnight of an instant on the wall clock of `timeZone`. */
-export function wallClock(instant: Date, timeZone: string): { date: CalendarDate; minutes: number } {
+export function wallClock(
+  instant: Date,
+  timeZone: string,
+): { date: CalendarDate; minutes: number } {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(instant);
-  const part = (type: Intl.DateTimeFormatPartTypes): number => Number(parts.find(item => item.type === type)?.value);
-  return { date: { year: part('year'), month: part('month'), day: part('day') }, minutes: part('hour') * 60 + part('minute') };
+  const part = (type: Intl.DateTimeFormatPartTypes): number =>
+    Number(parts.find((item) => item.type === type)?.value);
+  return {
+    date: { year: part('year'), month: part('month'), day: part('day') },
+    minutes: part('hour') * 60 + part('minute'),
+  };
 }
 
 /**
@@ -68,16 +87,29 @@ export function planReminders(
     const clock = wallClock(candidate.at, options.timeZone);
     const dateOnly = candidate.kind === 'event' ? allDay : clock.minutes === 0;
     // The date-only time is itself the default for an item without a time.
-    const kindDefault = candidate.kind === 'task' ? defaults.taskMinutesBefore : defaults.eventMinutesBefore;
-    const minutes = minutesBefore === undefined ? kindDefault === null ? null : dateOnly ? 0 : kindDefault : minutesBefore;
+    const kindDefault =
+      candidate.kind === 'task' ? defaults.taskMinutesBefore : defaults.eventMinutesBefore;
+    const minutes =
+      minutesBefore === undefined
+        ? kindDefault === null
+          ? null
+          : dateOnly
+            ? 0
+            : kindDefault
+        : minutesBefore;
     if (minutes === null) continue;
-    const anchor = dateOnly ? localDateTimeToInstant(clock.date, hour, minute, options.timeZone) : candidate.at;
+    const anchor = dateOnly
+      ? localDateTimeToInstant(clock.date, hour, minute, options.timeZone)
+      : candidate.at;
     const fireAt = new Date(anchor.getTime() - minutes * 60_000);
     // A reminder whose moment has passed is not sent late.
     if (fireAt.getTime() <= now || fireAt.getTime() > until) continue;
     planned.push({ ...candidate, dateOnly, fireAt, alarm: alarm ?? defaults.alarm });
   }
   return planned
-    .sort((left, right) => left.fireAt.getTime() - right.fireAt.getTime() || left.key.localeCompare(right.key))
+    .sort(
+      (left, right) =>
+        left.fireAt.getTime() - right.fireAt.getTime() || left.key.localeCompare(right.key),
+    )
     .slice(0, options.limit ?? REMINDER_LIMIT);
 }

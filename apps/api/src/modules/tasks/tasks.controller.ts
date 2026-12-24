@@ -71,7 +71,12 @@ export class TasksController {
     @Query('assigneeId') assigneeId?: string,
     @Query('recurring') recurring?: string,
   ): Promise<TaskListResponseDto> {
-    return this.tasksService.list(request.auth.sub, householdId, { status, priority, assigneeId, recurring });
+    return this.tasksService.list(request.auth.sub, householdId, {
+      status,
+      priority,
+      assigneeId,
+      recurring,
+    });
   }
 
   @Get(':taskId')
@@ -107,6 +112,11 @@ export class TasksController {
     @Param('taskId', uuidParam) taskId: string,
     @Query() query: DeleteVersionQueryDto,
   ): Promise<void> {
-    await this.tasksService.delete(request.auth.sub, householdId, taskId, deletePrecondition(query));
+    await this.tasksService.delete(
+      request.auth.sub,
+      householdId,
+      taskId,
+      deletePrecondition(query),
+    );
   }
 }

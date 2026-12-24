@@ -18,7 +18,10 @@ const MAX_MERGES = 3;
 // The version edit-conflict.tsx records when a draft's own version is unknown: any save of it conflicts.
 const UNKNOWN_VERSION = '1970-01-01T00:00:00.000Z';
 
-export interface NoteContent { title: string; body: string }
+export interface NoteContent {
+  title: string;
+  body: string;
+}
 
 /**
  * - `idle`: a new note with nothing in it yet
@@ -27,7 +30,16 @@ export interface NoteContent { title: string; body: string }
  * - `offline` / `failed`: kept on this device and tried again later
  * - `conflict`, `deleted`, `sessionExpired`: saving waits for the person
  */
-export type NoteSaveStatus = 'idle' | 'saved' | 'saving' | 'unsaved' | 'offline' | 'failed' | 'conflict' | 'deleted' | 'sessionExpired';
+export type NoteSaveStatus =
+  | 'idle'
+  | 'saved'
+  | 'saving'
+  | 'unsaved'
+  | 'offline'
+  | 'failed'
+  | 'conflict'
+  | 'deleted'
+  | 'sessionExpired';
 
 export interface NoteConflict {
   /** The version someone else saved; null while it could not be read. */
@@ -50,20 +62,40 @@ interface Options {
   onReplace(content: NoteContent): void;
 }
 
-interface Payload { title: string | null; body: string }
-const payloadOf = (content: NoteContent): Payload => ({ title: noteTitle(content.title, content.body), body: content.body });
-const samePayload = (payload: Payload, note: { title: string; body?: string | null }) => payload.title === note.title && payload.body.trim() === (note.body ?? '').trim() && (payload.body.trim() === '' || payload.body === note.body);
+interface Payload {
+  title: string | null;
+  body: string;
+}
+const payloadOf = (content: NoteContent): Payload => ({
+  title: noteTitle(content.title, content.body),
+  body: content.body,
+});
+const samePayload = (payload: Payload, note: { title: string; body?: string | null }) =>
+  payload.title === note.title &&
+  payload.body.trim() === (note.body ?? '').trim() &&
+  (payload.body.trim() === '' || payload.body === note.body);
 const sameContent = (a: NoteContent, b: NoteContent) => a.title === b.title && a.body === b.body;
 /**
  * Kept beside a new note's draft while its first save is on its way. A reply
  * lost to a closed tab or a dropped connection leaves it behind, and the next
  * save looks for that note instead of creating a second one.
  */
-interface PendingCreate { at: string; title: string }
-const isPendingCreate = (value: unknown): value is PendingCreate => typeof value === 'object' && value !== null && typeof (value as PendingCreate).at === 'string' && typeof (value as PendingCreate).title === 'string';
+interface PendingCreate {
+  at: string;
+  title: string;
+}
+const isPendingCreate = (value: unknown): value is PendingCreate =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as PendingCreate).at === 'string' &&
+  typeof (value as PendingCreate).title === 'string';
 /** How far apart this device's clock and the server's may be when matching a lost create. */
 const CREATE_MATCH_MS = 10 * 60_000;
-const isDraft = (value: unknown): value is NoteContent => typeof value === 'object' && value !== null && typeof (value as NoteContent).title === 'string' && typeof (value as NoteContent).body === 'string';
+const isDraft = (value: unknown): value is NoteContent =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as NoteContent).title === 'string' &&
+  typeof (value as NoteContent).body === 'string';
 
 /**
  * Saves a note while it is written: after a pause, at once for a tick, and
@@ -86,7 +118,7 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
   function createEngine() {
     const self = {
       householdId,
-      id: noteId === 'new' ? null as string | null : noteId,
+      id: noteId === 'new' ? (null as string | null) : noteId,
       mounted: true,
       draft: { title: note?.title ?? '', body: note?.body ?? '' } as NoteContent,
       stored: note as NoteResponseDto | null,
@@ -103,7 +135,9 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
       again: false,
       status: 'idle' as NoteSaveStatus,
       restored: false,
-      prefix() { return `draft:${self.householdId}:notes:${self.id ?? 'new'}:`; },
+      prefix() {
+        return `draft:${self.householdId}:notes:${self.id ?? 'new'}:`;
+      },
     };
     const prefix = self.prefix();
     const draft: unknown = workspace.get(prefix + 'form');
@@ -164,28 +198,44 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
   const startRetry = useCallback(() => {
     const self = engine.current!;
     if (self.retry !== undefined || !self.mounted) return;
-    self.retry = setInterval(() => { void saveRef.current(); }, NOTE_SAVE_RETRY_MS);
+    self.retry = setInterval(() => {
+      void saveRef.current();
+    }, NOTE_SAVE_RETRY_MS);
   }, []);
 
   /** The note an earlier first save created, when its reply never arrived. */
-  const findLostCreate = useCallback(async (token: string): Promise<NoteResponseDto | null> => {
-    const self = engine.current!;
-    const pending: unknown = workspace.get(self.prefix() + 'creating');
-    if (!isPendingCreate(pending)) return null;
-    const session = sessionStateStore.get();
-    const me = session.kind === 'authenticated' ? session.session.currentUser?.id : undefined;
-    const at = Date.parse(pending.at);
-    const { notes } = await sessionApiClient.listNotes(token, self.householdId);
-    return notes.find(candidate => candidate.title === pending.title && (me === undefined || candidate.createdBy === me) && Math.abs(Date.parse(candidate.createdAt) - at) <= CREATE_MATCH_MS) ?? null;
-  }, [workspace]);
+  const findLostCreate = useCallback(
+    async (token: string): Promise<NoteResponseDto | null> => {
+      const self = engine.current!;
+      const pending: unknown = workspace.get(self.prefix() + 'creating');
+      if (!isPendingCreate(pending)) return null;
+      const session = sessionStateStore.get();
+      const me = session.kind === 'authenticated' ? session.session.currentUser?.id : undefined;
+      const at = Date.parse(pending.at);
+      const { notes } = await sessionApiClient.listNotes(token, self.householdId);
+      return (
+        notes.find(
+          (candidate) =>
+            candidate.title === pending.title &&
+            (me === undefined || candidate.createdBy === me) &&
+            Math.abs(Date.parse(candidate.createdAt) - at) <= CREATE_MATCH_MS,
+        ) ?? null
+      );
+    },
+    [workspace],
+  );
 
   const readLatest = useCallback(async (): Promise<NoteResponseDto | null> => {
     const self = engine.current!;
     if (self.id === null) return null;
     try {
       const token = await sessionTransport.getAccessToken();
-      return token === null ? null : await sessionApiClient.getNote(token, self.householdId, self.id);
-    } catch { return null; }
+      return token === null
+        ? null
+        : await sessionApiClient.getNote(token, self.householdId, self.id);
+    } catch {
+      return null;
+    }
   }, []);
 
   /** Someone else saved since this device's version: merge ticks, otherwise ask. */
@@ -195,14 +245,19 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     // Our own earlier save, for example one still running when the page was reopened.
     if (latest && samePayload(payloadOf(self.draft), latest)) {
       settle(latest);
-      self.ticks = []; self.edits = 0; self.merges = 0;
+      self.ticks = [];
+      self.edits = 0;
+      self.merges = 0;
       clearDraft();
       setStatus('saved');
       return;
     }
     if (latest && self.edits === 0 && self.ticks.length > 0 && self.merges < MAX_MERGES) {
       let body: string | null = latest.body ?? '';
-      for (const tick of self.ticks) { body = setChecklistItem(body, tick); if (body === null) break; }
+      for (const tick of self.ticks) {
+        body = setChecklistItem(body, tick);
+        if (body === null) break;
+      }
       if (body !== null) {
         self.merges++;
         settle(latest);
@@ -224,16 +279,24 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     if (self.timer !== undefined) clearTimeout(self.timer);
     self.timer = undefined;
     if (self.paused) return;
-    if (self.inFlight) { self.again = true; return self.inFlight; }
+    if (self.inFlight) {
+      self.again = true;
+      return self.inFlight;
+    }
     const sent = { ...self.draft };
     const payload = payloadOf(sent);
     if (payload.title === null) {
       // Nothing to save: an empty new note leaves no draft behind; an emptied note keeps its draft.
-      if (self.id === null) { workspace.clear(self.prefix()); setStatus('idle'); } else setStatus('unsaved');
+      if (self.id === null) {
+        workspace.clear(self.prefix());
+        setStatus('idle');
+      } else setStatus('unsaved');
       return;
     }
     if (self.stored && samePayload(payload, self.stored)) {
-      self.ticks = []; self.edits = 0; self.merges = 0;
+      self.ticks = [];
+      self.edits = 0;
+      self.merges = 0;
       clearDraft();
       stopRetry();
       setStatus('saved');
@@ -244,7 +307,10 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     setStatus('saving');
     const run = async () => {
       const token = await sessionTransport.getAccessToken();
-      if (token === null) { setStatus('sessionExpired'); return; }
+      if (token === null) {
+        setStatus('sessionExpired');
+        return;
+      }
       const title = payload.title!;
       try {
         if (self.id === null) {
@@ -255,18 +321,36 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
             self.id = lost.id;
             self.stored = lost;
             self.version = lost.updatedAt;
-            workspace.move(from, self.prefix(), (field, value) => field === 'creating' ? undefined : value);
+            workspace.move(from, self.prefix(), (field, value) =>
+              field === 'creating' ? undefined : value,
+            );
             if (self.mounted) callbacks.current.onCreated(lost);
-          } else workspace.set(self.prefix() + 'creating', { at: new Date().toISOString(), title } satisfies PendingCreate);
+          } else
+            workspace.set(self.prefix() + 'creating', {
+              at: new Date().toISOString(),
+              title,
+            } satisfies PendingCreate);
         }
-        const result = self.id === null
-          ? await sessionApiClient.createNote(token, self.householdId, payload.body.trim() ? { title, body: payload.body } : { title })
-          : self.stored && samePayload(payload, self.stored) ? self.stored
-            : await sessionApiClient.updateNote(token, self.householdId, self.id, { title, body: payload.body, expectedUpdatedAt: self.version || UNKNOWN_VERSION });
+        const result =
+          self.id === null
+            ? await sessionApiClient.createNote(
+                token,
+                self.householdId,
+                payload.body.trim() ? { title, body: payload.body } : { title },
+              )
+            : self.stored && samePayload(payload, self.stored)
+              ? self.stored
+              : await sessionApiClient.updateNote(token, self.householdId, self.id, {
+                  title,
+                  body: payload.body,
+                  expectedUpdatedAt: self.version || UNKNOWN_VERSION,
+                });
         if (self.id === null) {
           const from = self.prefix();
           self.id = result.id;
-          workspace.move(from, self.prefix(), (field, value) => field === 'creating' ? undefined : value);
+          workspace.move(from, self.prefix(), (field, value) =>
+            field === 'creating' ? undefined : value,
+          );
           if (self.mounted) callbacks.current.onCreated(result);
         }
         settle(result);
@@ -275,28 +359,49 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
         self.merges = 0;
         stopRetry();
         if (sameContent(self.draft, sent)) clearDraft();
-        else { writeDraft(); self.again = true; }
+        else {
+          writeDraft();
+          self.again = true;
+        }
         setStatus(self.again ? 'saving' : 'saved');
         notifyContentChanged(self.householdId);
       } catch (error: unknown) {
-        if (isEditConflict(error)) { await resolveConflict(); return; }
+        if (isEditConflict(error)) {
+          await resolveConflict();
+          return;
+        }
         if (error instanceof ApiClientError && error.status === 404 && self.id !== null) {
           self.paused = 'deleted';
           setStatus('deleted');
           return;
         }
-        if (error instanceof ApiClientError && error.status === 401) { setStatus('sessionExpired'); return; }
+        if (error instanceof ApiClientError && error.status === 401) {
+          setStatus('sessionExpired');
+          return;
+        }
         setStatus(error instanceof ApiClientError ? 'failed' : 'offline');
         startRetry();
       }
     };
     self.inFlight = run().finally(() => {
       self.inFlight = null;
-      if (self.again && !self.paused) { self.again = false; void saveRef.current(); }
-      else self.again = false;
+      if (self.again && !self.paused) {
+        self.again = false;
+        void saveRef.current();
+      } else self.again = false;
     });
     return self.inFlight;
-  }, [workspace, setStatus, clearDraft, stopRetry, settle, writeDraft, resolveConflict, startRetry, findLostCreate]);
+  }, [
+    workspace,
+    setStatus,
+    clearDraft,
+    stopRetry,
+    settle,
+    writeDraft,
+    resolveConflict,
+    startRetry,
+    findLostCreate,
+  ]);
   saveRef.current = save;
 
   const schedule = useCallback((delay: number) => {
@@ -304,7 +409,10 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     if (self.timer !== undefined) clearTimeout(self.timer);
     const fire = () => {
       // While words are being composed, wait for them.
-      if (self.composing) { self.timer = setTimeout(fire, delay); return; }
+      if (self.composing) {
+        self.timer = setTimeout(fire, delay);
+        return;
+      }
       self.timer = undefined;
       void saveRef.current();
     };
@@ -312,23 +420,29 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
   }, []);
 
   /** From the editor: an input method started or stopped composing. */
-  const composing = useCallback((active: boolean) => {
-    const self = engine.current!;
-    self.composing = active;
-    if (!active && self.timer !== undefined) schedule(NOTE_SAVE_IDLE_MS);
-  }, [schedule]);
+  const composing = useCallback(
+    (active: boolean) => {
+      const self = engine.current!;
+      self.composing = active;
+      if (!active && self.timer !== undefined) schedule(NOTE_SAVE_IDLE_MS);
+    },
+    [schedule],
+  );
 
   /** Every change from the editor: kept as a draft at once, saved after the pause (a tick right away). */
-  const change = useCallback((next: NoteEditorChange) => {
-    const self = engine.current!;
-    self.draft = { title: next.title, body: next.body };
-    writeDraft();
-    if (next.kind === 'tick' && next.tick) self.ticks.push(next.tick);
-    else self.edits++;
-    if (self.paused) return;
-    if (self.status !== 'offline' && self.status !== 'failed') setStatus('saving');
-    schedule(next.kind === 'tick' ? 0 : NOTE_SAVE_IDLE_MS);
-  }, [writeDraft, setStatus, schedule]);
+  const change = useCallback(
+    (next: NoteEditorChange) => {
+      const self = engine.current!;
+      self.draft = { title: next.title, body: next.body };
+      writeDraft();
+      if (next.kind === 'tick' && next.tick) self.ticks.push(next.tick);
+      else self.edits++;
+      if (self.paused) return;
+      if (self.status !== 'offline' && self.status !== 'failed') setStatus('saving');
+      schedule(next.kind === 'tick' ? 0 : NOTE_SAVE_IDLE_MS);
+    },
+    [writeDraft, setStatus, schedule],
+  );
 
   /** Save now: Ctrl Enter, and before the page closes or switches to another note. */
   const flush = useCallback(() => saveRef.current(), []);
@@ -336,11 +450,19 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
   const keepMine = useCallback(() => {
     void (async () => {
       const self = engine.current!;
-      const latest = conflictLatest.current ?? await readLatest();
-      if (!latest) { setStatus('offline'); startRetry(); self.paused = null; setConflict(null); return; }
+      const latest = conflictLatest.current ?? (await readLatest());
+      if (!latest) {
+        setStatus('offline');
+        startRetry();
+        self.paused = null;
+        setConflict(null);
+        return;
+      }
       settle(latest);
       self.paused = null;
-      self.ticks = []; self.edits = Math.max(1, self.edits); self.merges = 0;
+      self.ticks = [];
+      self.edits = Math.max(1, self.edits);
+      self.merges = 0;
       setConflict(null);
       writeDraft();
       await saveRef.current();
@@ -353,7 +475,9 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     if (!latest) return;
     settle(latest);
     self.paused = null;
-    self.ticks = []; self.edits = 0; self.merges = 0;
+    self.ticks = [];
+    self.edits = 0;
+    self.merges = 0;
     self.draft = { title: latest.title, body: latest.body ?? '' };
     clearDraft();
     setConflict(null);
@@ -369,8 +493,12 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     self.stored = null;
     self.version = '';
     self.paused = null;
-    self.ticks = []; self.edits = 1; self.merges = 0;
-    workspace.move(from, self.prefix(), (field, value) => field === 'baseVersion' || field === 'baseRuleVersion' ? undefined : value);
+    self.ticks = [];
+    self.edits = 1;
+    self.merges = 0;
+    workspace.move(from, self.prefix(), (field, value) =>
+      field === 'baseVersion' || field === 'baseRuleVersion' ? undefined : value,
+    );
     writeDraft();
     await saveRef.current();
   }, [workspace, writeDraft]);
@@ -380,9 +508,10 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     self.mounted = true;
     // A restored draft is saved like any change.
     if (self.restored) schedule(NOTE_SAVE_IDLE_MS);
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') { if (self.status === 'offline' || self.status === 'failed') void saveRef.current(); }
-      else if (self.timer !== undefined || self.status === 'saving') void saveRef.current();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        if (self.status === 'offline' || self.status === 'failed') void saveRef.current();
+      } else if (self.timer !== undefined || self.status === 'saving') void saveRef.current();
     });
     return () => {
       subscription.remove();
@@ -399,7 +528,9 @@ export function useNoteAutosave({ householdId, noteId, note, onCreated, onReplac
     status,
     /** The latest version known from the server, for who saved it last and when. */
     saved,
-    conflict: conflict ? { latest: conflict.latest, keepMine, takeLatest } satisfies NoteConflict : null,
+    conflict: conflict
+      ? ({ latest: conflict.latest, keepMine, takeLatest } satisfies NoteConflict)
+      : null,
     change,
     composing,
     flush,

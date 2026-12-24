@@ -9,7 +9,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 let app: NestFastifyApplication;
 let passwordHash: string;
@@ -59,7 +62,10 @@ async function request(
   payload?: unknown,
 ): Promise<ApiResponse> {
   payload = await fixtureEditPayload(method, `/api/v1${url}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
+    const snapshot = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
     return snapshot.json();
   });
   return (app.getHttpAdapter().getInstance() as any).inject({
@@ -79,7 +85,11 @@ async function createHousehold(accessToken: string, name: string): Promise<strin
   return (response.json() as { id: string }).id;
 }
 
-async function addMemberViaDb(householdId: string, actor: ActorFixture, role: 'ADMIN' | 'MEMBER'): Promise<void> {
+async function addMemberViaDb(
+  householdId: string,
+  actor: ActorFixture,
+  role: 'ADMIN' | 'MEMBER',
+): Promise<void> {
   await withDatabase(async (client) => {
     await client.query(
       `INSERT INTO "memberships" ("user_id", "household_id", "role") VALUES ($1, $2, $3)`,
@@ -95,10 +105,19 @@ function noteApi(
   path = '',
   payload?: unknown,
 ): Promise<ApiResponse> {
-  return request(actor.accessToken, method, `/households/${encodeURIComponent(householdId)}/notes${path}`, payload);
+  return request(
+    actor.accessToken,
+    method,
+    `/households/${encodeURIComponent(householdId)}/notes${path}`,
+    payload,
+  );
 }
 
-async function createNote(actor: ActorFixture, householdId: string, payload: unknown): Promise<string> {
+async function createNote(
+  actor: ActorFixture,
+  householdId: string,
+  payload: unknown,
+): Promise<string> {
   const response = await noteApi(actor, householdId, 'POST', '', payload);
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
@@ -180,7 +199,10 @@ describe('notes API contract', () => {
 
   test('stores a missing or blank body as null', async () => {
     const withoutBody = await noteApi(owner, householdId, 'POST', '', { title: '无正文' });
-    const blankBody = await noteApi(owner, householdId, 'POST', '', { title: '空白正文', body: '   ' });
+    const blankBody = await noteApi(owner, householdId, 'POST', '', {
+      title: '空白正文',
+      body: '   ',
+    });
 
     expect(withoutBody.statusCode).toBe(201);
     expect(withoutBody.json().body).toBeNull();
@@ -227,28 +249,42 @@ describe('notes API contract', () => {
 
     // Ordering by creation would keep the newer note first; only updatedAt
     // moves the edited one, so this fails if the sort regresses.
-    const edit = await noteApi(owner, householdId, 'PUT', `/${firstId}`, { title: '先建的（改过）' });
+    const edit = await noteApi(owner, householdId, 'PUT', `/${firstId}`, {
+      title: '先建的（改过）',
+    });
     expect(edit.statusCode).toBe(200);
 
     const response = await noteApi(member, householdId, 'GET');
 
     expect(response.statusCode).toBe(200);
-    expect(response.json().notes.map((note: { id: string }) => note.id)).toEqual([firstId, secondId]);
+    expect(response.json().notes.map((note: { id: string }) => note.id)).toEqual([
+      firstId,
+      secondId,
+    ]);
   });
 
   test('retrieves a note by id for any household member', async () => {
-    const noteId = await createNote(owner, householdId, { title: '家庭 Wi-Fi', body: '密码在冰箱上' });
+    const noteId = await createNote(owner, householdId, {
+      title: '家庭 Wi-Fi',
+      body: '密码在冰箱上',
+    });
 
     const response = await noteApi(member, householdId, 'GET', `/${noteId}`);
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ id: noteId, title: '家庭 Wi-Fi', body: '密码在冰箱上' });
+    expect(response.json()).toMatchObject({
+      id: noteId,
+      title: '家庭 Wi-Fi',
+      body: '密码在冰箱上',
+    });
   });
 
   test('updates only the provided fields', async () => {
     const noteId = await createNote(member, householdId, { title: '原标题', body: '原正文' });
 
-    const titleOnly = await noteApi(member, householdId, 'PUT', `/${noteId}`, { title: ' 新标题 ' });
+    const titleOnly = await noteApi(member, householdId, 'PUT', `/${noteId}`, {
+      title: ' 新标题 ',
+    });
     expect(titleOnly.statusCode).toBe(200);
     expect(titleOnly.json()).toMatchObject({ title: '新标题', body: '原正文' });
 
@@ -262,29 +298,54 @@ describe('notes API contract', () => {
 
     expect(created.statusCode).toBe(201);
     expect(created.json()).toMatchObject({ createdBy: member.userId, updatedBy: member.userId });
-    expect((await noteApi(owner, householdId, 'GET', `/${created.json().id}`)).json().updatedBy).toBe(member.userId);
+    expect(
+      (await noteApi(owner, householdId, 'GET', `/${created.json().id}`)).json().updatedBy,
+    ).toBe(member.userId);
   });
 
   test('records the member who saved a note last without changing its author', async () => {
-    const noteId = await createNote(member, householdId, { title: '共同的清单', body: '- [ ] 牛奶' });
+    const noteId = await createNote(member, householdId, {
+      title: '共同的清单',
+      body: '- [ ] 牛奶',
+    });
 
-    const update = await noteApi(otherMember, householdId, 'PUT', `/${noteId}`, { body: '- [x] 牛奶' });
+    const update = await noteApi(otherMember, householdId, 'PUT', `/${noteId}`, {
+      body: '- [x] 牛奶',
+    });
 
     expect(update.statusCode).toBe(200);
-    expect(update.json()).toMatchObject({ createdBy: member.userId, updatedBy: otherMember.userId });
+    expect(update.json()).toMatchObject({
+      createdBy: member.userId,
+      updatedBy: otherMember.userId,
+    });
     const stored = (await noteApi(member, householdId, 'GET', `/${noteId}`)).json();
-    expect(stored).toMatchObject({ body: '- [x] 牛奶', createdBy: member.userId, updatedBy: otherMember.userId });
-    const listed = (await noteApi(owner, householdId, 'GET')).json().notes.find((note: { id: string }) => note.id === noteId);
+    expect(stored).toMatchObject({
+      body: '- [x] 牛奶',
+      createdBy: member.userId,
+      updatedBy: otherMember.userId,
+    });
+    const listed = (await noteApi(owner, householdId, 'GET'))
+      .json()
+      .notes.find((note: { id: string }) => note.id === noteId);
     expect(listed.updatedBy).toBe(otherMember.userId);
   });
 
   test('a deleted account no longer shows as the last editor', async () => {
     const noteId = await createNote(member, householdId, { title: '有人改过' });
-    expect((await noteApi(otherMember, householdId, 'PUT', `/${noteId}`, { title: '有人改过了' })).statusCode).toBe(200);
+    expect(
+      (await noteApi(otherMember, householdId, 'PUT', `/${noteId}`, { title: '有人改过了' }))
+        .statusCode,
+    ).toBe(200);
 
-    await withDatabase((client) => client.query(`DELETE FROM "User" WHERE "id" = $1`, [otherMember.userId]));
+    await withDatabase((client) =>
+      client.query(`DELETE FROM "User" WHERE "id" = $1`, [otherMember.userId]),
+    );
 
-    expect((await noteApi(member, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({ title: '有人改过了', createdBy: member.userId, updatedBy: null });
+    expect((await noteApi(member, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({
+      title: '有人改过了',
+      createdBy: member.userId,
+      updatedBy: null,
+    });
   });
 
   test('rejects a whitespace-only title on update', async () => {
@@ -308,170 +369,358 @@ describe('notes API contract', () => {
     expect((await noteApi(member, householdId, 'GET')).json().total).toBe(0);
   });
 
-  test.each(['notes', 'tasks', 'events'])('%s requires a valid explicit edit version', async (resource) => {
-    const raw = (method: 'POST' | 'PUT' | 'GET', path: string, payload?: Record<string, unknown>) => app.getHttpAdapter().getInstance().inject({
-      method, url: `/api/v1/households/${householdId}/${resource}${path}`,
-      headers: { authorization: `Bearer ${member.accessToken}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-    const created = await raw('POST', '', { title: '不能无版本覆盖', ...(resource === 'events' ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' } : {}) });
-    expect(created.statusCode).toBe(201);
-    const base = created.json();
-    for (const version of [{}, { expectedUpdatedAt: null }, { expectedUpdatedAt: '' }, { expectedUpdatedAt: 'invalid' }]) {
-      const rejected = await raw('PUT', `/${base.id}`, { title: '不能写入', ...version });
-      expect(rejected.statusCode).toBe(400);
-      expect(rejected.json().error.code).toBe('VALIDATION_FAILED');
-      expect((await raw('GET', `/${base.id}`)).json()).toMatchObject({ title: base.title, updatedAt: base.updatedAt });
-    }
-  });
-
-  test.each(['tasks', 'events'])('%s requires both occurrence and rule versions for recurring edits', async (resource) => {
-    const raw = (method: 'POST' | 'PUT' | 'GET', path: string, payload?: Record<string, unknown>) => app.getHttpAdapter().getInstance().inject({
-      method, url: `/api/v1/households/${householdId}/${path}`,
-      headers: { authorization: `Bearer ${member.accessToken}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-    const today = new Date().toISOString().slice(0, 10);
-    const recurrence = { freq: 'daily', startsOn: today, timezone: 'UTC' };
-    const created = await raw('POST', resource, { title: '重复安排', recurrence, ...(resource === 'events' ? { startTime: `${today}T09:00:00Z`, endTime: `${today}T10:00:00Z` } : {}) });
-    expect(created.statusCode).toBe(201);
-    const base = created.json();
-    for (const suffix of ['', '/series']) {
-      for (const version of [{ expectedUpdatedAt: base.updatedAt }, { expectedUpdatedAt: base.updatedAt, expectedRuleUpdatedAt: null }, { expectedRuleUpdatedAt: base.recurrence.updatedAt }]) {
-        const rejected = await raw('PUT', `${resource}/${base.id}${suffix}`, { title: '不能写入', ...version });
+  test.each(['notes', 'tasks', 'events'])(
+    '%s requires a valid explicit edit version',
+    async (resource) => {
+      const raw = (
+        method: 'POST' | 'PUT' | 'GET',
+        path: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method,
+            url: `/api/v1/households/${householdId}/${resource}${path}`,
+            headers: { authorization: `Bearer ${member.accessToken}` },
+            ...(payload === undefined ? {} : { payload }),
+          });
+      const created = await raw('POST', '', {
+        title: '不能无版本覆盖',
+        ...(resource === 'events'
+          ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' }
+          : {}),
+      });
+      expect(created.statusCode).toBe(201);
+      const base = created.json();
+      for (const version of [
+        {},
+        { expectedUpdatedAt: null },
+        { expectedUpdatedAt: '' },
+        { expectedUpdatedAt: 'invalid' },
+      ]) {
+        const rejected = await raw('PUT', `/${base.id}`, { title: '不能写入', ...version });
         expect(rejected.statusCode).toBe(400);
         expect(rejected.json().error.code).toBe('VALIDATION_FAILED');
-        expect((await raw('GET', `${resource}/${base.id}`)).json()).toMatchObject({ title: base.title, updatedAt: base.updatedAt, recurrence: { updatedAt: base.recurrence.updatedAt } });
+        expect((await raw('GET', `/${base.id}`)).json()).toMatchObject({
+          title: base.title,
+          updatedAt: base.updatedAt,
+        });
       }
-    }
-    const rulePath = `recurrence-rules/${base.recurrenceRuleId}`;
-    const rejectedRule = await raw('PUT', rulePath, { recurrence });
-    expect(rejectedRule.statusCode).toBe(400);
-    expect((await raw('GET', rulePath)).json().updatedAt).toBe(base.recurrence.updatedAt);
-    const accepted = await raw('PUT', `${resource}/${base.id}`, { title: '有版本的修改', expectedUpdatedAt: base.updatedAt, expectedRuleUpdatedAt: base.recurrence.updatedAt });
-    expect(accepted.statusCode).toBe(200);
-    expect((await raw('GET', `${resource}/${base.id}`)).json().title).toBe('有版本的修改');
-  });
+    },
+  );
 
-  test.each(['notes', 'tasks', 'events'])('%s rejects stale and racing saves without changing related data', async (resource) => {
-    const request = async (method: 'POST' | 'GET' | 'PUT', path: string, payload?: Record<string, unknown>) => app.getHttpAdapter().getInstance().inject({
-      method, url: `/api/v1/households/${householdId}/${resource}${path}`,
-      headers: { authorization: `Bearer ${member.accessToken}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-    const initial = { title: '初始内容', ...(resource === 'events' ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' } : {}) };
-    const created = await request('POST', '', initial);
-    expect(created.statusCode).toBe(201);
-    const base = created.json();
-    let labelId: string | undefined;
-    if (resource !== 'notes') {
-      const label = await app.getHttpAdapter().getInstance().inject({ method: 'POST', url: `/api/v1/households/${householdId}/labels`, headers: { authorization: `Bearer ${owner.accessToken}` }, payload: { name: `${resource}-label`, color: '#B94736' } });
-      expect(label.statusCode).toBe(201);
-      labelId = label.json().id;
-    }
-    const writes = await Promise.all(['甲的修改', '乙的修改'].map(title => request('PUT', `/${base.id}`, { title, expectedUpdatedAt: base.updatedAt, ...(labelId ? { labelIds: [labelId] } : {}) })));
-    expect(writes.map(result => result.statusCode).sort()).toEqual([200, 409]);
-    expect(writes.find(result => result.statusCode === 409)!.json().error.code).toBe('EDIT_CONFLICT');
-    const winner = writes.find(result => result.statusCode === 200)!.json();
-    const stale = await request('PUT', `/${base.id}`, { title: '旧稿覆盖', expectedUpdatedAt: base.updatedAt, ...(resource === 'tasks' ? { assigneeIds: [owner.userId] } : {}), ...(labelId ? { labelIds: [] } : {}) });
-    expect(stale.statusCode).toBe(409);
-    const saved = (await request('GET', `/${base.id}`)).json();
-    expect(saved.title).toBe(winner.title);
-    expect(saved.updatedAt).toBe(winner.updatedAt);
-    if (resource === 'tasks') expect(saved.assigneeIds).toEqual([]);
-    if (labelId) {
-      expect(saved.labels.map((label: { id: string }) => label.id)).toEqual([labelId]);
-      const invalid = await request('PUT', `/${base.id}`, { title: 'Must roll back', expectedUpdatedAt: saved.updatedAt, labelIds: [randomUUID()], ...(resource === 'tasks' ? { assigneeIds: [owner.userId] } : {}) });
-      expect(invalid.statusCode).toBe(400);
-      expect((await request('GET', `/${base.id}`)).json()).toMatchObject({ title: saved.title, updatedAt: saved.updatedAt, ...(resource === 'tasks' ? { assigneeIds: [] } : {}) });
-    }
-    const reviewed = await request('PUT', `/${base.id}`, { title: '对照后整理', expectedUpdatedAt: saved.updatedAt });
-    expect(reviewed.statusCode).toBe(200);
-    expect((await request('GET', `/${base.id}`)).json().title).toBe('对照后整理');
-  });
+  test.each(['tasks', 'events'])(
+    '%s requires both occurrence and rule versions for recurring edits',
+    async (resource) => {
+      const raw = (
+        method: 'POST' | 'PUT' | 'GET',
+        path: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method,
+            url: `/api/v1/households/${householdId}/${path}`,
+            headers: { authorization: `Bearer ${member.accessToken}` },
+            ...(payload === undefined ? {} : { payload }),
+          });
+      const today = new Date().toISOString().slice(0, 10);
+      const recurrence = { freq: 'daily', startsOn: today, timezone: 'UTC' };
+      const created = await raw('POST', resource, {
+        title: '重复安排',
+        recurrence,
+        ...(resource === 'events'
+          ? { startTime: `${today}T09:00:00Z`, endTime: `${today}T10:00:00Z` }
+          : {}),
+      });
+      expect(created.statusCode).toBe(201);
+      const base = created.json();
+      for (const suffix of ['', '/series']) {
+        for (const version of [
+          { expectedUpdatedAt: base.updatedAt },
+          { expectedUpdatedAt: base.updatedAt, expectedRuleUpdatedAt: null },
+          { expectedRuleUpdatedAt: base.recurrence.updatedAt },
+        ]) {
+          const rejected = await raw('PUT', `${resource}/${base.id}${suffix}`, {
+            title: '不能写入',
+            ...version,
+          });
+          expect(rejected.statusCode).toBe(400);
+          expect(rejected.json().error.code).toBe('VALIDATION_FAILED');
+          expect((await raw('GET', `${resource}/${base.id}`)).json()).toMatchObject({
+            title: base.title,
+            updatedAt: base.updatedAt,
+            recurrence: { updatedAt: base.recurrence.updatedAt },
+          });
+        }
+      }
+      const rulePath = `recurrence-rules/${base.recurrenceRuleId}`;
+      const rejectedRule = await raw('PUT', rulePath, { recurrence });
+      expect(rejectedRule.statusCode).toBe(400);
+      expect((await raw('GET', rulePath)).json().updatedAt).toBe(base.recurrence.updatedAt);
+      const accepted = await raw('PUT', `${resource}/${base.id}`, {
+        title: '有版本的修改',
+        expectedUpdatedAt: base.updatedAt,
+        expectedRuleUpdatedAt: base.recurrence.updatedAt,
+      });
+      expect(accepted.statusCode).toBe(200);
+      expect((await raw('GET', `${resource}/${base.id}`)).json().title).toBe('有版本的修改');
+    },
+  );
 
-  test.each(['notes', 'tasks', 'events'])('%s deletes are checked against the version they were confirmed on', async (resource) => {
-    const request = async (method: 'POST' | 'GET' | 'PUT' | 'DELETE', path: string, payload?: Record<string, unknown>) => app.getHttpAdapter().getInstance().inject({
-      method, url: `/api/v1/households/${householdId}/${resource}${path}`,
-      headers: { authorization: `Bearer ${member.accessToken}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-    const initial = { title: '要删的内容', ...(resource === 'events' ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' } : {}) };
-    const base = (await request('POST', '', initial)).json();
-    const edited = await request('PUT', `/${base.id}`, { title: '别人刚改过', expectedUpdatedAt: base.updatedAt });
-    expect(edited.statusCode).toBe(200);
-
-    const stale = await request('DELETE', `/${base.id}?expectedUpdatedAt=${encodeURIComponent(base.updatedAt)}`);
-    expect(stale.statusCode).toBe(409);
-    expect(stale.json().error.code).toBe('EDIT_CONFLICT');
-    expect((await request('GET', `/${base.id}`)).json().title).toBe('别人刚改过');
-
-    const malformed = await request('DELETE', `/${base.id}?expectedUpdatedAt=yesterday`);
-    expect(malformed.statusCode).toBe(400);
-    expect(malformed.json().error.details).toEqual([expect.objectContaining({ field: 'expectedUpdatedAt' })]);
-
-    const current = await request('DELETE', `/${base.id}?expectedUpdatedAt=${encodeURIComponent(edited.json().updatedAt)}`);
-    expect(current.statusCode).toBe(204);
-    expect((await request('GET', `/${base.id}`)).statusCode).toBe(404);
-  });
-
-  test.each(['tasks', 'events'])('%s recurring deletes check both the occurrence and its series', async (resource) => {
-    const request = async (method: 'POST' | 'GET' | 'PUT' | 'DELETE', path: string, payload?: Record<string, unknown>) => app.getHttpAdapter().getInstance().inject({
-      method, url: `/api/v1/households/${householdId}/${resource}${path}`,
-      headers: { authorization: `Bearer ${member.accessToken}` },
-      ...(payload === undefined ? {} : { payload }),
-    });
-    const today = new Date().toISOString().slice(0, 10);
-    const base = (await request('POST', '', {
-      title: '每天的安排', recurrence: { freq: 'daily', startsOn: today, timezone: 'UTC' },
-      ...(resource === 'events' ? { startTime: `${today}T09:00:00Z`, endTime: `${today}T10:00:00Z` } : {}),
-    })).json();
-    const edited = await request('PUT', `/${base.id}`, { title: '别人刚改过', expectedUpdatedAt: base.updatedAt, expectedRuleUpdatedAt: base.recurrence.updatedAt });
-    expect(edited.statusCode).toBe(200);
-    const saved = (await request('GET', `/${base.id}`)).json();
-    const version = (occurrence: string, rule?: string) =>
-      `expectedUpdatedAt=${encodeURIComponent(occurrence)}${rule === undefined ? '' : `&expectedRuleUpdatedAt=${encodeURIComponent(rule)}`}`;
-
-    const withoutRule = await request('DELETE', `/${base.id}?${version(saved.updatedAt)}`);
-    expect(withoutRule.statusCode).toBe(400);
-    expect(withoutRule.json().error.details).toEqual([expect.objectContaining({ field: 'expectedRuleUpdatedAt', codes: ['required_version'] })]);
-    for (const scope of ['this_only', 'this_and_following']) {
-      const stale = await request('DELETE', `/${base.id}/series?scope=${scope}&${version(base.updatedAt, base.recurrence.updatedAt)}`);
+  test.each(['notes', 'tasks', 'events'])(
+    '%s rejects stale and racing saves without changing related data',
+    async (resource) => {
+      const request = async (
+        method: 'POST' | 'GET' | 'PUT',
+        path: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method,
+            url: `/api/v1/households/${householdId}/${resource}${path}`,
+            headers: { authorization: `Bearer ${member.accessToken}` },
+            ...(payload === undefined ? {} : { payload }),
+          });
+      const initial = {
+        title: '初始内容',
+        ...(resource === 'events'
+          ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' }
+          : {}),
+      };
+      const created = await request('POST', '', initial);
+      expect(created.statusCode).toBe(201);
+      const base = created.json();
+      let labelId: string | undefined;
+      if (resource !== 'notes') {
+        const label = await app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method: 'POST',
+            url: `/api/v1/households/${householdId}/labels`,
+            headers: { authorization: `Bearer ${owner.accessToken}` },
+            payload: { name: `${resource}-label`, color: '#B94736' },
+          });
+        expect(label.statusCode).toBe(201);
+        labelId = label.json().id;
+      }
+      const writes = await Promise.all(
+        ['甲的修改', '乙的修改'].map((title) =>
+          request('PUT', `/${base.id}`, {
+            title,
+            expectedUpdatedAt: base.updatedAt,
+            ...(labelId ? { labelIds: [labelId] } : {}),
+          }),
+        ),
+      );
+      expect(writes.map((result) => result.statusCode).sort()).toEqual([200, 409]);
+      expect(writes.find((result) => result.statusCode === 409)!.json().error.code).toBe(
+        'EDIT_CONFLICT',
+      );
+      const winner = writes.find((result) => result.statusCode === 200)!.json();
+      const stale = await request('PUT', `/${base.id}`, {
+        title: '旧稿覆盖',
+        expectedUpdatedAt: base.updatedAt,
+        ...(resource === 'tasks' ? { assigneeIds: [owner.userId] } : {}),
+        ...(labelId ? { labelIds: [] } : {}),
+      });
       expect(stale.statusCode).toBe(409);
-    }
-    expect((await request('GET', `/${base.id}`)).json()).toMatchObject({ title: '别人刚改过', updatedAt: saved.updatedAt });
+      const saved = (await request('GET', `/${base.id}`)).json();
+      expect(saved.title).toBe(winner.title);
+      expect(saved.updatedAt).toBe(winner.updatedAt);
+      if (resource === 'tasks') expect(saved.assigneeIds).toEqual([]);
+      if (labelId) {
+        expect(saved.labels.map((label: { id: string }) => label.id)).toEqual([labelId]);
+        const invalid = await request('PUT', `/${base.id}`, {
+          title: 'Must roll back',
+          expectedUpdatedAt: saved.updatedAt,
+          labelIds: [randomUUID()],
+          ...(resource === 'tasks' ? { assigneeIds: [owner.userId] } : {}),
+        });
+        expect(invalid.statusCode).toBe(400);
+        expect((await request('GET', `/${base.id}`)).json()).toMatchObject({
+          title: saved.title,
+          updatedAt: saved.updatedAt,
+          ...(resource === 'tasks' ? { assigneeIds: [] } : {}),
+        });
+      }
+      const reviewed = await request('PUT', `/${base.id}`, {
+        title: '对照后整理',
+        expectedUpdatedAt: saved.updatedAt,
+      });
+      expect(reviewed.statusCode).toBe(200);
+      expect((await request('GET', `/${base.id}`)).json().title).toBe('对照后整理');
+    },
+  );
 
-    const current = await request('DELETE', `/${base.id}/series?scope=this_and_following&${version(saved.updatedAt, saved.recurrence.updatedAt)}`);
-    expect(current.statusCode).toBe(204);
-  });
+  test.each(['notes', 'tasks', 'events'])(
+    '%s deletes are checked against the version they were confirmed on',
+    async (resource) => {
+      const request = async (
+        method: 'POST' | 'GET' | 'PUT' | 'DELETE',
+        path: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method,
+            url: `/api/v1/households/${householdId}/${resource}${path}`,
+            headers: { authorization: `Bearer ${member.accessToken}` },
+            ...(payload === undefined ? {} : { payload }),
+          });
+      const initial = {
+        title: '要删的内容',
+        ...(resource === 'events'
+          ? { startTime: '2030-01-01T09:00:00Z', endTime: '2030-01-01T10:00:00Z' }
+          : {}),
+      };
+      const base = (await request('POST', '', initial)).json();
+      const edited = await request('PUT', `/${base.id}`, {
+        title: '别人刚改过',
+        expectedUpdatedAt: base.updatedAt,
+      });
+      expect(edited.statusCode).toBe(200);
+
+      const stale = await request(
+        'DELETE',
+        `/${base.id}?expectedUpdatedAt=${encodeURIComponent(base.updatedAt)}`,
+      );
+      expect(stale.statusCode).toBe(409);
+      expect(stale.json().error.code).toBe('EDIT_CONFLICT');
+      expect((await request('GET', `/${base.id}`)).json().title).toBe('别人刚改过');
+
+      const malformed = await request('DELETE', `/${base.id}?expectedUpdatedAt=yesterday`);
+      expect(malformed.statusCode).toBe(400);
+      expect(malformed.json().error.details).toEqual([
+        expect.objectContaining({ field: 'expectedUpdatedAt' }),
+      ]);
+
+      const current = await request(
+        'DELETE',
+        `/${base.id}?expectedUpdatedAt=${encodeURIComponent(edited.json().updatedAt)}`,
+      );
+      expect(current.statusCode).toBe(204);
+      expect((await request('GET', `/${base.id}`)).statusCode).toBe(404);
+    },
+  );
+
+  test.each(['tasks', 'events'])(
+    '%s recurring deletes check both the occurrence and its series',
+    async (resource) => {
+      const request = async (
+        method: 'POST' | 'GET' | 'PUT' | 'DELETE',
+        path: string,
+        payload?: Record<string, unknown>,
+      ) =>
+        app
+          .getHttpAdapter()
+          .getInstance()
+          .inject({
+            method,
+            url: `/api/v1/households/${householdId}/${resource}${path}`,
+            headers: { authorization: `Bearer ${member.accessToken}` },
+            ...(payload === undefined ? {} : { payload }),
+          });
+      const today = new Date().toISOString().slice(0, 10);
+      const base = (
+        await request('POST', '', {
+          title: '每天的安排',
+          recurrence: { freq: 'daily', startsOn: today, timezone: 'UTC' },
+          ...(resource === 'events'
+            ? { startTime: `${today}T09:00:00Z`, endTime: `${today}T10:00:00Z` }
+            : {}),
+        })
+      ).json();
+      const edited = await request('PUT', `/${base.id}`, {
+        title: '别人刚改过',
+        expectedUpdatedAt: base.updatedAt,
+        expectedRuleUpdatedAt: base.recurrence.updatedAt,
+      });
+      expect(edited.statusCode).toBe(200);
+      const saved = (await request('GET', `/${base.id}`)).json();
+      const version = (occurrence: string, rule?: string) =>
+        `expectedUpdatedAt=${encodeURIComponent(occurrence)}${rule === undefined ? '' : `&expectedRuleUpdatedAt=${encodeURIComponent(rule)}`}`;
+
+      const withoutRule = await request('DELETE', `/${base.id}?${version(saved.updatedAt)}`);
+      expect(withoutRule.statusCode).toBe(400);
+      expect(withoutRule.json().error.details).toEqual([
+        expect.objectContaining({ field: 'expectedRuleUpdatedAt', codes: ['required_version'] }),
+      ]);
+      for (const scope of ['this_only', 'this_and_following']) {
+        const stale = await request(
+          'DELETE',
+          `/${base.id}/series?scope=${scope}&${version(base.updatedAt, base.recurrence.updatedAt)}`,
+        );
+        expect(stale.statusCode).toBe(409);
+      }
+      expect((await request('GET', `/${base.id}`)).json()).toMatchObject({
+        title: '别人刚改过',
+        updatedAt: saved.updatedAt,
+      });
+
+      const current = await request(
+        'DELETE',
+        `/${base.id}/series?scope=this_and_following&${version(saved.updatedAt, saved.recurrence.updatedAt)}`,
+      );
+      expect(current.statusCode).toBe(204);
+    },
+  );
 
   describe('pins and labels', () => {
     async function createLabel(household: string, name: string): Promise<string> {
-      const response = await request(owner.accessToken, 'POST', `/households/${household}/labels`, { name, color: '#2C716C' });
+      const response = await request(owner.accessToken, 'POST', `/households/${household}/labels`, {
+        name,
+        color: '#2C716C',
+      });
       expect(response.statusCode).toBe(201);
       return response.json().id;
     }
 
-    const labelIdsOf = (note: { labels: Array<{ id: string }> }) => note.labels.map((label) => label.id);
+    const labelIdsOf = (note: { labels: Array<{ id: string }> }) =>
+      note.labels.map((label) => label.id);
 
     test('any member can pin, unpin and relabel a note someone else wrote', async () => {
       const noteId = await createNote(owner, householdId, { title: '家庭 Wi-Fi' });
-      const [school, shopping] = await Promise.all([createLabel(householdId, '学校'), createLabel(householdId, '采购')]);
+      const [school, shopping] = await Promise.all([
+        createLabel(householdId, '学校'),
+        createLabel(householdId, '采购'),
+      ]);
 
       const pinned = await noteApi(member, householdId, 'PUT', `/${noteId}/pin`);
       expect(pinned.statusCode).toBe(200);
       expect(Date.parse(pinned.json().pinnedAt)).not.toBeNaN();
-      expect((await noteApi(otherMember, householdId, 'GET', `/${noteId}`)).json().pinnedAt).toBe(pinned.json().pinnedAt);
+      expect((await noteApi(otherMember, householdId, 'GET', `/${noteId}`)).json().pinnedAt).toBe(
+        pinned.json().pinnedAt,
+      );
 
       // Pinning again keeps the note where it is rather than re-stamping it.
       const again = await noteApi(otherMember, householdId, 'PUT', `/${noteId}/pin`);
       expect(again.statusCode).toBe(200);
       expect(again.json().pinnedAt).toBe(pinned.json().pinnedAt);
 
-      const householdOrder = (await request(member.accessToken, 'GET', `/households/${householdId}/labels`)).json().labels
-        .map((label: { id: string }) => label.id).filter((id: string) => id === school || id === shopping);
-      for (const labelIds of [[shopping, school, shopping], [school, shopping]]) {
-        const relabelled = await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, { labelIds });
+      const householdOrder = (
+        await request(member.accessToken, 'GET', `/households/${householdId}/labels`)
+      )
+        .json()
+        .labels.map((label: { id: string }) => label.id)
+        .filter((id: string) => id === school || id === shopping);
+      for (const labelIds of [
+        [shopping, school, shopping],
+        [school, shopping],
+      ]) {
+        const relabelled = await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, {
+          labelIds,
+        });
         expect(relabelled.statusCode).toBe(200);
         // In the household list's order, whatever order they were sent in.
         expect(labelIdsOf(relabelled.json())).toEqual(householdOrder);
@@ -485,26 +734,42 @@ describe('notes API contract', () => {
       expect(unpinned.json().pinnedAt).toBeNull();
       expect((await noteApi(owner, householdId, 'DELETE', `/${noteId}/pin`)).statusCode).toBe(200);
 
-      const cleared = await noteApi(otherMember, householdId, 'PUT', `/${noteId}/labels`, { labelIds: [] });
+      const cleared = await noteApi(otherMember, householdId, 'PUT', `/${noteId}/labels`, {
+        labelIds: [],
+      });
       expect(cleared.statusCode).toBe(200);
       const stored = (await noteApi(owner, householdId, 'GET', `/${noteId}`)).json();
       expect(stored).toMatchObject({ pinnedAt: null, labels: [], createdBy: owner.userId });
     });
 
     test('pinning and relabelling are not edits: the version and last editor stay, and a save on the old version succeeds', async () => {
-      const noteId = await createNote(member, householdId, { title: '周末采购', body: '- [ ] 牛奶' });
+      const noteId = await createNote(member, householdId, {
+        title: '周末采购',
+        body: '- [ ] 牛奶',
+      });
       const label = await createLabel(householdId, '采购');
       const base = (await noteApi(member, householdId, 'GET', `/${noteId}`)).json();
 
       const pinned = await noteApi(otherMember, householdId, 'PUT', `/${noteId}/pin`);
-      const relabelled = await noteApi(admin, householdId, 'PUT', `/${noteId}/labels`, { labelIds: [label] });
+      const relabelled = await noteApi(admin, householdId, 'PUT', `/${noteId}/labels`, {
+        labelIds: [label],
+      });
       expect([pinned.statusCode, relabelled.statusCode]).toEqual([200, 200]);
       for (const response of [pinned, relabelled]) {
-        expect(response.json()).toMatchObject({ updatedAt: base.updatedAt, updatedBy: member.userId });
+        expect(response.json()).toMatchObject({
+          updatedAt: base.updatedAt,
+          updatedBy: member.userId,
+        });
       }
-      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({ updatedAt: base.updatedAt, updatedBy: member.userId });
+      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({
+        updatedAt: base.updatedAt,
+        updatedBy: member.userId,
+      });
 
-      const save = await noteApi(member, householdId, 'PUT', `/${noteId}`, { body: '- [x] 牛奶', expectedUpdatedAt: base.updatedAt });
+      const save = await noteApi(member, householdId, 'PUT', `/${noteId}`, {
+        body: '- [x] 牛奶',
+        expectedUpdatedAt: base.updatedAt,
+      });
       expect(save.statusCode).toBe(200);
       const saved = (await noteApi(owner, householdId, 'GET', `/${noteId}`)).json();
       expect(saved).toMatchObject({ body: '- [x] 牛奶', pinnedAt: pinned.json().pinnedAt });
@@ -517,27 +782,45 @@ describe('notes API contract', () => {
 
       expect((await noteApi(member, householdId, 'PUT', `/${olderId}/pin`)).statusCode).toBe(200);
 
-      expect((await noteApi(member, householdId, 'GET')).json().notes.map((note: { id: string }) => note.id)).toEqual([newerId, olderId]);
+      expect(
+        (await noteApi(member, householdId, 'GET'))
+          .json()
+          .notes.map((note: { id: string }) => note.id),
+      ).toEqual([newerId, olderId]);
     });
 
-    test('rejects labels of another household and keeps the note\'s labels', async () => {
+    test("rejects labels of another household and keeps the note's labels", async () => {
       const noteId = await createNote(member, householdId, { title: '只贴本家的标签' });
       const own = await createLabel(householdId, '学校');
       const otherHouseholdId = await createHousehold(owner.accessToken, '第二个家');
       const foreign = await createLabel(otherHouseholdId, '别家的');
-      expect((await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, { labelIds: [own] })).statusCode).toBe(200);
+      expect(
+        (await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, { labelIds: [own] }))
+          .statusCode,
+      ).toBe(200);
 
       for (const labelIds of [[foreign], [own, foreign], [randomUUID()]]) {
-        const response = await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, { labelIds });
+        const response = await noteApi(member, householdId, 'PUT', `/${noteId}/labels`, {
+          labelIds,
+        });
         expect(response.statusCode).toBe(400);
         expect(response.json().error.code).toBe('VALIDATION_FAILED');
       }
-      const created = await noteApi(member, householdId, 'POST', '', { title: '新建也不行', labelIds: [foreign] });
+      const created = await noteApi(member, householdId, 'POST', '', {
+        title: '新建也不行',
+        labelIds: [foreign],
+      });
       expect(created.statusCode).toBe(400);
       expect(created.json().error.code).toBe('VALIDATION_FAILED');
 
-      expect(labelIdsOf((await noteApi(member, householdId, 'GET', `/${noteId}`)).json())).toEqual([own]);
-      expect((await noteApi(member, householdId, 'GET')).json().notes.map((note: { title: string }) => note.title)).toEqual(['只贴本家的标签']);
+      expect(labelIdsOf((await noteApi(member, householdId, 'GET', `/${noteId}`)).json())).toEqual([
+        own,
+      ]);
+      expect(
+        (await noteApi(member, householdId, 'GET'))
+          .json()
+          .notes.map((note: { title: string }) => note.title),
+      ).toEqual(['只贴本家的标签']);
     });
 
     test.each([
@@ -556,21 +839,38 @@ describe('notes API contract', () => {
     test('a new note is written with its labels and pin together', async () => {
       const label = await createLabel(householdId, '学校');
 
-      const created = await noteApi(member, householdId, 'POST', '', { title: '开学要带的', labelIds: [label], pinned: true });
+      const created = await noteApi(member, householdId, 'POST', '', {
+        title: '开学要带的',
+        labelIds: [label],
+        pinned: true,
+      });
 
       expect(created.statusCode).toBe(201);
       const stored = (await noteApi(owner, householdId, 'GET', `/${created.json().id}`)).json();
       expect(Date.parse(stored.pinnedAt)).not.toBeNaN();
       expect(labelIdsOf(stored)).toEqual([label]);
-      const plain = await noteApi(member, householdId, 'POST', '', { title: '普通的', pinned: false });
+      const plain = await noteApi(member, householdId, 'POST', '', {
+        title: '普通的',
+        pinned: false,
+      });
       expect(plain.json()).toMatchObject({ pinnedAt: null, labels: [] });
     });
 
     test('deleting a label keeps the notes that carried it', async () => {
-      const [school, shopping] = await Promise.all([createLabel(householdId, '学校'), createLabel(householdId, '采购')]);
-      const noteId = await createNote(member, householdId, { title: '带两个标签', labelIds: [school, shopping] });
+      const [school, shopping] = await Promise.all([
+        createLabel(householdId, '学校'),
+        createLabel(householdId, '采购'),
+      ]);
+      const noteId = await createNote(member, householdId, {
+        title: '带两个标签',
+        labelIds: [school, shopping],
+      });
 
-      const removed = await request(owner.accessToken, 'DELETE', `/households/${householdId}/labels/${school}`);
+      const removed = await request(
+        owner.accessToken,
+        'DELETE',
+        `/households/${householdId}/labels/${school}`,
+      );
 
       expect(removed.statusCode).toBe(204);
       const stored = (await noteApi(member, householdId, 'GET', `/${noteId}`)).json();
@@ -592,7 +892,10 @@ describe('notes API contract', () => {
         expect(response.statusCode).toBe(404);
         expect(response.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
       }
-      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({ pinnedAt: null, labels: [] });
+      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({
+        pinnedAt: null,
+        labels: [],
+      });
     });
 
     test('a note cannot be pinned or relabelled through another household', async () => {
@@ -622,13 +925,20 @@ describe('notes API contract', () => {
     ])('members can edit but cannot delete notes created by another %s', async (_role, creator) => {
       const noteId = await createNote(creator(), householdId, { title: '别人的笔记' });
 
-      const update = await noteApi(member, householdId, 'PUT', `/${noteId}`, { title: '共同编辑', body: '补充内容' });
+      const update = await noteApi(member, householdId, 'PUT', `/${noteId}`, {
+        title: '共同编辑',
+        body: '补充内容',
+      });
       const remove = await noteApi(member, householdId, 'DELETE', `/${noteId}`);
 
       expect(update.statusCode).toBe(200);
       expect(remove.statusCode).toBe(403);
       expect(remove.json().error.code).toBe('FORBIDDEN');
-      expect((await noteApi(member, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({ title: '共同编辑', body: '补充内容', createdBy: creator().userId });
+      expect((await noteApi(member, householdId, 'GET', `/${noteId}`)).json()).toMatchObject({
+        title: '共同编辑',
+        body: '补充内容',
+        createdBy: creator().userId,
+      });
     });
 
     test.each([
@@ -660,7 +970,9 @@ describe('notes API contract', () => {
         expect(response.statusCode).toBe(404);
         expect(response.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
       }
-      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe('私密笔记');
+      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe(
+        '私密笔记',
+      );
     });
 
     test('a note cannot be reached through another household', async () => {
@@ -677,7 +989,9 @@ describe('notes API contract', () => {
         expect(response.statusCode).toBe(404);
         expect(response.json().error.code).toBe('NOTE_NOT_FOUND');
       }
-      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe('只属于笔记组');
+      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe(
+        '只属于笔记组',
+      );
     });
 
     test('unknown note ids return NOTE_NOT_FOUND', async () => {
@@ -690,7 +1004,9 @@ describe('notes API contract', () => {
     test('malformed path ids are rejected with 400 rather than a driver-level 500', async () => {
       const noteId = await createNote(owner, householdId, { title: '路径检查' });
       const edit = { title: '不应保存', expectedUpdatedAt: new Date().toISOString() };
-      const cases: Array<[method: 'GET' | 'PUT' | 'DELETE', household: string, note: string, payload?: unknown]> = [
+      const cases: Array<
+        [method: 'GET' | 'PUT' | 'DELETE', household: string, note: string, payload?: unknown]
+      > = [
         ['GET', 'not-a-uuid', noteId],
         ['GET', householdId, 'not-a-uuid'],
         ['PUT', householdId, 'not-a-uuid', edit],
@@ -698,9 +1014,16 @@ describe('notes API contract', () => {
       ];
       for (const [method, household, note, payload] of cases) {
         const response = await noteApi(owner, household, method, `/${note}`, payload);
-        expect({ method, household, note, status: response.statusCode }).toEqual({ method, household, note, status: 400 });
+        expect({ method, household, note, status: response.statusCode }).toEqual({
+          method,
+          household,
+          note,
+          status: 400,
+        });
       }
-      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe('路径检查');
+      expect((await noteApi(owner, householdId, 'GET', `/${noteId}`)).json().title).toBe(
+        '路径检查',
+      );
     });
 
     test('requests without an access token are rejected', async () => {
@@ -716,9 +1039,13 @@ describe('notes API contract', () => {
   test('notes are removed when their household is deleted', async () => {
     await createNote(owner, householdId, { title: '随家庭删除' });
 
-    await withDatabase((client) => client.query(`DELETE FROM "households" WHERE "id" = $1`, [householdId]));
+    await withDatabase((client) =>
+      client.query(`DELETE FROM "households" WHERE "id" = $1`, [householdId]),
+    );
 
-    const remaining = await withDatabase((client) => client.query(`SELECT count(*)::int AS n FROM "notes"`));
+    const remaining = await withDatabase((client) =>
+      client.query(`SELECT count(*)::int AS n FROM "notes"`),
+    );
     expect(remaining.rows[0].n).toBe(0);
   });
 });

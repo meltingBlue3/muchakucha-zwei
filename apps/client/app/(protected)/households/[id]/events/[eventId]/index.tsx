@@ -1,6 +1,12 @@
 import { useTranslation } from '../../../../../../src/i18n';
-import { EventWindow, useEventWindowClose } from '../../../../../../src/features/events/event-window';
-import { contentDeleteConfirmation, useContentDeletion } from '../../../../../../src/features/content/content-deletion';
+import {
+  EventWindow,
+  useEventWindowClose,
+} from '../../../../../../src/features/events/event-window';
+import {
+  contentDeleteConfirmation,
+  useContentDeletion,
+} from '../../../../../../src/features/content/content-deletion';
 import { useCanDeleteContent } from '../../../../../../src/features/content/use-content-delete';
 import { rememberRouteTrigger } from '../../../../../../src/platform/overlays/route-trigger';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,12 +15,20 @@ import { View } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import type { EventResponseDto } from '@muchakucha/api-client';
 
-import { sessionApiClient, sessionTransport } from '../../../../../../src/features/auth/session-runtime';
+import {
+  sessionApiClient,
+  sessionTransport,
+} from '../../../../../../src/features/auth/session-runtime';
 import { LabelChip } from '../../../../../../src/features/labels/label-chip';
 import { formatDateRange } from '../../../../../../src/features/events/calendar-utils';
 import { recurrenceInputFromResponse } from '../../../../../../src/features/recurrence/recurrence-options';
 import { formatRecurrenceSummary } from '../../../../../../src/features/recurrence/recurrence-summary';
-import { DetailField, DetailPanel, DetailEditButton, FooterDestructiveAction } from '../../../../../../src/ui/detail-fields';
+import {
+  DetailField,
+  DetailPanel,
+  DetailEditButton,
+  FooterDestructiveAction,
+} from '../../../../../../src/ui/detail-fields';
 import { useDesktop } from '../../../../../../src/ui/use-desktop';
 import { ReminderDetailField } from '../../../../../../src/features/reminders/reminder-detail';
 import { HouseholdDetailField } from '../../../../../../src/features/overview/household-detail-field';
@@ -44,7 +58,10 @@ export default function EventDetailRoute() {
   const { close } = useEventWindowClose();
   const exitAllowed = useRef(false);
   const canDelete = useCanDeleteContent();
-  const deletion = useContentDeletion('events', id, eventId, () => { exitAllowed.current = true; close(); });
+  const deletion = useContentDeletion('events', id, eventId, () => {
+    exitAllowed.current = true;
+    close();
+  });
 
   const fetchEvent = useCallback(async () => {
     if (id === undefined || eventId === undefined) return;
@@ -75,15 +92,25 @@ export default function EventDetailRoute() {
 
   const handleEdit = useCallback(() => {
     rememberRouteTrigger();
-    void router.push(`/households/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/edit`);
+    void router.push(
+      `/households/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/edit`,
+    );
   }, [router, id, eventId]);
 
   if (loading || event === null || error !== null) {
-    return <EventWindow title={t('detail')}><Stack gap={4}>
-      {loading ? <DetailSkeleton label={t('loading')} /> : <>
-        <LoadError message={t(error ?? 'notFound')} onRetry={() => void fetchEvent()} />
-      </>}
-    </Stack></EventWindow>;
+    return (
+      <EventWindow title={t('detail')}>
+        <Stack gap={4}>
+          {loading ? (
+            <DetailSkeleton label={t('loading')} />
+          ) : (
+            <>
+              <LoadError message={t(error ?? 'notFound')} onRetry={() => void fetchEvent()} />
+            </>
+          )}
+        </Stack>
+      </EventWindow>
+    );
   }
 
   const recurrence = recurrenceInputFromResponse(event.recurrence);
@@ -96,32 +123,95 @@ export default function EventDetailRoute() {
   const when = formatDateRange(event.startTime, event.endTime, event.allDay, { weekday: true });
   const deleteTitle = t('deleteContent:title.events');
   return (
-    <EventWindow event={event} title={t('detail')} headerActions={<DetailEditButton accessibilityLabel={t('edit')} onPress={handleEdit} />} exitAllowed={exitAllowed} busy={deletion.submitting !== null}
+    <EventWindow
+      event={event}
+      title={t('detail')}
+      headerActions={<DetailEditButton accessibilityLabel={t('edit')} onPress={handleEdit} />}
+      exitAllowed={exitAllowed}
+      busy={deletion.submitting !== null}
       centeredConfirmation={contentDeleteConfirmation('events', deletion, deleteTitle)}
-      {...(desktop && canDelete(event) ? { footer: <View style={{ flexDirection: 'row', alignItems: 'center' }}><FooterDestructiveAction ref={deletion.trigger} label={deleteTitle} onPress={() => deletion.open(event)} /></View> } : {})}>
+      {...(desktop && canDelete(event)
+        ? {
+            footer: (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <FooterDestructiveAction
+                  ref={deletion.trigger}
+                  label={deleteTitle}
+                  onPress={() => deletion.open(event)}
+                />
+              </View>
+            ),
+          }
+        : {})}
+    >
       <Stack gap={5}>
         <Stack gap={2}>
           <Heading level={2}>{event.title}</Heading>
-          {cancelled ? <Text variant="label" color="inkMuted">{t('tasks:status.cancelled')}</Text> : null}
+          {cancelled ? (
+            <Text variant="label" color="inkMuted">
+              {t('tasks:status.cancelled')}
+            </Text>
+          ) : null}
         </Stack>
         <DetailPanel>
           <DetailField label={t('time')} value={when} />
           {!cancelled ? (
-            <ReminderDetailField kind="event" householdId={event.householdId} anchor={event.startTime} dateOnly={event.allDay} own choice={event.myReminder ?? DEFAULT_REMINDER} />
+            <ReminderDetailField
+              kind="event"
+              householdId={event.householdId}
+              anchor={event.startTime}
+              dateOnly={event.allDay}
+              own
+              choice={event.myReminder ?? DEFAULT_REMINDER}
+            />
           ) : null}
           {event.location ? <DetailField label={t('location')} value={event.location} /> : null}
-          {recurrenceSummary ? <DetailField label={t('recurrence:detailField')} value={recurrenceSummary.summary} notes={[
-            recurrenceSummary.clampNote,
-            recurrenceSummary.timeZoneNote,
-            cancelled ? t('tasks:cancelledRecurrence') : t('occurrenceDetail'),
-          ]} /> : null}
+          {recurrenceSummary ? (
+            <DetailField
+              label={t('recurrence:detailField')}
+              value={recurrenceSummary.summary}
+              notes={[
+                recurrenceSummary.clampNote,
+                recurrenceSummary.timeZoneNote,
+                cancelled ? t('tasks:cancelledRecurrence') : t('occurrenceDetail'),
+              ]}
+            />
+          ) : null}
           <HouseholdDetailField householdId={event.householdId} />
         </DetailPanel>
-        {event.description ? <Stack gap={desktop ? 1 : 2} style={desktop ? { borderTopWidth: activeTheme.borderWidths.default, borderTopColor: activeTheme.colors.separator, paddingTop: activeTheme.spacing[4] } : undefined}><Text variant={desktop ? 'meta' : 'label'} color={desktop ? 'inkFaint' : 'inkMuted'}>{t('tasks:description')}</Text><Text {...(desktop ? { variant: 'bodySm' as const, color: 'ink' as const } : {})}>{event.description}</Text></Stack> : null}
-        {(event.labels ?? []).length ? <Stack gap={2}>
-          <Text variant="label" color="inkMuted">{t('labels')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: activeTheme.spacing[2] }}>{event.labels.map(label => <LabelChip key={label.id} label={label} />)}</View>
-        </Stack> : null}
+        {event.description ? (
+          <Stack
+            gap={desktop ? 1 : 2}
+            style={
+              desktop
+                ? {
+                    borderTopWidth: activeTheme.borderWidths.default,
+                    borderTopColor: activeTheme.colors.separator,
+                    paddingTop: activeTheme.spacing[4],
+                  }
+                : undefined
+            }
+          >
+            <Text variant={desktop ? 'meta' : 'label'} color={desktop ? 'inkFaint' : 'inkMuted'}>
+              {t('tasks:description')}
+            </Text>
+            <Text {...(desktop ? { variant: 'bodySm' as const, color: 'ink' as const } : {})}>
+              {event.description}
+            </Text>
+          </Stack>
+        ) : null}
+        {(event.labels ?? []).length ? (
+          <Stack gap={2}>
+            <Text variant="label" color="inkMuted">
+              {t('labels')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: activeTheme.spacing[2] }}>
+              {event.labels.map((label) => (
+                <LabelChip key={label.id} label={label} />
+              ))}
+            </View>
+          </Stack>
+        ) : null}
       </Stack>
     </EventWindow>
   );

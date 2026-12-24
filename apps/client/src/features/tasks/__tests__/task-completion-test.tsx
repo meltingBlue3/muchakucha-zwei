@@ -39,10 +39,12 @@ function task(overrides: Partial<TaskResponseDto> = {}): TaskResponseDto {
 /** Drives one card through the real hook, as a list page does. */
 function Harness({ item, refresh = jest.fn() }: { item: TaskResponseDto; refresh?: () => void }) {
   const completion = useTaskCompletion('household-1', refresh);
-  return <>
-    {completion.undoNotice ? <ActionNotice {...completion.undoNotice} /> : null}
-    <TaskCard task={item} onPress={jest.fn()} {...completion.cardProps(item)} />
-  </>;
+  return (
+    <>
+      {completion.undoNotice ? <ActionNotice {...completion.undoNotice} /> : null}
+      <TaskCard task={item} onPress={jest.fn()} {...completion.cardProps(item)} />
+    </>
+  );
 }
 
 async function renderCard(item: TaskResponseDto, refresh?: () => void) {
@@ -128,7 +130,9 @@ describe('undo after completing', () => {
   });
 
   test('the notice names the task and 忽略 closes it without writing', async () => {
-    const { getByLabelText, getByRole, getByText, queryByText } = await renderCard(task({ status: 'pending' }));
+    const { getByLabelText, getByRole, getByText, queryByText } = await renderCard(
+      task({ status: 'pending' }),
+    );
 
     await fireEvent.press(getByLabelText('完成任务'));
     await waitFor(() => expect(getByText('已完成「倒垃圾」')).toBeTruthy());

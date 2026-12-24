@@ -17,7 +17,11 @@ type VoiceNotice = AssistantErrorKey | `voice.${keyof Catalog['assistant']['voic
 
 type Phase = 'idle' | 'starting' | 'recording' | 'transcribing';
 /** One press of the microphone. Callbacks from an attempt that is no longer current change nothing. */
-type Attempt = { timer?: ReturnType<typeof setInterval>; request?: AbortController; finishing?: boolean };
+type Attempt = {
+  timer?: ReturnType<typeof setInterval>;
+  request?: AbortController;
+  finishing?: boolean;
+};
 
 /** Voice text goes at the end of the draft, on its own line when the draft already has text. */
 export function mergeVoiceText(draft: string, text: string): string {
@@ -28,8 +32,18 @@ export function mergeVoiceText(draft: string, text: string): string {
 
 /** Records a short message, sends it to the household's transcription configuration and appends the
  * text to the draft for review. Nothing is sent to the assistant until the user presses send. */
-export function useAssistantVoiceInput({ householdId, providerId, value, onChangeText, blocked }: {
-  householdId: string; providerId: string | null; value: string; onChangeText(value: string): void; blocked: boolean;
+export function useAssistantVoiceInput({
+  householdId,
+  providerId,
+  value,
+  onChangeText,
+  blocked,
+}: {
+  householdId: string;
+  providerId: string | null;
+  value: string;
+  onChangeText(value: string): void;
+  blocked: boolean;
 }) {
   const { t } = useTranslation('assistant');
   const recorder = useVoiceRecorder();
@@ -67,13 +81,21 @@ export function useAssistantVoiceInput({ householdId, providerId, value, onChang
     setPhase('transcribing');
     const recording = await recorder.finish().catch(() => null);
     if (attempt.current !== current) return;
-    if (!recording || recording.durationMs < MIN_RECORDING_MS) { settle(current, 'voice.noSound'); return; }
+    if (!recording || recording.durationMs < MIN_RECORDING_MS) {
+      settle(current, 'voice.noSound');
+      return;
+    }
     const request = new AbortController();
     current.request = request;
     const timeout = setTimeout(() => request.abort(), TRANSCRIPTION_TIMEOUT_MS);
     try {
-      const { text } = await sessionApiClient.transcribeAssistantAudio(await assistantToken(), householdId,
-        { providerId, mimeType: recording.mimeType, audio: recording.data }, request.signal, currentLanguage());
+      const { text } = await sessionApiClient.transcribeAssistantAudio(
+        await assistantToken(),
+        householdId,
+        { providerId, mimeType: recording.mimeType, audio: recording.data },
+        request.signal,
+        currentLanguage(),
+      );
       if (attempt.current !== current) return;
       const merged = mergeVoiceText(latest.current.value, text);
       if (!text.trim()) settle(current, 'voice.notUnderstood');
@@ -85,8 +107,13 @@ export function useAssistantVoiceInput({ householdId, providerId, value, onChang
       }
     } catch (error) {
       if (attempt.current !== current) return;
-      settle(current, request.signal.aborted ? 'voice.timedOut' : transcriptionErrorKey(error, 'voice.failed'));
-    } finally { clearTimeout(timeout); }
+      settle(
+        current,
+        request.signal.aborted ? 'voice.timedOut' : transcriptionErrorKey(error, 'voice.failed'),
+      );
+    } finally {
+      clearTimeout(timeout);
+    }
   }, [householdId, providerId, recorder, settle]);
 
   const start = useCallback(async () => {
@@ -103,13 +130,22 @@ export function useAssistantVoiceInput({ householdId, providerId, value, onChang
       if (attempt.current !== current) return;
       if (!permission.granted) {
         setSettings(recorder.canOpenSettings && !permission.canAskAgain);
-        settle(current, !recorder.canOpenSettings ? 'voice.browserDenied'
-          : permission.canAskAgain ? 'voice.permissionNeeded' : 'voice.systemDenied');
+        settle(
+          current,
+          !recorder.canOpenSettings
+            ? 'voice.browserDenied'
+            : permission.canAskAgain
+              ? 'voice.permissionNeeded'
+              : 'voice.systemDenied',
+        );
         return;
       }
       await recorder.start();
       // Cancelled while the microphone was opening: close it again.
-      if (attempt.current !== current) { void recorder.discard().catch(() => undefined); return; }
+      if (attempt.current !== current) {
+        void recorder.discard().catch(() => undefined);
+        return;
+      }
     } catch {
       settle(current, 'voice.cannotOpen');
       return;
@@ -125,29 +161,46 @@ export function useAssistantVoiceInput({ householdId, providerId, value, onChang
 
   // Leaving the screen discards the recording; nothing reaches another screen's draft.
   useFocusEffect(useCallback(() => cancel, [cancel]));
-  useEffect(() => { if (blocked) cancel(); }, [blocked, cancel]);
+  useEffect(() => {
+    if (blocked) cancel();
+  }, [blocked, cancel]);
   // A notice is about the last attempt; editing the draft dismisses it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: editing the draft dismisses the previous attempt's notice
-  useEffect(() => { setNotice(null); setSettings(false); }, [value]);
+  useEffect(() => {
+    setNotice(null);
+    setSettings(false);
+  }, [value]);
   useEffect(() => {
     // Leaving the app, or a phone call, ends the recording: keep what was said rather than losing it.
     // Before recording starts this is ignored: Android reports the app as backgrounded while the
     // system permission dialog is open.
-    const subscription = AppState.addEventListener('change', state => {
+    const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background' && attempt.current?.timer) void finish();
     });
     return () => subscription.remove();
   }, [finish]);
 
   return {
-    available: Boolean(recorder && providerId), phase, engaged: phase !== 'idle', notice: notice === null ? null : t(notice), settings, elapsed,
+    available: Boolean(recorder && providerId),
+    phase,
+    engaged: phase !== 'idle',
+    notice: notice === null ? null : t(notice),
+    settings,
+    elapsed,
     level: () => recorder?.level() ?? null,
-    start() { void start(); },
-    finish() { void finish(); },
+    start() {
+      void start();
+    },
+    finish() {
+      void finish();
+    },
     cancel,
     async openSettings() {
-      try { await Linking.openSettings(); }
-      catch { setNotice('voice.settingsFailed'); }
+      try {
+        await Linking.openSettings();
+      } catch {
+        setNotice('voice.settingsFailed');
+      }
     },
   };
 }

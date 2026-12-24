@@ -1,7 +1,13 @@
 import { lockTaskAssignments } from '../shared/task-assignment.js';
 import { assertEditVersion, lockContent, lockRule, nextEditTime } from '../shared/edit-version.js';
 import { copyRuleReminders } from '../shared/reminder-overrides.js';
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { RecurrenceMaterializerService } from './recurrence-materializer.service.js';
@@ -120,9 +126,8 @@ export class RecurrenceService {
     // counts at 0 means every generated row has been deleted (e.g. ended or
     // split away) — the type can no longer be recovered, so null beats a
     // guess.
-    const kind: 'task' | 'event' | null = rule._count.tasks > 0
-      ? 'task'
-      : rule._count.events > 0 ? 'event' : null;
+    const kind: 'task' | 'event' | null =
+      rule._count.tasks > 0 ? 'task' : rule._count.events > 0 ? 'event' : null;
     // `today` must be computed per-rule in the RULE's own time zone —
     // a list spanning rules in different time zones cannot share one "today".
     // currentCalendarDateIn throws for a timezone Intl cannot
@@ -135,17 +140,23 @@ export class RecurrenceService {
     let next: CalendarDate | null = null;
     try {
       const today = currentCalendarDateIn(rule.timezone);
-      next = nextOccurrenceFor({
-        freq: rule.freq,
-        interval: rule.interval,
-        byWeekday: rule.byWeekday,
-        startsOn: calendarDate(rule.startsOn),
-        endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
-        count: rule.count,
-        lunar: lunarAnchorOf(rule),
-      }, today);
+      next = nextOccurrenceFor(
+        {
+          freq: rule.freq,
+          interval: rule.interval,
+          byWeekday: rule.byWeekday,
+          startsOn: calendarDate(rule.startsOn),
+          endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
+          count: rule.count,
+          lunar: lunarAnchorOf(rule),
+        },
+        today,
+      );
     } catch (error: unknown) {
-      this.logger.error(`next occurrence unavailable for rule ${rule.id} (timezone: ${rule.timezone})`, error);
+      this.logger.error(
+        `next occurrence unavailable for rule ${rule.id} (timezone: ${rule.timezone})`,
+        error,
+      );
     }
     return {
       id: rule.id,
@@ -193,7 +204,11 @@ export class RecurrenceService {
     return { rules: items, total: items.length };
   }
 
-  async getRule(actorId: string, householdId: string, ruleId: string): Promise<RecurrenceRuleListItemDto> {
+  async getRule(
+    actorId: string,
+    householdId: string,
+    ruleId: string,
+  ): Promise<RecurrenceRuleListItemDto> {
     const role = await this.resolveActorRole(actorId, householdId);
     if (role === null) {
       throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
@@ -203,7 +218,10 @@ export class RecurrenceService {
       include: { _count: { select: { tasks: true, events: true } } },
     });
     if (rule === null || rule.householdId !== householdId) {
-      throw new NotFoundException({ code: 'RECURRENCE_RULE_NOT_FOUND', message: 'Recurrence rule not found.' });
+      throw new NotFoundException({
+        code: 'RECURRENCE_RULE_NOT_FOUND',
+        message: 'Recurrence rule not found.',
+      });
     }
     return this.toListItem(rule);
   }
@@ -214,12 +232,16 @@ export class RecurrenceService {
     householdId: string,
     occurrenceId: string,
   ): Promise<ResolvedOccurrence> {
-    const occurrence = kind === 'task'
-      ? await tx.task.findUnique({ where: { id: occurrenceId } })
-      : await tx.event.findUnique({ where: { id: occurrenceId } });
+    const occurrence =
+      kind === 'task'
+        ? await tx.task.findUnique({ where: { id: occurrenceId } })
+        : await tx.event.findUnique({ where: { id: occurrenceId } });
     if (occurrence === null || occurrence.householdId !== householdId) {
       const code = kind === 'task' ? 'TASK_NOT_FOUND' : 'EVENT_NOT_FOUND';
-      throw new NotFoundException({ code, message: kind === 'task' ? 'Task not found.' : 'Event not found.' });
+      throw new NotFoundException({
+        code,
+        message: kind === 'task' ? 'Task not found.' : 'Event not found.',
+      });
     }
     if (occurrence.recurrenceRuleId === null || occurrence.occurrenceDate === null) {
       throw new BadRequestException({
@@ -230,7 +252,10 @@ export class RecurrenceService {
     }
     const rule = await tx.recurrenceRule.findUnique({ where: { id: occurrence.recurrenceRuleId } });
     if (rule === null || rule.householdId !== householdId) {
-      throw new NotFoundException({ code: 'RECURRENCE_RULE_NOT_FOUND', message: 'Recurrence rule not found.' });
+      throw new NotFoundException({
+        code: 'RECURRENCE_RULE_NOT_FOUND',
+        message: 'Recurrence rule not found.',
+      });
     }
     return { occurrenceDate: occurrence.occurrenceDate, createdBy: occurrence.createdBy, rule };
   }
@@ -251,12 +276,21 @@ export class RecurrenceService {
       const updatedAt = await lockContent(tx, kind, householdId, occurrenceId, expected);
       const occurrence = await this.resolveRuleForOccurrence(tx, kind, householdId, occurrenceId);
       if (!this.canMutate(role, occurrence.createdBy, actorId)) {
-        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Only the creator, admin, or owner can cancel this occurrence.' });
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'Only the creator, admin, or owner can cancel this occurrence.',
+        });
       }
       if (kind === 'task') {
-        await tx.task.update({ where: { id: occurrenceId }, data: { status: 'cancelled', updatedAt } });
+        await tx.task.update({
+          where: { id: occurrenceId },
+          data: { status: 'cancelled', updatedAt },
+        });
       } else {
-        await tx.event.update({ where: { id: occurrenceId }, data: { cancelledAt: new Date(), updatedAt } });
+        await tx.event.update({
+          where: { id: occurrenceId },
+          data: { cancelledAt: new Date(), updatedAt },
+        });
       }
     });
   }
@@ -294,47 +328,67 @@ export class RecurrenceService {
         throw new BadRequestException({
           code: 'VALIDATION_FAILED',
           message: 'Request validation failed.',
-          details: [{ field: 'recurrence.endsOn', codes: ['ends_on_and_count_mutually_exclusive'] }],
+          details: [
+            { field: 'recurrence.endsOn', codes: ['ends_on_and_count_mutually_exclusive'] },
+          ],
         });
       }
 
-      const elapsedCount = kind === 'task'
-        ? await tx.task.count({ where: { recurrenceRuleId: occurrence.rule.id, occurrenceDate: { lt: splitDate } } })
-        : await tx.event.count({ where: { recurrenceRuleId: occurrence.rule.id, occurrenceDate: { lt: splitDate } } });
-      const inheritedCount = occurrence.rule.count === null
-        ? null
-        : Math.max(occurrence.rule.count - elapsedCount, 0) || null;
+      const elapsedCount =
+        kind === 'task'
+          ? await tx.task.count({
+              where: { recurrenceRuleId: occurrence.rule.id, occurrenceDate: { lt: splitDate } },
+            })
+          : await tx.event.count({
+              where: { recurrenceRuleId: occurrence.rule.id, occurrenceDate: { lt: splitDate } },
+            });
+      const inheritedCount =
+        occurrence.rule.count === null
+          ? null
+          : Math.max(occurrence.rule.count - elapsedCount, 0) || null;
 
       // Resolve the successor series' template BEFORE creating the rule: the
       // rule carries the template fields the materializer generates from, so
       // they must agree with the first instance row written below.
-      const taskSource = kind === 'task'
-        ? await tx.task.findUniqueOrThrow({
-          where: { id: occurrenceId },
-          include: { assignees: true, labels: true },
-        })
-        : null;
-      const eventSource = kind === 'event'
-        ? await tx.event.findUniqueOrThrow({
-          where: { id: occurrenceId },
-          include: { labels: true },
-        })
-        : null;
-      const nextTitle = input.title?.trim() ?? (kind === 'task' ? taskSource!.title : eventSource!.title);
-      const nextDescription = input.description === undefined
-        ? (kind === 'task' ? taskSource!.description : eventSource!.description)
-        : input.description.trim() || null;
+      const taskSource =
+        kind === 'task'
+          ? await tx.task.findUniqueOrThrow({
+              where: { id: occurrenceId },
+              include: { assignees: true, labels: true },
+            })
+          : null;
+      const eventSource =
+        kind === 'event'
+          ? await tx.event.findUniqueOrThrow({
+              where: { id: occurrenceId },
+              include: { labels: true },
+            })
+          : null;
+      const nextTitle =
+        input.title?.trim() ?? (kind === 'task' ? taskSource!.title : eventSource!.title);
+      const nextDescription =
+        input.description === undefined
+          ? kind === 'task'
+            ? taskSource!.description
+            : eventSource!.description
+          : input.description.trim() || null;
       const nextPriority = input.priority ?? (kind === 'task' ? taskSource!.priority : 'medium');
-      const nextLocation = kind === 'event'
-        ? (input.location === undefined ? eventSource!.location : input.location.trim() || null)
-        : null;
+      const nextLocation =
+        kind === 'event'
+          ? input.location === undefined
+            ? eventSource!.location
+            : input.location.trim() || null
+          : null;
       const nextAllDay = kind === 'event' ? (input.allDay ?? eventSource!.allDay) : false;
       // Label edits used to be dropped on this path: the successor always
       // inherited the pre-edit occurrence's labels, so a removed label came
       // back on every occurrence of the new series.
-      const nextLabelIds = input.labelIds === undefined
-        ? (kind === 'task' ? taskSource!.labels : eventSource!.labels).map(({ labelId }) => labelId)
-        : [...new Set(input.labelIds)];
+      const nextLabelIds =
+        input.labelIds === undefined
+          ? (kind === 'task' ? taskSource!.labels : eventSource!.labels).map(
+              ({ labelId }) => labelId,
+            )
+          : [...new Set(input.labelIds)];
       if (input.labelIds !== undefined && nextLabelIds.length > 0) {
         const labelCount = await tx.label.count({
           where: { householdId, id: { in: nextLabelIds } },
@@ -354,9 +408,10 @@ export class RecurrenceService {
       // rule's endsOn/count were already mutated in this same transaction).
       // Every other call site guards this with parseIsoDate — this one now
       // does too, wrapped so a bad date stays a 400.
-      const successorEndsOn = recurrence?.endsOn === undefined
-        ? null
-        : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn');
+      const successorEndsOn =
+        recurrence?.endsOn === undefined
+          ? null
+          : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn');
 
       // The successor's clock fields used to be inherited from the OLD
       // rule unconditionally, even when the request changed the occurrence's
@@ -368,37 +423,47 @@ export class RecurrenceService {
       // whatever instance time the request actually supplied before falling
       // back to what the old rule already had.
       const successorTimezone = recurrence?.timezone ?? occurrence.rule.timezone;
-      const nextStartTimeLocal = recurrence?.startTimeLocal ?? (
-        kind === 'event' && input.startTime !== undefined
+      const nextStartTimeLocal =
+        recurrence?.startTimeLocal ??
+        (kind === 'event' && input.startTime !== undefined
           ? localTimeIn(new Date(input.startTime), successorTimezone)
           : kind === 'task' && input.dueDate !== undefined
             ? localTimeIn(new Date(input.dueDate), successorTimezone)
-            : occurrence.rule.startTimeLocal
-      );
-      const nextDurationMinutes = recurrence?.durationMinutes ?? (
-        kind === 'event' && input.startTime !== undefined && input.endTime !== undefined
-          ? Math.round((new Date(input.endTime).getTime() - new Date(input.startTime).getTime()) / 60_000)
-          : occurrence.rule.durationMinutes
-      );
+            : occurrence.rule.startTimeLocal);
+      const nextDurationMinutes =
+        recurrence?.durationMinutes ??
+        (kind === 'event' && input.startTime !== undefined && input.endTime !== undefined
+          ? Math.round(
+              (new Date(input.endTime).getTime() - new Date(input.startTime).getTime()) / 60_000,
+            )
+          : occurrence.rule.durationMinutes);
       // The same DB CHECK guards create — a submitted instance span over
       // 24h reaching this successor rule would violate it identically.
       if (nextDurationMinutes !== null && nextDurationMinutes > 1440) {
         throw new BadRequestException({
           code: 'VALIDATION_FAILED',
           message: 'Request validation failed.',
-          details: [{
-            field: 'endTime',
-            codes: ['recurring_duration_too_long'],
-            message: '重复事件的单次时长不能超过 24 小时。',
-          }],
+          details: [
+            {
+              field: 'endTime',
+              codes: ['recurring_duration_too_long'],
+              message: '重复事件的单次时长不能超过 24 小时。',
+            },
+          ],
         });
       }
 
       // Without a new recurrence the successor repeats exactly as before,
       // lunar anchor included.
-      const successorMarks = recurrence === undefined
-        ? { lunarMonth: occurrence.rule.lunarMonth, lunarDay: occurrence.rule.lunarDay, occasion: occurrence.rule.occasion, birthYear: occurrence.rule.birthYear }
-        : resolveSeriesMarks(recurrence, occurrence.rule);
+      const successorMarks =
+        recurrence === undefined
+          ? {
+              lunarMonth: occurrence.rule.lunarMonth,
+              lunarDay: occurrence.rule.lunarDay,
+              occasion: occurrence.rule.occasion,
+              birthYear: occurrence.rule.birthYear,
+            }
+          : resolveSeriesMarks(recurrence, occurrence.rule);
       const createdRule = await tx.recurrenceRule.create({
         data: {
           householdId: occurrence.rule.householdId,
@@ -408,10 +473,13 @@ export class RecurrenceService {
           interval: recurrence?.interval ?? occurrence.rule.interval,
           byWeekday: recurrence?.byWeekday ?? occurrence.rule.byWeekday,
           startsOn: splitDate,
-          endsOn: recurrence === undefined
-            ? occurrence.rule.endsOn
-            : successorEndsOn === null ? null : databaseDate(successorEndsOn),
-          count: recurrence === undefined ? inheritedCount : recurrence.count ?? null,
+          endsOn:
+            recurrence === undefined
+              ? occurrence.rule.endsOn
+              : successorEndsOn === null
+                ? null
+                : databaseDate(successorEndsOn),
+          count: recurrence === undefined ? inheritedCount : (recurrence.count ?? null),
           timezone: successorTimezone,
           startTimeLocal: nextStartTimeLocal,
           durationMinutes: nextDurationMinutes,
@@ -463,11 +531,17 @@ export class RecurrenceService {
         });
       } else {
         const template = eventSource!;
-        const endTime = input.endTime !== undefined
-          ? new Date(input.endTime)
-          : template.allDay && nextAllDay && input.startTime === undefined
-            ? recurringEventEnd(calendarDate(occurrence.occurrenceDate), template.startTime, occurrence.rule, template.endTime)
-            : template.endTime;
+        const endTime =
+          input.endTime !== undefined
+            ? new Date(input.endTime)
+            : template.allDay && nextAllDay && input.startTime === undefined
+              ? recurringEventEnd(
+                  calendarDate(occurrence.occurrenceDate),
+                  template.startTime,
+                  occurrence.rule,
+                  template.endTime,
+                )
+              : template.endTime;
         await tx.event.deleteMany({
           where: { recurrenceRuleId: occurrence.rule.id, occurrenceDate: { gte: splitDate } },
         });
@@ -479,7 +553,8 @@ export class RecurrenceService {
             occurrenceDate: splitDate,
             title: nextTitle,
             description: nextDescription,
-            startTime: input.startTime === undefined ? template.startTime : new Date(input.startTime),
+            startTime:
+              input.startTime === undefined ? template.startTime : new Date(input.startTime),
             endTime,
             allDay: nextAllDay,
             location: nextLocation,
@@ -503,7 +578,9 @@ export class RecurrenceService {
     try {
       const materialization = await this.materializer.materializeRule(ruleId);
       if (materialization.skipped) {
-        this.logger.warn(`rule ${ruleId} was locked after its split; the scheduler will generate it`);
+        this.logger.warn(
+          `rule ${ruleId} was locked after its split; the scheduler will generate it`,
+        );
       }
     } catch (error: unknown) {
       this.logger.error(`immediate materialization failed for successor rule ${ruleId}`, error);
@@ -567,7 +644,10 @@ export class RecurrenceService {
       // against, so another household's rule must be indistinguishable from
       // one that does not exist.
       if (rule === null || rule.householdId !== householdId) {
-        throw new NotFoundException({ code: 'RECURRENCE_RULE_NOT_FOUND', message: 'Recurrence rule not found.' });
+        throw new NotFoundException({
+          code: 'RECURRENCE_RULE_NOT_FOUND',
+          message: 'Recurrence rule not found.',
+        });
       }
       const taskCount = await tx.task.count({ where: { recurrenceRuleId: ruleId } });
 
@@ -581,9 +661,8 @@ export class RecurrenceService {
       // as toListItem derives it. With rows on neither relation the rule
       // cannot prove which kind of successor to build, and a guess writes to
       // the wrong table.
-      const eventCount = taskCount > 0
-        ? 0
-        : await tx.event.count({ where: { recurrenceRuleId: ruleId } });
+      const eventCount =
+        taskCount > 0 ? 0 : await tx.event.count({ where: { recurrenceRuleId: ruleId } });
       const kind: RecurrenceKind | null = taskCount > 0 ? 'task' : eventCount > 0 ? 'event' : null;
       if (kind === null) {
         throw new BadRequestException({
@@ -593,12 +672,16 @@ export class RecurrenceService {
         });
       }
 
-      const elapsedCount = kind === 'task'
-        ? await tx.task.count({ where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } } })
-        : await tx.event.count({ where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } } });
-      const inheritedCount = rule.count === null
-        ? null
-        : Math.max(rule.count - elapsedCount, 0) || null;
+      const elapsedCount =
+        kind === 'task'
+          ? await tx.task.count({
+              where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } },
+            })
+          : await tx.event.count({
+              where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } },
+            });
+      const inheritedCount =
+        rule.count === null ? null : Math.max(rule.count - elapsedCount, 0) || null;
 
       // Date-bound the old rule at the day before the anchor and clear its
       // count in the same statement: endsOn and count are mutually exclusive,
@@ -608,21 +691,27 @@ export class RecurrenceService {
         data: { endsOn: databaseDate(addDays(anchorCalendar, -1)), count: null },
       });
 
-      const successorEndsOn = recurrence.endsOn === undefined ? null : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn');
+      const successorEndsOn =
+        recurrence.endsOn === undefined
+          ? null
+          : parseRequestDate(recurrence.endsOn, 'recurrence.endsOn');
       // An explicit count wins; with neither bound given the successor
       // inherits the old rule's remaining occurrences.
-      const successorCount = recurrence.count
-        ?? (recurrence.endsOn === undefined ? inheritedCount : null);
+      const successorCount =
+        recurrence.count ?? (recurrence.endsOn === undefined ? inheritedCount : null);
       const successorMarks = resolveSeriesMarks(recurrence, rule);
-      const firstOccurrence = nextOccurrenceFor({
-        freq: recurrence.freq,
-        interval: recurrence.interval ?? 1,
-        byWeekday: recurrence.byWeekday ?? [],
-        startsOn: anchorCalendar,
-        endsOn: successorEndsOn,
-        count: successorCount,
-        lunar: recurrence.lunar ?? null,
-      }, anchorCalendar);
+      const firstOccurrence = nextOccurrenceFor(
+        {
+          freq: recurrence.freq,
+          interval: recurrence.interval ?? 1,
+          byWeekday: recurrence.byWeekday ?? [],
+          startsOn: anchorCalendar,
+          endsOn: successorEndsOn,
+          count: successorCount,
+          lunar: recurrence.lunar ?? null,
+        },
+        anchorCalendar,
+      );
       if (firstOccurrence === null) {
         // Reject rather than create a rule that can never produce anything.
         // The transaction rolls the old rule's endsOn/count back to exactly
@@ -630,11 +719,13 @@ export class RecurrenceService {
         throw new BadRequestException({
           code: 'VALIDATION_FAILED',
           message: 'Request validation failed.',
-          details: [{
-            field: 'recurrence.endsOn',
-            codes: ['no_occurrence_in_range'],
-            message: '重复规则在结束日期前没有可生成的日期。',
-          }],
+          details: [
+            {
+              field: 'recurrence.endsOn',
+              codes: ['no_occurrence_in_range'],
+              message: '重复规则在结束日期前没有可生成的日期。',
+            },
+          ],
         });
       }
 
@@ -677,17 +768,19 @@ export class RecurrenceService {
       // for a rule whose future rows are all outside the generation window.
       // Read BEFORE the delete below — the preferred source is exactly what
       // that delete removes.
-      const taskSource = kind === 'task'
-        ? (await tx.task.findFirst({
-          where: { recurrenceRuleId: ruleId, occurrenceDate: { gte: anchor } },
-          orderBy: { occurrenceDate: 'asc' },
-          include: { assignees: true },
-        })) ?? (await tx.task.findFirst({
-          where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } },
-          orderBy: { occurrenceDate: 'desc' },
-          include: { assignees: true },
-        }))
-        : null;
+      const taskSource =
+        kind === 'task'
+          ? ((await tx.task.findFirst({
+              where: { recurrenceRuleId: ruleId, occurrenceDate: { gte: anchor } },
+              orderBy: { occurrenceDate: 'asc' },
+              include: { assignees: true },
+            })) ??
+            (await tx.task.findFirst({
+              where: { recurrenceRuleId: ruleId, occurrenceDate: { lt: anchor } },
+              orderBy: { occurrenceDate: 'desc' },
+              include: { assignees: true },
+            })))
+          : null;
 
       // Deliberately NOT this.endSeriesAt: that helper also writes the old
       // rule's endsOn, which the split already set above. A split and an end
@@ -710,7 +803,12 @@ export class RecurrenceService {
       // kind. Its position is the successor's first occurrence from the
       // anchor, which may be weeks outside the generation window.
       const time = localTime(createdRule.startTimeLocal);
-      const seedInstant = localDateTimeToInstant(firstOccurrence, time.hour, time.minute, createdRule.timezone);
+      const seedInstant = localDateTimeToInstant(
+        firstOccurrence,
+        time.hour,
+        time.minute,
+        createdRule.timezone,
+      );
       const seedOccurrenceDate = databaseDate(firstOccurrence);
       if (kind === 'task') {
         await tx.task.create({
@@ -808,7 +906,10 @@ export class RecurrenceService {
       await lockContent(tx, kind, householdId, occurrenceId, expected);
       const occurrence = await this.resolveRuleForOccurrence(tx, kind, householdId, occurrenceId);
       if (!this.canMutate(role, occurrence.createdBy, actorId)) {
-        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Only the creator, admin, or owner can delete this series.' });
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'Only the creator, admin, or owner can delete this series.',
+        });
       }
       await this.endSeriesAt(tx, occurrence.rule.id, occurrence.occurrenceDate);
     });
@@ -828,10 +929,16 @@ export class RecurrenceService {
       await lockRule(tx, householdId, ruleId);
       const rule = await tx.recurrenceRule.findUnique({ where: { id: ruleId } });
       if (rule === null || rule.householdId !== householdId) {
-        throw new NotFoundException({ code: 'RECURRENCE_RULE_NOT_FOUND', message: 'Recurrence rule not found.' });
+        throw new NotFoundException({
+          code: 'RECURRENCE_RULE_NOT_FOUND',
+          message: 'Recurrence rule not found.',
+        });
       }
       if (!this.canMutate(role, rule.createdBy, actorId)) {
-        throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Only the creator, admin, or owner can end this series.' });
+        throw new ForbiddenException({
+          code: 'FORBIDDEN',
+          message: 'Only the creator, admin, or owner can end this series.',
+        });
       }
       const anchor = databaseDate(addDays(currentCalendarDateIn(rule.timezone), 1));
       await this.endSeriesAt(tx, rule.id, anchor);

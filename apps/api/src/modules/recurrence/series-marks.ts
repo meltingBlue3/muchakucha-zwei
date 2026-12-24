@@ -9,7 +9,12 @@ export interface SeriesMarks {
   birthYear: number | null;
 }
 
-type MarkedRule = { lunarMonth: number | null; lunarDay: number | null; occasion: string | null; birthYear: number | null };
+type MarkedRule = {
+  lunarMonth: number | null;
+  lunarDay: number | null;
+  occasion: string | null;
+  birthYear: number | null;
+};
 
 function invalid(field: string, code: string, message: string): never {
   throw new BadRequestException({
@@ -29,10 +34,12 @@ export function resolveSeriesMarks(
   recurrence: Pick<RecurrenceDto, 'freq' | 'lunar' | 'occasion' | 'birthYear'>,
   previous: Pick<MarkedRule, 'occasion' | 'birthYear'> | null,
 ): SeriesMarks {
-  const occasion = recurrence.occasion === undefined
-    ? (previous?.occasion as RecurrenceOccasion | null | undefined) ?? null
-    : recurrence.occasion;
-  const birthYear = recurrence.birthYear === undefined ? previous?.birthYear ?? null : recurrence.birthYear;
+  const occasion =
+    recurrence.occasion === undefined
+      ? ((previous?.occasion as RecurrenceOccasion | null | undefined) ?? null)
+      : recurrence.occasion;
+  const birthYear =
+    recurrence.birthYear === undefined ? (previous?.birthYear ?? null) : recurrence.birthYear;
   if (recurrence.lunar !== undefined && recurrence.freq !== 'yearly') {
     invalid('recurrence.lunar', 'lunar_requires_yearly', '按农历重复只能是每年。');
   }
@@ -57,7 +64,10 @@ export function seriesMarksResponse(rule: MarkedRule): {
   birthYear: number | null;
 } {
   return {
-    lunar: rule.lunarMonth === null || rule.lunarDay === null ? null : { month: rule.lunarMonth, day: rule.lunarDay },
+    lunar:
+      rule.lunarMonth === null || rule.lunarDay === null
+        ? null
+        : { month: rule.lunarMonth, day: rule.lunarDay },
     occasion: rule.occasion === 'birthday' ? 'birthday' : null,
     birthYear: rule.birthYear,
   };

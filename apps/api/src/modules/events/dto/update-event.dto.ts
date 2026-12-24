@@ -1,20 +1,37 @@
-import { IsDateString as IsEditDate, IsArray as IsEditArray, IsUUID as IsEditUuid } from 'class-validator';
+import {
+  IsDateString as IsEditDate,
+  IsArray as IsEditArray,
+  IsUUID as IsEditUuid,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDateString, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsDateString,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { RecurrenceDto } from '../../recurrence/dto/recurrence.dto.js';
 
 export class UpdateEventDto {
-  @ApiProperty({ description: 'Required version read before editing; stale writes return 409 EDIT_CONFLICT.' })
+  @ApiProperty({
+    description: 'Required version read before editing; stale writes return 409 EDIT_CONFLICT.',
+  })
   @IsEditDate()
   expectedUpdatedAt!: string;
 
   @ApiPropertyOptional({ description: 'Required when editing a recurring occurrence.' })
-  @IsOptional() @IsEditDate()
+  @IsOptional()
+  @IsEditDate()
   expectedRuleUpdatedAt?: string;
 
   @ApiPropertyOptional({ type: [String] })
-  @IsOptional() @IsEditArray() @IsEditUuid('4', { each: true })
+  @IsOptional()
+  @IsEditArray()
+  @IsEditUuid('4', { each: true })
   labelIds?: string[];
 
   @ApiPropertyOptional({ description: 'Event title', minLength: 1, maxLength: 200 })
@@ -50,7 +67,11 @@ export class UpdateEventDto {
   @MaxLength(255)
   location?: string;
 
-  @ApiPropertyOptional({ description: '重复规则：给一次性的条目加上，它就成为新系列的第一次；已属于系列的条目忽略此项，改系列走 /series。省略即不改变。', type: () => RecurrenceDto })
+  @ApiPropertyOptional({
+    description:
+      '重复规则：给一次性的条目加上，它就成为新系列的第一次；已属于系列的条目忽略此项，改系列走 /series。省略即不改变。',
+    type: () => RecurrenceDto,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => RecurrenceDto)

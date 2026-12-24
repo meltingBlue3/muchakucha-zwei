@@ -18,7 +18,10 @@ function assertDisposableDatabase(databaseUrl: string): void {
   const parsed = new URL(databaseUrl);
   const databaseName = parsed.pathname.slice(1);
 
-  if (!LOCAL_DATABASE_HOSTS.has(parsed.hostname) || !/(?:^|[_-])test(?:$|[_-])/i.test(databaseName)) {
+  if (
+    !LOCAL_DATABASE_HOSTS.has(parsed.hostname) ||
+    !/(?:^|[_-])test(?:$|[_-])/i.test(databaseName)
+  ) {
     throw new Error(
       `Refusing to reset non-disposable database '${parsed.hostname}/${databaseName}'. ` +
         'Use a loopback host and a database name containing a standalone test segment.',
@@ -49,7 +52,10 @@ export async function resetDatabase(databaseUrl = getTestDatabaseUrl()): Promise
     }
 
     const tables = result.rows
-      .map(({ schemaname, tablename }) => `${quoteIdentifier(schemaname)}.${quoteIdentifier(tablename)}`)
+      .map(
+        ({ schemaname, tablename }) =>
+          `${quoteIdentifier(schemaname)}.${quoteIdentifier(tablename)}`,
+      )
       .join(', ');
     await client.query(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`);
   } finally {

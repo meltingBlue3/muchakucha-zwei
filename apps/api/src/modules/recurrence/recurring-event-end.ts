@@ -14,14 +14,21 @@ export function recurringEventEnd(
   storedEnd?: Date,
 ): Date {
   const elapsedEnd = startTime.getTime() + (rule.durationMinutes ?? 0) * 60_000;
-  if (!rule.templateAllDay || rule.durationMinutes !== 1440 || (rule.startTimeLocal ?? '00:00') !== '00:00') {
+  if (
+    !rule.templateAllDay ||
+    rule.durationMinutes !== 1440 ||
+    (rule.startTimeLocal ?? '00:00') !== '00:00'
+  ) {
     return storedEnd ?? new Date(elapsedEnd);
   }
 
   // On read, only correct rows that match the old generated time span. An
   // individual occurrence may have been moved or given its own end time.
-  if (storedEnd !== undefined && (storedEnd.getTime() !== elapsedEnd ||
-    startTime.getTime() !== localDateTimeToInstant(occurrence, 0, 0, rule.timezone).getTime())) {
+  if (
+    storedEnd !== undefined &&
+    (storedEnd.getTime() !== elapsedEnd ||
+      startTime.getTime() !== localDateTimeToInstant(occurrence, 0, 0, rule.timezone).getTime())
+  ) {
     return storedEnd;
   }
 

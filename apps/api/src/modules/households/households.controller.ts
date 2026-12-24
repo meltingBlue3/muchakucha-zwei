@@ -41,7 +41,10 @@ import { HouseholdsService } from './households.service.js';
 // ---- Invitation Send DTOs ----
 
 export class SendHouseholdInvitationDto {
-  @ApiProperty({ example: 'family-member', description: 'An existing username. Invitations are bound to this account.' })
+  @ApiProperty({
+    example: 'family-member',
+    description: 'An existing username. Invitations are bound to this account.',
+  })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim().normalize('NFC') : value,
   )
@@ -139,7 +142,8 @@ export class RevokeInvitationResponseDto {
 export class ChangeMemberRoleDto {
   @ApiProperty({
     enum: ['ADMIN', 'MEMBER'],
-    description: 'Target role. OWNER is never a valid DTO value — ownership transfer uses a separate endpoint.',
+    description:
+      'Target role. OWNER is never a valid DTO value — ownership transfer uses a separate endpoint.',
     example: 'ADMIN',
   })
   @IsIn(['ADMIN', 'MEMBER'], { message: 'role must be ADMIN or MEMBER' })
@@ -151,7 +155,8 @@ export class ChangeMemberRoleDto {
 export class TransferOwnershipDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Membership ID of the successor who will become the new owner. Must be a different existing member in the same household.',
+    description:
+      'Membership ID of the successor who will become the new owner. Must be a different existing member in the same household.',
     example: '00000000-0000-0000-0000-000000000000',
   })
   @IsUUID()
@@ -163,7 +168,8 @@ export class TransferOwnershipDto {
 export class LeaveHouseholdDto {
   @ApiProperty({
     format: 'uuid',
-    description: 'Membership ID of the successor who will become the new owner after the current owner leaves. Must be a different existing member in the same household.',
+    description:
+      'Membership ID of the successor who will become the new owner after the current owner leaves. Must be a different existing member in the same household.',
     example: '00000000-0000-0000-0000-000000000000',
   })
   @IsUUID()
@@ -187,7 +193,9 @@ export class HouseholdsController {
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'listInvitationInbox' })
   @ApiOkResponse({ type: InvitationInboxResponseDto })
-  async listInvitationInbox(@Req() request: AuthenticatedRequest): Promise<InvitationInboxResponseDto> {
+  async listInvitationInbox(
+    @Req() request: AuthenticatedRequest,
+  ): Promise<InvitationInboxResponseDto> {
     return this.householdsService.listInvitationInbox(request.auth.sub);
   }
 
@@ -199,7 +207,10 @@ export class HouseholdsController {
   @ApiNoContentResponse()
   @ApiNotFoundResponse({ description: 'Invitation not found for this recipient.' })
   @ApiConflictResponse({ description: 'Invitation is already handled, revoked, or expired.' })
-  async declineInvitation(@Req() request: AuthenticatedRequest, @Body() input: AcceptInvitationDto): Promise<void> {
+  async declineInvitation(
+    @Req() request: AuthenticatedRequest,
+    @Body() input: AcceptInvitationDto,
+  ): Promise<void> {
     await this.householdsService.declineInvitation(request.auth.sub, input.invitationId);
   }
 
@@ -247,9 +258,7 @@ export class HouseholdsController {
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'listMyHouseholds' })
   @ApiOkResponse({ type: ListMyHouseholdsItemDto, isArray: true })
-  async listMyHouseholds(
-    @Req() request: AuthenticatedRequest,
-  ): Promise<ListMyHouseholdsItemDto[]> {
+  async listMyHouseholds(@Req() request: AuthenticatedRequest): Promise<ListMyHouseholdsItemDto[]> {
     if (request.auth === undefined) {
       throw new Error('AccessTokenGuard did not attach verified session claims.');
     }
@@ -297,17 +306,10 @@ export class HouseholdsController {
     if (request.auth === undefined) {
       throw new Error('AccessTokenGuard did not attach verified session claims.');
     }
-    const result = await this.householdsService.updateHousehold(
-      request.auth.sub,
-      id,
-      input.name,
-    );
+    const result = await this.householdsService.updateHousehold(request.auth.sub, id, input.name);
     if (result === null) {
       // Distinguish membership loss (404) from permission change (403).
-      const stillMember = await this.householdsService.getHousehold(
-        request.auth.sub,
-        id,
-      );
+      const stillMember = await this.householdsService.getHousehold(request.auth.sub, id);
       if (stillMember !== null) {
         throw new ForbiddenException({
           code: 'INSUFFICIENT_ROLE',
@@ -329,8 +331,12 @@ export class HouseholdsController {
   @ApiOperation({ operationId: 'sendHouseholdInvitation' })
   @ApiCreatedResponse({ type: SendHouseholdInvitationResponseDto })
   @ApiBadRequestResponse({ description: 'Username is invalid or the request is malformed.' })
-  @ApiConflictResponse({ description: 'The account is already a current member of this household.' })
-  @ApiForbiddenResponse({ description: 'Actor is a member but not authorized to send invitations.' })
+  @ApiConflictResponse({
+    description: 'The account is already a current member of this household.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Actor is a member but not authorized to send invitations.',
+  })
   @ApiNotFoundResponse({ description: 'Household not found or actor is not a member.' })
   async sendHouseholdInvitation(
     @Req() request: AuthenticatedRequest,
@@ -340,11 +346,7 @@ export class HouseholdsController {
     if (request.auth === undefined) {
       throw new Error('AccessTokenGuard did not attach verified session claims.');
     }
-    return this.householdsService.sendHouseholdInvitation(
-      request.auth.sub,
-      id,
-      input,
-    );
+    return this.householdsService.sendHouseholdInvitation(request.auth.sub, id, input);
   }
 
   // ---- Invitation lifecycle: list, resend, revoke ----
@@ -373,7 +375,9 @@ export class HouseholdsController {
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'resendInvitation' })
   @ApiOkResponse({ type: ResendInvitationResponseDto })
-  @ApiBadRequestResponse({ description: 'Invitation is already accepted, revoked, or cannot be resent.' })
+  @ApiBadRequestResponse({
+    description: 'Invitation is already accepted, revoked, or cannot be resent.',
+  })
   @ApiForbiddenResponse({ description: 'Actor is not an owner or admin of this household.' })
   @ApiNotFoundResponse({ description: 'Household or invitation not found.' })
   async resendInvitation(
@@ -414,10 +418,18 @@ export class HouseholdsController {
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'changeMemberRole' })
   @ApiOkResponse({ type: GetHouseholdResponseDto })
-  @ApiBadRequestResponse({ description: 'Requested role is invalid or target already holds that role.' })
-  @ApiForbiddenResponse({ description: 'Actor lacks governance rights or is attempting to target the owner.' })
-  @ApiConflictResponse({ description: 'Stale membership state or ownership changed during the request.' })
-  @ApiNotFoundResponse({ description: 'Household or target membership not found, or actor is not a member.' })
+  @ApiBadRequestResponse({
+    description: 'Requested role is invalid or target already holds that role.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Actor lacks governance rights or is attempting to target the owner.',
+  })
+  @ApiConflictResponse({
+    description: 'Stale membership state or ownership changed during the request.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Household or target membership not found, or actor is not a member.',
+  })
   async changeMemberRole(
     @Req() request: AuthenticatedRequest,
     @Param('id', uuidParam) id: string,
@@ -449,11 +461,22 @@ export class HouseholdsController {
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'removeMember' })
-  @ApiOkResponse({ type: GetHouseholdResponseDto, description: 'Member successfully removed. Returns the authoritative household projection.' })
-  @ApiBadRequestResponse({ description: 'Actor is attempting to remove their own membership or the request is malformed.' })
-  @ApiForbiddenResponse({ description: 'Actor lacks governance rights or is attempting to target the owner.' })
-  @ApiConflictResponse({ description: 'Stale membership state or ownership changed during the request.' })
-  @ApiNotFoundResponse({ description: 'Household or target membership not found, or actor is not a member.' })
+  @ApiOkResponse({
+    type: GetHouseholdResponseDto,
+    description: 'Member successfully removed. Returns the authoritative household projection.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Actor is attempting to remove their own membership or the request is malformed.',
+  })
+  @ApiForbiddenResponse({
+    description: 'Actor lacks governance rights or is attempting to target the owner.',
+  })
+  @ApiConflictResponse({
+    description: 'Stale membership state or ownership changed during the request.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Household or target membership not found, or actor is not a member.',
+  })
   async removeMember(
     @Req() request: AuthenticatedRequest,
     @Param('id', uuidParam) id: string,
@@ -483,11 +506,21 @@ export class HouseholdsController {
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'transferOwnership' })
-  @ApiOkResponse({ type: GetHouseholdResponseDto, description: 'Ownership successfully transferred. Returns the authoritative household projection with the new owner.' })
-  @ApiBadRequestResponse({ description: 'Successor is the current owner (self-transfer) or the request is malformed.' })
+  @ApiOkResponse({
+    type: GetHouseholdResponseDto,
+    description:
+      'Ownership successfully transferred. Returns the authoritative household projection with the new owner.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Successor is the current owner (self-transfer) or the request is malformed.',
+  })
   @ApiForbiddenResponse({ description: 'Actor is not the current owner.' })
-  @ApiConflictResponse({ description: 'Stale ownership state or a concurrent transfer changed the owner pointer.' })
-  @ApiNotFoundResponse({ description: 'Household or successor membership not found, or actor is not a member.' })
+  @ApiConflictResponse({
+    description: 'Stale ownership state or a concurrent transfer changed the owner pointer.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Household or successor membership not found, or actor is not a member.',
+  })
   async transferOwnership(
     @Req() request: AuthenticatedRequest,
     @Param('id', uuidParam) id: string,
@@ -515,8 +548,14 @@ export class HouseholdsController {
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'leaveHouseholdMembership' })
-  @ApiNoContentResponse({ description: 'Caller left; shared household content is retained. When the caller is the owner and the only member, the household and all of its content are deleted.' })
-  @ApiForbiddenResponse({ description: 'OWNER_TRANSFER_REQUIRED: the owner transfers ownership before leaving while other members remain.' })
+  @ApiNoContentResponse({
+    description:
+      'Caller left; shared household content is retained. When the caller is the owner and the only member, the household and all of its content are deleted.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'OWNER_TRANSFER_REQUIRED: the owner transfers ownership before leaving while other members remain.',
+  })
   @ApiNotFoundResponse({ description: 'Household not found or caller is not a member.' })
   async leaveMembership(
     @Req() request: AuthenticatedRequest,
@@ -533,10 +572,16 @@ export class HouseholdsController {
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'leaveHousehold' })
-  @ApiBadRequestResponse({ description: 'Successor is the current owner (self-leave) or the last member cannot leave.' })
+  @ApiBadRequestResponse({
+    description: 'Successor is the current owner (self-leave) or the last member cannot leave.',
+  })
   @ApiForbiddenResponse({ description: 'Actor is not the current owner.' })
-  @ApiConflictResponse({ description: 'Stale ownership state or a concurrent transfer/leave changed the owner pointer.' })
-  @ApiNotFoundResponse({ description: 'Household or successor membership not found, or actor is not a member.' })
+  @ApiConflictResponse({
+    description: 'Stale ownership state or a concurrent transfer/leave changed the owner pointer.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Household or successor membership not found, or actor is not a member.',
+  })
   async leaveHousehold(
     @Req() request: AuthenticatedRequest,
     @Param('id', uuidParam) id: string,

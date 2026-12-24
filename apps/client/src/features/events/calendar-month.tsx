@@ -11,7 +11,14 @@ import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import { formatDayLabel } from '../../ui/date-values';
 import { lunarLabelOn } from '../lunar/lunar-calendar';
 import { eraYearOfMonth, holidayLabelOn, holidayNameOn } from '../wareki/japanese-calendar';
-import { calendarDayName, getCalendarMonth, getDayNames, formatMonthLabel, toDateIso, type CalendarDay } from './calendar-utils';
+import {
+  calendarDayName,
+  getCalendarMonth,
+  getDayNames,
+  formatMonthLabel,
+  toDateIso,
+  type CalendarDay,
+} from './calendar-utils';
 
 /** What a detailed month cell shows for one event. */
 export interface CalendarCellEvent {
@@ -77,7 +84,11 @@ export function CalendarMonth({
   const week = mode === 'week';
   const detailed = !week && eventTitlesByDate !== undefined;
   const weeks = week
-    ? [calendar.weeks.find(row => row.some(day => day.iso === selectedDateIso)) ?? calendar.weeks.find(row => row.some(day => day.isToday)) ?? calendar.weeks[0]!]
+    ? [
+        calendar.weeks.find((row) => row.some((day) => day.iso === selectedDateIso)) ??
+          calendar.weeks.find((row) => row.some((day) => day.isToday)) ??
+          calendar.weeks[0]!,
+      ]
     : calendar.weeks;
   const cellSize = activeTheme.controlSizes.touchTarget - activeTheme.spacing[3];
   /** A line of small text sits by each number. */
@@ -98,7 +109,11 @@ export function CalendarMonth({
         justifyContent: 'center',
       })}
     >
-      <Icon color={activeTheme.colors.inkMuted} size={activeTheme.controlSizes.icon} strokeWidth={activeTheme.controlSizes.iconStroke} />
+      <Icon
+        color={activeTheme.colors.inkMuted}
+        size={activeTheme.controlSizes.icon}
+        strokeWidth={activeTheme.controlSizes.iconStroke}
+      />
     </Pressable>
   );
 
@@ -117,14 +132,34 @@ export function CalendarMonth({
         justifyContent: 'center',
         // Same marks as the date picker: a filled circle selects, and today's is vermilion, pale until selected.
         backgroundColor: selected
-          ? day.isToday ? activeTheme.colors.accent : activeTheme.colors.primary
-          : day.isToday ? activeTheme.colors.accentSoft : pressed ? activeTheme.colors.surfaceMuted : activeTheme.colors.transparent,
+          ? day.isToday
+            ? activeTheme.colors.accent
+            : activeTheme.colors.primary
+          : day.isToday
+            ? activeTheme.colors.accentSoft
+            : pressed
+              ? activeTheme.colors.surfaceMuted
+              : activeTheme.colors.transparent,
       }}
     >
       <Text
         variant="numeral"
-        color={selected ? 'surface' : day.isToday ? 'accentStrong' : !day.isCurrentMonth ? 'inkFaint' : japanese && holidayNameOn(day.iso) !== null ? 'accent' : 'ink'}
-        style={day.isToday || selected ? { fontFamily: activeTheme.fontFamilies.numericStrong } : undefined}
+        color={
+          selected
+            ? 'surface'
+            : day.isToday
+              ? 'accentStrong'
+              : !day.isCurrentMonth
+                ? 'inkFaint'
+                : japanese && holidayNameOn(day.iso) !== null
+                  ? 'accent'
+                  : 'ink'
+        }
+        style={
+          day.isToday || selected
+            ? { fontFamily: activeTheme.fontFamilies.numericStrong }
+            : undefined
+        }
       >
         {day.dayOfMonth}
       </Text>
@@ -138,11 +173,22 @@ export function CalendarMonth({
     const label = holiday === null && lunar ? lunarLabelOn(day.iso) : null;
     const text = holiday ?? label?.text ?? null;
     // An empty line keeps the event dots of a row level.
-    if (text === null) return detailed ? null : <View style={{ height: activeTheme.typography.lunarDay.lineHeight }} />;
+    if (text === null)
+      return detailed ? null : (
+        <View style={{ height: activeTheme.typography.lunarDay.lineHeight }} />
+      );
     const name = (
       <Text
         numberOfLines={1}
-        color={!day.isCurrentMonth ? 'inkFaint' : holiday !== null ? 'accent' : label?.kind !== 'day' ? 'ink' : 'inkFaint'}
+        color={
+          !day.isCurrentMonth
+            ? 'inkFaint'
+            : holiday !== null
+              ? 'accent'
+              : label?.kind !== 'day'
+                ? 'ink'
+                : 'inkFaint'
+        }
         style={{ ...activeTheme.typography.lunarDay, fontFamily: activeTheme.fontFamilies.regular }}
       >
         {text}
@@ -150,30 +196,83 @@ export function CalendarMonth({
     );
     // Four characters are a hair wider than a cell on a 320px screen, so under
     // the number the text gets the gaps beside the cell as well.
-    return detailed ? name : <View style={{ alignSelf: 'stretch', alignItems: 'center', marginHorizontal: -activeTheme.spacing[1] }}>{name}</View>;
+    return detailed ? (
+      name
+    ) : (
+      <View
+        style={{
+          alignSelf: 'stretch',
+          alignItems: 'center',
+          marginHorizontal: -activeTheme.spacing[1],
+        }}
+      >
+        {name}
+      </View>
+    );
   };
 
   return (
-    <View style={{ backgroundColor: activeTheme.colors.surface, borderRadius: activeTheme.borderRadii.lg, paddingHorizontal: activeTheme.spacing[2], paddingTop: activeTheme.spacing[1], paddingBottom: onToggleMode ? 0 : activeTheme.spacing[2] }}>
+    <View
+      style={{
+        backgroundColor: activeTheme.colors.surface,
+        borderRadius: activeTheme.borderRadii.lg,
+        paddingHorizontal: activeTheme.spacing[2],
+        paddingTop: activeTheme.spacing[1],
+        paddingBottom: onToggleMode ? 0 : activeTheme.spacing[2],
+      }}
+    >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        {week && onPrevWeek ? arrow(t('previousWeek'), ChevronLeft, onPrevWeek) : arrow(t('previousMonth'), ChevronLeft, onPrevMonth)}
+        {week && onPrevWeek
+          ? arrow(t('previousWeek'), ChevronLeft, onPrevWeek)
+          : arrow(t('previousMonth'), ChevronLeft, onPrevMonth)}
         <View style={{ alignItems: 'center' }}>
-          <Text variant="section" accessibilityRole="header" aria-level={2}>{formatMonthLabel(year, month)}</Text>
-          {eraYear ? <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>{eraYear}</Text> : null}
+          <Text variant="section" accessibilityRole="header" aria-level={2}>
+            {formatMonthLabel(year, month)}
+          </Text>
+          {eraYear ? (
+            <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>
+              {eraYear}
+            </Text>
+          ) : null}
         </View>
-        {week && onNextWeek ? arrow(t('nextWeek'), ChevronRight, onNextWeek) : arrow(t('nextMonth'), ChevronRight, onNextMonth)}
+        {week && onNextWeek
+          ? arrow(t('nextWeek'), ChevronRight, onNextWeek)
+          : arrow(t('nextMonth'), ChevronRight, onNextMonth)}
       </View>
 
       <View style={{ flexDirection: 'row', marginBottom: activeTheme.spacing[1] }}>
         {dayNames.map((name) => (
-          <View key={name} style={{ flex: 1, alignItems: detailed ? 'flex-start' : 'center', paddingLeft: detailed ? activeTheme.spacing[1] : 0, paddingVertical: activeTheme.spacing[1] }}>
-            <View style={{ width: cellSize, alignItems: 'center' }}><Text variant="caption" color="inkFaint">{name}</Text></View>
+          <View
+            key={name}
+            style={{
+              flex: 1,
+              alignItems: detailed ? 'flex-start' : 'center',
+              paddingLeft: detailed ? activeTheme.spacing[1] : 0,
+              paddingVertical: activeTheme.spacing[1],
+            }}
+          >
+            <View style={{ width: cellSize, alignItems: 'center' }}>
+              <Text variant="caption" color="inkFaint">
+                {name}
+              </Text>
+            </View>
           </View>
         ))}
       </View>
 
       {weeks.map((row, weekIdx) => (
-        <View key={weekIdx} style={{ flexDirection: 'row', ...(detailed ? { borderTopWidth: activeTheme.borderWidths.default, borderTopColor: activeTheme.colors.separator } : {}) }}>
+        <View
+          key={weekIdx}
+          style={{
+            flexDirection: 'row',
+            ...(detailed
+              ? {
+                  borderTopWidth: activeTheme.borderWidths.default,
+                  borderTopColor: activeTheme.colors.separator,
+                }
+              : {}),
+          }}
+        >
           {row.map((day) => {
             const eventCount = eventsByDate.get(day.iso) ?? 0;
             const selected = day.iso === selectedDateIso;
@@ -185,25 +284,110 @@ export function CalendarMonth({
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 aria-pressed={selected}
-                accessibilityLabel={calendarDayName(formatDayLabel(day.date), day.isToday, eventCount, japanese ? holidayNameOn(day.iso) : null)}
-                style={({ pressed }) => detailed
-                  ? { flex: 1, minWidth: 0, minHeight: activeTheme.spacing[16] + activeTheme.spacing[6], padding: activeTheme.spacing[1], gap: activeTheme.spacing[1] / 2, backgroundColor: pressed ? activeTheme.colors.surfaceSubtle : activeTheme.colors.transparent }
-                  : { flex: 1, minHeight: activeTheme.controlSizes.touchTarget + activeTheme.spacing[2] + (labelled ? activeTheme.typography.lunarDay.lineHeight : 0), alignItems: 'center', paddingVertical: activeTheme.spacing[1] }}
+                accessibilityLabel={calendarDayName(
+                  formatDayLabel(day.date),
+                  day.isToday,
+                  eventCount,
+                  japanese ? holidayNameOn(day.iso) : null,
+                )}
+                style={({ pressed }) =>
+                  detailed
+                    ? {
+                        flex: 1,
+                        minWidth: 0,
+                        minHeight: activeTheme.spacing[16] + activeTheme.spacing[6],
+                        padding: activeTheme.spacing[1],
+                        gap: activeTheme.spacing[1] / 2,
+                        backgroundColor: pressed
+                          ? activeTheme.colors.surfaceSubtle
+                          : activeTheme.colors.transparent,
+                      }
+                    : {
+                        flex: 1,
+                        minHeight:
+                          activeTheme.controlSizes.touchTarget +
+                          activeTheme.spacing[2] +
+                          (labelled ? activeTheme.typography.lunarDay.lineHeight : 0),
+                        alignItems: 'center',
+                        paddingVertical: activeTheme.spacing[1],
+                      }
+                }
               >
-                {({ pressed }) => detailed ? <>
-                  {labelled ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[1] }}>{dayMark(day, selected, false)}{dayLabel(day)}</View> : dayMark(day, selected, false)}
-                  {titles.slice(0, TITLES_PER_DAY).map(event => (
-                    <View key={event.id} style={{ flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[1], paddingHorizontal: activeTheme.spacing[1] }}>
-                      <View style={{ width: activeTheme.spacing[1] + 1, height: activeTheme.spacing[1] + 1, borderRadius: activeTheme.borderRadii.full, backgroundColor: event.color }} />
-                      <Text variant="caption" color={day.isCurrentMonth ? 'ink' : 'inkFaint'} numberOfLines={1} style={{ flex: 1, fontWeight: '400' }}>{event.title}</Text>
-                    </View>
-                  ))}
-                  {titles.length > TITLES_PER_DAY ? <Text variant="caption" color="inkFaint" style={{ paddingHorizontal: activeTheme.spacing[1] }}>{t('more', { count: titles.length - TITLES_PER_DAY })}</Text> : null}
-                </> : <>
-                  {dayMark(day, selected, pressed)}
-                  {labelled ? dayLabel(day) : null}
-                  <View collapsable={false} style={{ width: activeTheme.spacing[1] + 1, height: activeTheme.spacing[1] + 1, marginTop: labelled ? activeTheme.spacing[1] / 2 : activeTheme.spacing[1], borderRadius: activeTheme.borderRadii.full, backgroundColor: eventCount > 0 ? (titles[0]?.color ?? activeTheme.colors.inkFaint) : activeTheme.colors.transparent }} />
-                </>}
+                {({ pressed }) =>
+                  detailed ? (
+                    <>
+                      {labelled ? (
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: activeTheme.spacing[1],
+                          }}
+                        >
+                          {dayMark(day, selected, false)}
+                          {dayLabel(day)}
+                        </View>
+                      ) : (
+                        dayMark(day, selected, false)
+                      )}
+                      {titles.slice(0, TITLES_PER_DAY).map((event) => (
+                        <View
+                          key={event.id}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: activeTheme.spacing[1],
+                            paddingHorizontal: activeTheme.spacing[1],
+                          }}
+                        >
+                          <View
+                            style={{
+                              width: activeTheme.spacing[1] + 1,
+                              height: activeTheme.spacing[1] + 1,
+                              borderRadius: activeTheme.borderRadii.full,
+                              backgroundColor: event.color,
+                            }}
+                          />
+                          <Text
+                            variant="caption"
+                            color={day.isCurrentMonth ? 'ink' : 'inkFaint'}
+                            numberOfLines={1}
+                            style={{ flex: 1, fontWeight: '400' }}
+                          >
+                            {event.title}
+                          </Text>
+                        </View>
+                      ))}
+                      {titles.length > TITLES_PER_DAY ? (
+                        <Text
+                          variant="caption"
+                          color="inkFaint"
+                          style={{ paddingHorizontal: activeTheme.spacing[1] }}
+                        >
+                          {t('more', { count: titles.length - TITLES_PER_DAY })}
+                        </Text>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      {dayMark(day, selected, pressed)}
+                      {labelled ? dayLabel(day) : null}
+                      <View
+                        collapsable={false}
+                        style={{
+                          width: activeTheme.spacing[1] + 1,
+                          height: activeTheme.spacing[1] + 1,
+                          marginTop: labelled ? activeTheme.spacing[1] / 2 : activeTheme.spacing[1],
+                          borderRadius: activeTheme.borderRadii.full,
+                          backgroundColor:
+                            eventCount > 0
+                              ? (titles[0]?.color ?? activeTheme.colors.inkFaint)
+                              : activeTheme.colors.transparent,
+                        }}
+                      />
+                    </>
+                  )
+                }
               </Pressable>
             );
           })}
@@ -216,11 +400,29 @@ export function CalendarMonth({
           accessibilityLabel={week ? t('expandMonth') : t('collapseMonth')}
           aria-expanded={!week}
           onPress={onToggleMode}
-          style={({ pressed }) => ({ minHeight: activeTheme.controlSizes.touchTarget - activeTheme.spacing[2], alignItems: 'center', justifyContent: 'center', borderRadius: activeTheme.borderRadii.md, backgroundColor: pressed ? activeTheme.colors.surfaceMuted : activeTheme.colors.transparent })}
+          style={({ pressed }) => ({
+            minHeight: activeTheme.controlSizes.touchTarget - activeTheme.spacing[2],
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: activeTheme.borderRadii.md,
+            backgroundColor: pressed
+              ? activeTheme.colors.surfaceMuted
+              : activeTheme.colors.transparent,
+          })}
         >
-          {week
-            ? <ChevronDown color={activeTheme.colors.inkFaint} size={activeTheme.controlSizes.icon} strokeWidth={activeTheme.controlSizes.iconStroke} />
-            : <ChevronUp color={activeTheme.colors.inkFaint} size={activeTheme.controlSizes.icon} strokeWidth={activeTheme.controlSizes.iconStroke} />}
+          {week ? (
+            <ChevronDown
+              color={activeTheme.colors.inkFaint}
+              size={activeTheme.controlSizes.icon}
+              strokeWidth={activeTheme.controlSizes.iconStroke}
+            />
+          ) : (
+            <ChevronUp
+              color={activeTheme.colors.inkFaint}
+              size={activeTheme.controlSizes.icon}
+              strokeWidth={activeTheme.controlSizes.iconStroke}
+            />
+          )}
         </Pressable>
       ) : null}
     </View>

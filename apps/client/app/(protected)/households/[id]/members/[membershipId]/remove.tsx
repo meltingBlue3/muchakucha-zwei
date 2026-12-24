@@ -1,5 +1,8 @@
 import { useTranslation } from '../../../../../../src/i18n';
-import { HouseholdActionWindow, useHouseholdActionClose } from '../../../../../../src/features/households/household-action-window';
+import {
+  HouseholdActionWindow,
+  useHouseholdActionClose,
+} from '../../../../../../src/features/households/household-action-window';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
@@ -50,11 +53,7 @@ export default function RemoveMemberPage() {
 
     try {
       const apiClient = new ApiClient(API_ORIGIN);
-      await apiClient.removeMember(
-        accessToken,
-        householdId,
-        membershipId,
-      );
+      await apiClient.removeMember(accessToken, householdId, membershipId);
 
       exitAllowed.current = true;
       close();
@@ -80,11 +79,29 @@ export default function RemoveMemberPage() {
 
   const isAdminTarget = targetRole === 'ADMIN';
 
-  return <HouseholdActionWindow title={t('governance.removeTitle', { displayName })} busy={busy} onClose={handleSafeAction} exitAllowed={exitAllowed}>
-    <Stack gap={4}>
-      {error ? <Banner title={t('governance.removeFailed')}>{t(error)}</Banner> : null}
-      <Text>{isAdminTarget ? t('governance.removeAdminDetail', { displayName }) : t('governance.removeMemberDetail', { displayName })}</Text>
-      <ConfirmActions cancelLabel={t('governance.keepMembership')} confirmLabel={t('governance.confirmRemove')} destructive busy={busy} onCancel={handleSafeAction} onConfirm={() => void handleRemove()} />
-    </Stack>
-  </HouseholdActionWindow>;
+  return (
+    <HouseholdActionWindow
+      title={t('governance.removeTitle', { displayName })}
+      busy={busy}
+      onClose={handleSafeAction}
+      exitAllowed={exitAllowed}
+    >
+      <Stack gap={4}>
+        {error ? <Banner title={t('governance.removeFailed')}>{t(error)}</Banner> : null}
+        <Text>
+          {isAdminTarget
+            ? t('governance.removeAdminDetail', { displayName })
+            : t('governance.removeMemberDetail', { displayName })}
+        </Text>
+        <ConfirmActions
+          cancelLabel={t('governance.keepMembership')}
+          confirmLabel={t('governance.confirmRemove')}
+          destructive
+          busy={busy}
+          onCancel={handleSafeAction}
+          onConfirm={() => void handleRemove()}
+        />
+      </Stack>
+    </HouseholdActionWindow>
+  );
 }

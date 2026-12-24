@@ -13,6 +13,8 @@ export class RefreshResponseDto {
   @ApiProperty()
   accessToken!: string;
 
-  @ApiPropertyOptional({ description: 'Native-only rotated refresh credential. Web responses omit this property.' })
+  @ApiPropertyOptional({
+    description: 'Native-only rotated refresh credential. Web responses omit this property.',
+  })
   refreshToken?: string;
 }

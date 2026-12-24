@@ -7,7 +7,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GetHouseholdMemberDto } from '@muchakucha/api-client';
 
-import { sessionApiClient, sessionTransport } from '../../../../../src/features/auth/session-runtime';
+import {
+  sessionApiClient,
+  sessionTransport,
+} from '../../../../../src/features/auth/session-runtime';
 import { useHouseholdContext } from '../../../../../src/features/households/household-context';
 import { TaskForm } from '../../../../../src/features/tasks/task-form';
 import {
@@ -37,7 +40,10 @@ export default function CreateTaskRoute() {
 
   const [members, setMembers] = useState<GetHouseholdMemberDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedLabelIds, setSelectedLabelIds] = useWorkspaceState<string[]>(draftPrefix + 'labels', []);
+  const [selectedLabelIds, setSelectedLabelIds] = useWorkspaceState<string[]>(
+    draftPrefix + 'labels',
+    [],
+  );
 
   const householdId = id ?? currentHouseholdId;
   const currentHousehold = households.find((h) => h.id === (id ?? currentHouseholdId)) ?? null;
@@ -64,7 +70,11 @@ export default function CreateTaskRoute() {
     void fetchMembers();
   }, [householdId]);
 
-  const { submit, pending: submitting, error: submitError } = useCreateWithLabels<CreateTaskDto>({
+  const {
+    submit,
+    pending: submitting,
+    error: submitError,
+  } = useCreateWithLabels<CreateTaskDto>({
     create: async (data) => {
       const token = sessionTransport.getAccessToken();
       if (token === null) throw new Error('Session expired');
@@ -84,19 +94,34 @@ export default function CreateTaskRoute() {
       <AppShell accessibilityLabel={t('households:accessChanged')}>
         <AccessChangedPanel
           hasOtherHouseholds={households.length > 0}
-          {...(accessChangedHouseholdName === undefined ? {} : { householdName: accessChangedHouseholdName })}
-          onChooseOther={() => { void refreshHouseholds().then(() => router.replace('/households')); }}
-          onCreateNew={() => { void router.replace('/household-handoff'); }}
+          {...(accessChangedHouseholdName === undefined
+            ? {}
+            : { householdName: accessChangedHouseholdName })}
+          onChooseOther={() => {
+            void refreshHouseholds().then(() => router.replace('/households'));
+          }}
+          onCreateNew={() => {
+            void router.replace('/household-handoff');
+          }}
         />
       </AppShell>
     );
   }
 
   return (
-    <TaskWindow draftPrefix={draftPrefix} title={t('create')} busy={submitting} exitAllowed={exitAllowed}>
+    <TaskWindow
+      draftPrefix={draftPrefix}
+      title={t('create')}
+      busy={submitting}
+      exitAllowed={exitAllowed}
+    >
       <Stack gap={4}>
         {/* Opened from the 总览, the form asks which household to save to. */}
-        {overview === '1' && households.length > 1 ? <HouseholdTargetField householdId={id} resource="tasks" /> : <HouseholdContextNote householdName={currentHousehold?.name ?? ''} />}
+        {overview === '1' && households.length > 1 ? (
+          <HouseholdTargetField householdId={id} resource="tasks" />
+        ) : (
+          <HouseholdContextNote householdName={currentHousehold?.name ?? ''} />
+        )}
 
         {loading ? (
           <LoadingState label={t('households:settings.loadingMembers')} />
@@ -104,7 +129,7 @@ export default function CreateTaskRoute() {
           <Stack gap={4}>
             {submitError !== null ? <Banner>{submitError}</Banner> : null}
             <TaskForm
-            draftKey={draftPrefix + 'form'}
+              draftKey={draftPrefix + 'form'}
               members={memberOptions}
               onSubmit={handleSubmit}
               onCancel={handleClose}

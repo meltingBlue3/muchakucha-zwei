@@ -94,7 +94,13 @@ export function canTransferOwnership(
 export interface UseMemberGovernanceResult {
   promote: ((membershipId: string, displayName: string) => void) | undefined;
   demote: ((membershipId: string, displayName: string) => void) | undefined;
-  remove: ((membershipId: string, displayName: string, targetRole: 'OWNER' | 'ADMIN' | 'MEMBER') => void) | undefined;
+  remove:
+    | ((
+        membershipId: string,
+        displayName: string,
+        targetRole: 'OWNER' | 'ADMIN' | 'MEMBER',
+      ) => void)
+    | undefined;
   /** Only available to the current owner — an admin cannot transfer ownership. */
   transfer: ((successorMembershipId: string, successorDisplayName: string) => void) | undefined;
   /** Navigate to the owner-leave confirmation page. Only available for the current owner. */

@@ -41,16 +41,19 @@ let app: NestFastifyApplication;
 let requestAddress = 1;
 
 async function login(platform: 'native' | 'web', origin = allowedOrigin) {
-  return app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/auth/login',
-    headers: {
-      'content-type': 'application/json',
-      ...(platform === 'web' ? { origin } : {}),
-    },
-    payload: { username: 'logout', password, platform },
-    remoteAddress: `127.60.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
-  });
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/auth/login',
+      headers: {
+        'content-type': 'application/json',
+        ...(platform === 'web' ? { origin } : {}),
+      },
+      payload: { username: 'logout', password, platform },
+      remoteAddress: `127.60.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
+    });
 }
 
 async function logout(
@@ -59,26 +62,32 @@ async function logout(
   cookie?: string,
   origin = allowedOrigin,
 ) {
-  return app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/auth/logout',
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-      ...(cookie ? { cookie } : {}),
-      ...(cookie ? { origin } : {}),
-    },
-    payload: body ?? {},
-  });
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/auth/logout',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+        ...(cookie ? { cookie } : {}),
+        ...(cookie ? { origin } : {}),
+      },
+      payload: body ?? {},
+    });
 }
 
 async function refresh(refreshToken: string) {
-  return app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/auth/refresh',
-    headers: { 'content-type': 'application/json' },
-    payload: { refreshToken },
-  });
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      headers: { 'content-type': 'application/json' },
+      payload: { refreshToken },
+    });
 }
 
 beforeAll(async () => {
@@ -148,7 +157,12 @@ describe('current-device logout API contract', () => {
       const deviceA = await login('web', productionOrigin);
       const { accessToken } = deviceA.json() as { accessToken: string };
       const issuedCookie = deviceA.headers['set-cookie'] as string;
-      const response = await logout(accessToken, undefined, issuedCookie.split(';')[0], productionOrigin);
+      const response = await logout(
+        accessToken,
+        undefined,
+        issuedCookie.split(';')[0],
+        productionOrigin,
+      );
       const clearedCookie = response.headers['set-cookie'] as string;
       expect(response.statusCode).toBe(204);
       for (const cookie of [issuedCookie, clearedCookie]) {

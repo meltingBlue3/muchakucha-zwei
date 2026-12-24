@@ -1,12 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { directLeaveOutcome, removalFailure, roleChangeFailure, type Role } from './household-policy.js';
+import {
+  directLeaveOutcome,
+  removalFailure,
+  roleChangeFailure,
+  type Role,
+} from './household-policy.js';
 
 describe('admin governance boundary', () => {
-  test.each<Role>(['OWNER', 'ADMIN', 'MEMBER'])('only the owner can appoint or demote admins (actor %s)', (actor) => {
-    const expected = actor === 'OWNER' ? undefined : 'INSUFFICIENT_ROLE';
-    expect(roleChangeFailure(false, actor, 'MEMBER', 'ADMIN')).toBe(expected);
-    expect(roleChangeFailure(false, actor, 'ADMIN', 'MEMBER')).toBe(expected);
-  });
+  test.each<Role>(['OWNER', 'ADMIN', 'MEMBER'])(
+    'only the owner can appoint or demote admins (actor %s)',
+    (actor) => {
+      const expected = actor === 'OWNER' ? undefined : 'INSUFFICIENT_ROLE';
+      expect(roleChangeFailure(false, actor, 'MEMBER', 'ADMIN')).toBe(expected);
+      expect(roleChangeFailure(false, actor, 'ADMIN', 'MEMBER')).toBe(expected);
+    },
+  );
 
   test('an admin loses removal authority when a member becomes an admin', () => {
     expect(removalFailure(false, 'ADMIN', false, 'MEMBER')).toBeUndefined();

@@ -6,7 +6,10 @@ import type { ValidationError } from 'class-validator';
  * (`recurrence.byWeekday`), the same form the services use and the client maps
  * to a form field.
  */
-export function validationDetails(errors: ValidationError[], prefix = ''): Array<{ field: string; codes: string[] }> {
+export function validationDetails(
+  errors: ValidationError[],
+  prefix = '',
+): Array<{ field: string; codes: string[] }> {
   return errors.flatMap((error) => {
     const field = prefix ? `${prefix}.${error.property}` : error.property;
     const nested = validationDetails(error.children ?? [], field);

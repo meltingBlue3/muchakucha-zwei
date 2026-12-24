@@ -27,7 +27,9 @@ jest.mock('../session-runtime', () => ({
   setSessionLostHandler: jest.fn(),
 }));
 
-jest.mock('../../../platform/reminders/reminder-notifications', () => ({ takeLaunchReminderUrl: jest.fn() }));
+jest.mock('../../../platform/reminders/reminder-notifications', () => ({
+  takeLaunchReminderUrl: jest.fn(),
+}));
 
 beforeEach(() => {
   jest.mocked(takeLaunchReminderUrl).mockResolvedValue(null);
@@ -45,13 +47,18 @@ beforeEach(() => {
 
 describe('root authentication routing', () => {
   test('uses the tapped reminder as the first route after restoring a session', async () => {
-    const eventRoute = '/households/11111111-1111-4111-8111-111111111111/events/22222222-2222-4222-8222-222222222222';
+    const eventRoute =
+      '/households/11111111-1111-4111-8111-111111111111/events/22222222-2222-4222-8222-222222222222';
     jest.mocked(takeLaunchReminderUrl).mockResolvedValue(eventRoute);
-    jest.mocked(sessionTransport.restore).mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
+    jest
+      .mocked(sessionTransport.restore)
+      .mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenLastCalledWith({ pathname: eventRoute, params: undefined }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenLastCalledWith({ pathname: eventRoute, params: undefined }),
+    );
   });
 
   test('preserves a cold-start login return query without an expired-session warning', async () => {
@@ -59,9 +66,12 @@ describe('root authentication routing', () => {
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/login', params: { intended: '/profile' },
-    }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/login',
+        params: { intended: '/profile' },
+      }),
+    );
   });
 
   test.each([
@@ -75,7 +85,9 @@ describe('root authentication routing', () => {
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/login', params: {} }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({ pathname: '/login', params: {} }),
+    );
   });
 
   test('uses a protected pathname as the return route regardless of an unrelated query', async () => {
@@ -84,25 +96,37 @@ describe('root authentication routing', () => {
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/login', params: { intended: '/profile' },
-    }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/login',
+        params: { intended: '/profile' },
+      }),
+    );
   });
 
   test('marks an actually rejected session for reauthentication even without a return query', async () => {
-    jest.mocked(sessionTransport.restore).mockResolvedValue({ kind: 'reauthRequired', reason: 'expired' });
+    jest
+      .mocked(sessionTransport.restore)
+      .mockResolvedValue({ kind: 'reauthRequired', reason: 'expired' });
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/login', params: { reason: 'reauth-required' },
-    }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({
+        pathname: '/login',
+        params: { reason: 'reauth-required' },
+      }),
+    );
     expect(sessionTransport.clear).toHaveBeenCalledTimes(1);
   });
 
   test('a session lost mid-use goes to sign-in and returns to the current page', async () => {
-    jest.mocked(usePathname).mockReturnValue('/households/11111111-1111-4111-8111-111111111111/events');
-    jest.mocked(sessionTransport.restore).mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
+    jest
+      .mocked(usePathname)
+      .mockReturnValue('/households/11111111-1111-4111-8111-111111111111/events');
+    jest
+      .mocked(sessionTransport.restore)
+      .mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
     await render(<RootLayout />);
     await waitFor(() => expect(router.replace).toHaveBeenCalled());
     jest.mocked(router.replace).mockClear();
@@ -112,16 +136,24 @@ describe('root authentication routing', () => {
     handler();
 
     expect(router.replace).toHaveBeenCalledWith({
-      pathname: '/login', params: { intended: '/households/11111111-1111-4111-8111-111111111111/events', reason: 'reauth-required' },
+      pathname: '/login',
+      params: {
+        intended: '/households/11111111-1111-4111-8111-111111111111/events',
+        reason: 'reauth-required',
+      },
     });
   });
 
   test('sends an already signed-in user to the safe return query', async () => {
     jest.mocked(useGlobalSearchParams).mockReturnValue({ intended: '/profile' });
-    jest.mocked(sessionTransport.restore).mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
+    jest
+      .mocked(sessionTransport.restore)
+      .mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'restored' } });
 
     await render(<RootLayout />);
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/profile', params: undefined }));
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({ pathname: '/profile', params: undefined }),
+    );
   });
 });

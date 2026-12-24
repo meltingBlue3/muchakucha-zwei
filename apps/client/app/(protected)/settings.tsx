@@ -3,8 +3,19 @@ import Languages from 'lucide-react-native/icons/languages';
 import { View } from 'react-native';
 import { AccountScreen } from '../../src/features/households/household-screen';
 import { setLunarCalendar, useLunarCalendar } from '../../src/features/lunar/lunar-calendar';
-import { setJapaneseCalendar, useJapaneseCalendar } from '../../src/features/wareki/japanese-calendar';
-import { LANGUAGES, LANGUAGE_NAMES, setLanguageChoice, systemLanguage, useLanguageChoice, useTranslation, type LanguageChoice } from '../../src/i18n';
+import {
+  setJapaneseCalendar,
+  useJapaneseCalendar,
+} from '../../src/features/wareki/japanese-calendar';
+import {
+  LANGUAGES,
+  LANGUAGE_NAMES,
+  setLanguageChoice,
+  systemLanguage,
+  useLanguageChoice,
+  useTranslation,
+  type LanguageChoice,
+} from '../../src/i18n';
 import { OptionRow } from '../../src/ui/compose-rows';
 import { FilterOptions } from '../../src/ui/filter-options';
 import { PageIntro } from '../../src/ui/page-intro';
@@ -13,7 +24,13 @@ import { SettingsRows, SettingsSection, SwitchRow } from '../../src/ui/settings-
 import { theme } from '../../src/ui/theme';
 import { useDesktop } from '../../src/ui/use-desktop';
 
-const sectionIcon = (Icon: typeof Languages) => <Icon size={theme.controlSizes.icon} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />;
+const sectionIcon = (Icon: typeof Languages) => (
+  <Icon
+    size={theme.controlSizes.icon}
+    color={theme.colors.inkMuted}
+    strokeWidth={theme.controlSizes.iconStroke}
+  />
+);
 
 /**
  * 设置: what this device shows, namely the interface language and what the
@@ -27,32 +44,76 @@ export default function SettingsRoute() {
   const japanese = useJapaneseCalendar();
   const language = useLanguageChoice();
   // A language is offered under its own name, whatever the interface is in.
-  const languages: Array<{ value: LanguageChoice; label: string; name: string; detail?: string }> = [
-    { value: 'system', label: t('language.system'), name: t('language.system'), detail: t('language.systemNow', { language: LANGUAGE_NAMES[systemLanguage()] }) },
-    ...LANGUAGES.map(value => ({ value, label: LANGUAGE_NAMES[value], name: LANGUAGE_NAMES[value] })),
-  ];
+  const languages: Array<{ value: LanguageChoice; label: string; name: string; detail?: string }> =
+    [
+      {
+        value: 'system',
+        label: t('language.system'),
+        name: t('language.system'),
+        detail: t('language.systemNow', { language: LANGUAGE_NAMES[systemLanguage()] }),
+      },
+      ...LANGUAGES.map((value) => ({
+        value,
+        label: LANGUAGE_NAMES[value],
+        name: LANGUAGE_NAMES[value],
+      })),
+    ];
   return (
     <AccountScreen accessibilityLabel={t('title')}>
       <Stack gap={6}>
         <PageIntro title={t('title')} />
-        <SettingsSection title={t('language.title')} icon={sectionIcon(Languages)} detail={t('deviceOnly')}>
+        <SettingsSection
+          title={t('language.title')}
+          icon={sectionIcon(Languages)}
+          detail={t('deviceOnly')}
+        >
           {desktop ? (
-            <FilterOptions hideLabel label={t('language.title')} options={languages} value={language} onChange={value => setLanguageChoice(value as LanguageChoice)} />
+            <FilterOptions
+              hideLabel
+              label={t('language.title')}
+              options={languages}
+              value={language}
+              onChange={(value) => setLanguageChoice(value as LanguageChoice)}
+            />
           ) : (
             // A phone lists the choices as rows: three pills crowd a narrow screen in Japanese.
-            <View accessibilityRole="radiogroup" accessibilityLabel={t('language.title')} style={{ marginHorizontal: -theme.spacing[2] }}>
-              {languages.map(option => (
-                <OptionRow key={option.value} label={option.label} {...(option.detail ? { detail: option.detail } : {})} checked={language === option.value} onPress={() => setLanguageChoice(option.value)} />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('language.title')}
+              style={{ marginHorizontal: -theme.spacing[2] }}
+            >
+              {languages.map((option) => (
+                <OptionRow
+                  key={option.value}
+                  label={option.label}
+                  {...(option.detail ? { detail: option.detail } : {})}
+                  checked={language === option.value}
+                  onPress={() => setLanguageChoice(option.value)}
+                />
               ))}
             </View>
           )}
         </SettingsSection>
-        <SettingsSection title={t('calendar.title')} icon={sectionIcon(CalendarDays)} detail={t('deviceOnly')}>
+        <SettingsSection
+          title={t('calendar.title')}
+          icon={sectionIcon(CalendarDays)}
+          detail={t('deviceOnly')}
+        >
           <SettingsRows>
-            <SwitchRow label={t('calendar.showLunar')} value={lunar} disabled={false} onChange={setLunarCalendar}>
+            <SwitchRow
+              label={t('calendar.showLunar')}
+              value={lunar}
+              disabled={false}
+              onChange={setLunarCalendar}
+            >
               <Text variant="caption">{t('calendar.showLunarDetail')}</Text>
             </SwitchRow>
-            <SwitchRow label={t('calendar.showJapanese')} value={japanese} disabled={false} onChange={setJapaneseCalendar}>
+            <SwitchRow
+              label={t('calendar.showJapanese')}
+              value={japanese}
+              disabled={false}
+              onChange={setJapaneseCalendar}
+            >
               <Text variant="caption">{t('calendar.showJapaneseDetail')}</Text>
             </SwitchRow>
           </SettingsRows>

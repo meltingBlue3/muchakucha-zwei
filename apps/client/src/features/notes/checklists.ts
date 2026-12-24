@@ -16,7 +16,11 @@ const MARKER = /^\[([ xX])\](?=\s|$)[ \t]*/;
 /** The raw source of an item's first line, up to and including its box. */
 const SOURCE_BOX = /^((?:[ \t]*(?:>|[-*+]|\d{1,9}[.)]))*[ \t]*)\[([ xX])\]/;
 
-export interface ChecklistTick { index: number; text: string; checked: boolean }
+export interface ChecklistTick {
+  index: number;
+  text: string;
+  checked: boolean;
+}
 
 /** An item's text as the merge compares it: line breaks as spaces, runs of space collapsed. */
 export function checklistText(text: string): string {
@@ -25,7 +29,15 @@ export function checklistText(text: string): string {
 
 /** The plain text of an inline token: what a person reads, without Markdown syntax. */
 export function inlineText(inline: Token | undefined, breaks = ' '): string {
-  return (inline?.children ?? []).map(child => child.type === 'softbreak' || child.type === 'hardbreak' ? breaks : child.type === 'text' || child.type === 'code_inline' ? child.content : '').join('');
+  return (inline?.children ?? [])
+    .map((child) =>
+      child.type === 'softbreak' || child.type === 'hardbreak'
+        ? breaks
+        : child.type === 'text' || child.type === 'code_inline'
+          ? child.content
+          : '',
+    )
+    .join('');
 }
 
 const installed = new WeakSet<object>();
@@ -39,7 +51,9 @@ const installed = new WeakSet<object>();
 export function checklists(md: MarkdownIt): void {
   if (installed.has(md)) return;
   installed.add(md);
-  md.core.ruler.push('note_checklists', state => { markChecklists(state.tokens); });
+  md.core.ruler.push('note_checklists', (state) => {
+    markChecklists(state.tokens);
+  });
 }
 
 function markChecklists(tokens: Token[]): void {
@@ -56,7 +70,10 @@ function markChecklists(tokens: Token[]): void {
       const marker = inline?.type === 'inline' ? MARKER.exec(inline.content) : null;
       // Escaped brackets (`\[ \]`) read as text: the raw source decides, and the
       // first text run, already unescaped, must still begin with the box.
-      if (!marker || first?.type !== 'text' || !MARKER.test(first.content)) { plain = true; break; }
+      if (!marker || first?.type !== 'text' || !MARKER.test(first.content)) {
+        plain = true;
+        break;
+      }
       items.push({ open: token, text: first, checked: marker[1] !== ' ' });
     }
     if (plain || items.length === 0) return;
@@ -76,7 +93,11 @@ function markChecklists(tokens: Token[]): void {
  * `text`. Returns the new Markdown, or null when that item is gone or its text
  * has changed. Only the box's characters change; the rest stays byte for byte.
  */
-export function applyChecklistTick(markdown: string, tokens: Token[], { index, text, checked }: ChecklistTick): string | null {
+export function applyChecklistTick(
+  markdown: string,
+  tokens: Token[],
+  { index, text, checked }: ChecklistTick,
+): string | null {
   let seen = -1;
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i]!;

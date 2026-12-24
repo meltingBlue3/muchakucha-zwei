@@ -23,7 +23,12 @@ import {
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import { DeleteVersionQueryDto, deletePrecondition } from '../shared/delete-version.dto.js';
 import { NotesService } from './notes.service.js';
-import { CreateNoteDto, NoteLabelsDto, NoteListResponseDto, NoteResponseDto } from './dto/create-note.dto.js';
+import {
+  CreateNoteDto,
+  NoteLabelsDto,
+  NoteListResponseDto,
+  NoteResponseDto,
+} from './dto/create-note.dto.js';
 import { UpdateNoteDto } from './dto/update-note.dto.js';
 
 interface AuthenticatedRequest {
@@ -132,6 +137,11 @@ export class NotesController {
     @Param('noteId', uuidParam) noteId: string,
     @Query() query: DeleteVersionQueryDto,
   ): Promise<void> {
-    await this.notesService.delete(request.auth.sub, householdId, noteId, deletePrecondition(query));
+    await this.notesService.delete(
+      request.auth.sub,
+      householdId,
+      noteId,
+      deletePrecondition(query),
+    );
   }
 }

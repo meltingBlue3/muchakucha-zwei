@@ -74,7 +74,9 @@ async function apiCall(
   body?: unknown,
 ): Promise<{ status: number; body: any }> {
   body = await fixtureEditPayload(method, path, body, async (readPath) => {
-    const snapshot = await fetch(`${API_ORIGIN}${readPath}`, { headers: { authorization: `Bearer ${accessToken}` } });
+    const snapshot = await fetch(`${API_ORIGIN}${readPath}`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
     return snapshot.json();
   });
   const response = await fetch(`${API_ORIGIN}${path}`, {
@@ -85,9 +87,7 @@ async function apiCall(
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const responseBody = method !== 'DELETE'
-    ? await response.json().catch(() => null)
-    : null;
+  const responseBody = method !== 'DELETE' ? await response.json().catch(() => null) : null;
   return { status: response.status, body: responseBody };
 }
 
@@ -101,21 +101,30 @@ test.describe('Calendar Events API', () => {
     // Create event
     const start = new Date(Date.now() + 3600_000).toISOString();
     const end = new Date(Date.now() + 7200_000).toISOString();
-    const createResult = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '家庭聚餐',
-      description: '每周例行聚餐',
-      startTime: start,
-      endTime: end,
-      allDay: false,
-      location: '万达广场',
-    });
+    const createResult = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '家庭聚餐',
+        description: '每周例行聚餐',
+        startTime: start,
+        endTime: end,
+        allDay: false,
+        location: '万达广场',
+      },
+    );
     expect(createResult.status).toBe(201);
     expect(createResult.body.title).toBe('家庭聚餐');
     expect(createResult.body.location).toBe('万达广场');
 
     // Retrieve the event
     const eventId = createResult.body.id;
-    const getResult = await apiCall(owner.accessToken, 'GET', `/api/v1/households/${householdId}/events/${eventId}`);
+    const getResult = await apiCall(
+      owner.accessToken,
+      'GET',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+    );
     expect(getResult.status).toBe(200);
     expect(getResult.body.title).toBe('家庭聚餐');
     expect(getResult.body.description).toBe('每周例行聚餐');
@@ -165,24 +174,38 @@ test.describe('Calendar Events API', () => {
     const owner = await prepareAccount('update', '更新测试');
     const householdId = await createHousehold(owner.accessToken, '更新组');
 
-    const createResult = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '原始标题',
-      startTime: new Date(Date.now() + 3600_000).toISOString(),
-      endTime: new Date(Date.now() + 7200_000).toISOString(),
-    });
+    const createResult = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '原始标题',
+        startTime: new Date(Date.now() + 3600_000).toISOString(),
+        endTime: new Date(Date.now() + 7200_000).toISOString(),
+      },
+    );
     const eventId = createResult.body.id;
 
     // Update
-    const updateResult = await apiCall(owner.accessToken, 'PUT', `/api/v1/households/${householdId}/events/${eventId}`, {
-      title: '已更新标题',
-      location: '新地点',
-    });
+    const updateResult = await apiCall(
+      owner.accessToken,
+      'PUT',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+      {
+        title: '已更新标题',
+        location: '新地点',
+      },
+    );
     expect(updateResult.status).toBe(200);
     expect(updateResult.body.title).toBe('已更新标题');
     expect(updateResult.body.location).toBe('新地点');
 
     // Verify
-    const getResult = await apiCall(owner.accessToken, 'GET', `/api/v1/households/${householdId}/events/${eventId}`);
+    const getResult = await apiCall(
+      owner.accessToken,
+      'GET',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+    );
     expect(getResult.body.title).toBe('已更新标题');
   });
 
@@ -190,19 +213,32 @@ test.describe('Calendar Events API', () => {
     const owner = await prepareAccount('delete', '删除测试');
     const householdId = await createHousehold(owner.accessToken, '删除组');
 
-    const createResult = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '待删除事件',
-      startTime: new Date(Date.now() + 3600_000).toISOString(),
-      endTime: new Date(Date.now() + 7200_000).toISOString(),
-    });
+    const createResult = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '待删除事件',
+        startTime: new Date(Date.now() + 3600_000).toISOString(),
+        endTime: new Date(Date.now() + 7200_000).toISOString(),
+      },
+    );
     const eventId = createResult.body.id;
 
     // Delete
-    const deleteResult = await apiCall(owner.accessToken, 'DELETE', `/api/v1/households/${householdId}/events/${eventId}`);
+    const deleteResult = await apiCall(
+      owner.accessToken,
+      'DELETE',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+    );
     expect(deleteResult.status).toBe(204);
 
     // Verify gone
-    const getResult = await apiCall(owner.accessToken, 'GET', `/api/v1/households/${householdId}/events/${eventId}`);
+    const getResult = await apiCall(
+      owner.accessToken,
+      'GET',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+    );
     expect(getResult.status).toBe(404);
   });
 
@@ -212,27 +248,45 @@ test.describe('Calendar Events API', () => {
     const householdId = await createHousehold(owner.accessToken, '私密组');
 
     // Create event as owner
-    const createResult = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '私密事件',
-      startTime: new Date(Date.now() + 3600_000).toISOString(),
-      endTime: new Date(Date.now() + 7200_000).toISOString(),
-    });
+    const createResult = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '私密事件',
+        startTime: new Date(Date.now() + 3600_000).toISOString(),
+        endTime: new Date(Date.now() + 7200_000).toISOString(),
+      },
+    );
     const eventId = createResult.body.id;
 
     // Outsider tries to list
-    const listResult = await apiCall(outsider.accessToken, 'GET', `/api/v1/households/${householdId}/events`);
+    const listResult = await apiCall(
+      outsider.accessToken,
+      'GET',
+      `/api/v1/households/${householdId}/events`,
+    );
     expect(listResult.status).toBe(404);
 
     // Outsider tries to get
-    const getResult = await apiCall(outsider.accessToken, 'GET', `/api/v1/households/${householdId}/events/${eventId}`);
+    const getResult = await apiCall(
+      outsider.accessToken,
+      'GET',
+      `/api/v1/households/${householdId}/events/${eventId}`,
+    );
     expect(getResult.status).toBe(404);
 
     // Outsider tries to create
-    const createAsOutsider = await apiCall(outsider.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '入侵事件',
-      startTime: new Date().toISOString(),
-      endTime: new Date().toISOString(),
-    });
+    const createAsOutsider = await apiCall(
+      outsider.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '入侵事件',
+        startTime: new Date().toISOString(),
+        endTime: new Date().toISOString(),
+      },
+    );
     expect(createAsOutsider.status).toBe(404);
   });
 
@@ -241,26 +295,41 @@ test.describe('Calendar Events API', () => {
     const householdId = await createHousehold(owner.accessToken, '验证组');
 
     // Missing title
-    const noTitle = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      startTime: new Date().toISOString(),
-      endTime: new Date().toISOString(),
-    });
+    const noTitle = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        startTime: new Date().toISOString(),
+        endTime: new Date().toISOString(),
+      },
+    );
     expect(noTitle.status).toBe(400);
 
     // Title too long
-    const tooLong = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: 'x'.repeat(201),
-      startTime: new Date().toISOString(),
-      endTime: new Date().toISOString(),
-    });
+    const tooLong = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: 'x'.repeat(201),
+        startTime: new Date().toISOString(),
+        endTime: new Date().toISOString(),
+      },
+    );
     expect(tooLong.status).toBe(400);
 
     // End before start
-    const badRange = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '反向时间',
-      startTime: new Date(Date.now() + 7200_000).toISOString(),
-      endTime: new Date(Date.now() + 3600_000).toISOString(),
-    });
+    const badRange = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '反向时间',
+        startTime: new Date(Date.now() + 7200_000).toISOString(),
+        endTime: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    );
     expect(badRange.status).toBe(400);
   });
 
@@ -268,17 +337,21 @@ test.describe('Calendar Events API', () => {
     const owner = await prepareAccount('allday', '全天测试');
     const householdId = await createHousehold(owner.accessToken, '全天组');
 
-    const createResult = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: '全天活动',
-      startTime: new Date(Date.now() + 86400_000).toISOString(),
-      endTime: new Date(Date.now() + 2 * 86400_000).toISOString(),
-      allDay: true,
-    });
+    const createResult = await apiCall(
+      owner.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: '全天活动',
+        startTime: new Date(Date.now() + 86400_000).toISOString(),
+        endTime: new Date(Date.now() + 2 * 86400_000).toISOString(),
+        allDay: true,
+      },
+    );
     expect(createResult.status).toBe(201);
     expect(createResult.body.allDay).toBe(true);
   });
 });
-
 
 test('a household member edits a shared event in the browser', async ({ page }) => {
   const owner = await prepareAccount('edit-owner', '日程主人');
@@ -287,25 +360,52 @@ test('a household member edits a shared event in the browser', async ({ page }) 
   const database = new Client({ connectionString: DATABASE_URL });
   await database.connect();
   try {
-    await database.query('INSERT INTO "memberships" ("user_id", "household_id", "role") VALUES ($1, $2, $3)', [member.userId, householdId, 'MEMBER']);
+    await database.query(
+      'INSERT INTO "memberships" ("user_id", "household_id", "role") VALUES ($1, $2, $3)',
+      [member.userId, householdId, 'MEMBER'],
+    );
   } finally {
     await database.end();
   }
-  const created = await apiCall(owner.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-    title: '周末聚餐', startTime: new Date(Date.now() + 3600_000).toISOString(), endTime: new Date(Date.now() + 7200_000).toISOString(),
-  });
+  const created = await apiCall(
+    owner.accessToken,
+    'POST',
+    `/api/v1/households/${householdId}/events`,
+    {
+      title: '周末聚餐',
+      startTime: new Date(Date.now() + 3600_000).toISOString(),
+      endTime: new Date(Date.now() + 7200_000).toISOString(),
+    },
+  );
   expect(created.status).toBe(201);
   const eventId = created.body.id as string;
-  await loginUsernameFixture(page, member.username, password, `/households/${householdId}/events/${eventId}`);
+  await loginUsernameFixture(
+    page,
+    member.username,
+    password,
+    `/households/${householdId}/events/${eventId}`,
+  );
   await page.getByRole('button', { name: '编辑日程', exact: true }).click();
   await page.getByLabel('日程标题').fill('家庭聚餐');
   await page.getByLabel('地点', { exact: true }).fill('新餐厅');
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('button', { name: '编辑日程', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '家庭聚餐', exact: true })).toBeVisible();
-  const deleted = await apiCall(member.accessToken, 'DELETE', `/api/v1/households/${householdId}/events/${eventId}`);
+  const deleted = await apiCall(
+    member.accessToken,
+    'DELETE',
+    `/api/v1/households/${householdId}/events/${eventId}`,
+  );
   expect(deleted.status).toBe(403);
-  const saved = await apiCall(owner.accessToken, 'GET', `/api/v1/households/${householdId}/events/${eventId}`);
+  const saved = await apiCall(
+    owner.accessToken,
+    'GET',
+    `/api/v1/households/${householdId}/events/${eventId}`,
+  );
   expect(saved.status).toBe(200);
-  expect(saved.body).toMatchObject({ title: '家庭聚餐', location: '新餐厅', createdBy: owner.userId });
+  expect(saved.body).toMatchObject({
+    title: '家庭聚餐',
+    location: '新餐厅',
+    createdBy: owner.userId,
+  });
 });

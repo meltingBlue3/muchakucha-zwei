@@ -4,14 +4,45 @@ import { noteListView, type NoteListOptions } from '../note-list-view';
 
 const NOW = new Date('2026-11-25T12:00:00.000Z');
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
-const label = (id: string, name: string): LabelResponseDto => ({ id, householdId: 'home', name, color: '#2C716C', systemKey: null, localizedNames: null, createdBy: 'me', createdAt: daysAgo(30) });
+const label = (id: string, name: string): LabelResponseDto => ({
+  id,
+  householdId: 'home',
+  name,
+  color: '#2C716C',
+  systemKey: null,
+  localizedNames: null,
+  createdBy: 'me',
+  createdAt: daysAgo(30),
+});
 const school = label('school', '学校');
 const shopping = label('shopping', '采购');
-const note = (id: string, title: string, patch: Partial<NoteResponseDto> = {}): NoteResponseDto => ({
-  id, householdId: 'home', title, body: null, createdBy: 'me', updatedBy: 'me', createdAt: daysAgo(40), updatedAt: daysAgo(1), pinnedAt: null, labels: [], ...patch,
+const note = (
+  id: string,
+  title: string,
+  patch: Partial<NoteResponseDto> = {},
+): NoteResponseDto => ({
+  id,
+  householdId: 'home',
+  title,
+  body: null,
+  createdBy: 'me',
+  updatedBy: 'me',
+  createdAt: daysAgo(40),
+  updatedAt: daysAgo(1),
+  pinnedAt: null,
+  labels: [],
+  ...patch,
 });
-const options = (patch: Partial<NoteListOptions> = {}): NoteListOptions => ({ query: '', labelId: null, wide: false, householdLabels: [], now: NOW, ...patch });
-const shape = (view: ReturnType<typeof noteListView>) => view.groups.map(group => [group.key, group.items.map(item => item.note.id)]);
+const options = (patch: Partial<NoteListOptions> = {}): NoteListOptions => ({
+  query: '',
+  labelId: null,
+  wide: false,
+  householdLabels: [],
+  now: NOW,
+  ...patch,
+});
+const shape = (view: ReturnType<typeof noteListView>) =>
+  view.groups.map((group) => [group.key, group.items.map((item) => item.note.id)]);
 
 describe('noteListView groups', () => {
   const notes = [
@@ -38,13 +69,18 @@ describe('noteListView groups', () => {
   });
 
   test('without a pin the list is as before: one unnamed group on a phone', () => {
-    const unpinned = notes.filter(item => item.pinnedAt === null);
+    const unpinned = notes.filter((item) => item.pinnedAt === null);
     expect(shape(noteListView(unpinned, options()))).toEqual([['all', ['fresh', 'week', 'old']]]);
-    expect(shape(noteListView(unpinned, options({ wide: true })))).toEqual([['recent', ['fresh', 'week']], ['older', ['old']]]);
+    expect(shape(noteListView(unpinned, options({ wide: true })))).toEqual([
+      ['recent', ['fresh', 'week']],
+      ['older', ['old']],
+    ]);
   });
 
   test('empty groups are left out', () => {
-    expect(shape(noteListView([notes[1]!], options({ wide: true })))).toEqual([['pinned', ['pinned-old']]]);
+    expect(shape(noteListView([notes[1]!], options({ wide: true })))).toEqual([
+      ['pinned', ['pinned-old']],
+    ]);
     expect(noteListView([], options()).groups).toEqual([]);
   });
 });
@@ -58,12 +94,23 @@ describe('noteListView labels and filter', () => {
 
   test('the row lists only labels some note carries, in the household order', () => {
     const unused = label('unused', '没用过');
-    expect(noteListView(notes, options({ householdLabels: [school, unused, shopping] })).labels.map(item => item.id)).toEqual(['school', 'shopping']);
-    expect(noteListView(notes, options({ householdLabels: [shopping, school] })).labels.map(item => item.id)).toEqual(['shopping', 'school']);
+    expect(
+      noteListView(notes, options({ householdLabels: [school, unused, shopping] })).labels.map(
+        (item) => item.id,
+      ),
+    ).toEqual(['school', 'shopping']);
+    expect(
+      noteListView(notes, options({ householdLabels: [shopping, school] })).labels.map(
+        (item) => item.id,
+      ),
+    ).toEqual(['shopping', 'school']);
   });
 
   test('labels the household list does not have follow in the order the notes show them', () => {
-    expect(noteListView(notes, options()).labels.map(item => item.id)).toEqual(['shopping', 'school']);
+    expect(noteListView(notes, options()).labels.map((item) => item.id)).toEqual([
+      'shopping',
+      'school',
+    ]);
   });
 
   test('no note with a label means no row', () => {
@@ -73,7 +120,10 @@ describe('noteListView labels and filter', () => {
   test('a chosen label keeps only its notes, pinned ones still first', () => {
     const view = noteListView(notes, options({ labelId: 'shopping' }));
     expect(view.labelId).toBe('shopping');
-    expect(shape(view)).toEqual([['pinned', ['b']], ['others', ['a']]]);
+    expect(shape(view)).toEqual([
+      ['pinned', ['b']],
+      ['others', ['a']],
+    ]);
     expect(view.shown).toBe(2);
   });
 
@@ -91,10 +141,12 @@ describe('noteListView labels and filter', () => {
     expect(none.groups).toEqual([]);
     expect(none.shown).toBe(0);
     // The row still offers every label in use, whatever the search leaves.
-    expect(none.labels.map(item => item.id)).toEqual(['shopping', 'school']);
+    expect(none.labels.map((item) => item.id)).toEqual(['shopping', 'school']);
   });
 
   test('a search alone keeps the grouping of what it finds', () => {
-    expect(shape(noteListView(notes, options({ query: '排骨', wide: true })))).toEqual([['recent', ['a', 'c']]]);
+    expect(shape(noteListView(notes, options({ query: '排骨', wide: true })))).toEqual([
+      ['recent', ['a', 'c']],
+    ]);
   });
 });

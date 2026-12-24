@@ -8,28 +8,34 @@ import { RemindersController } from './reminders.controller.js';
 import { RemindersService } from './reminders.service.js';
 import { WebReminderPush } from './web-reminder-push.js';
 
-@Module({ controllers: [RemindersController, ReminderPushController], providers: [RemindersService] })
+@Module({
+  controllers: [RemindersController, ReminderPushController],
+  providers: [RemindersService],
+})
 export class RemindersModule {
   static register(environment: NodeJS.ProcessEnv): DynamicModule {
     const enabled = environment.REMINDER_PUSH_ENABLED === 'true';
     const web = enabled ? WebReminderPush.fromEnvironment(environment) : undefined;
     return {
       module: RemindersModule,
-      providers: [{
-        provide: ReminderPushService,
-        inject: [PrismaService, RemindersService],
-        useFactory: (prisma: PrismaService, reminders: RemindersService) => new ReminderPushService(
-          prisma,
-          reminders,
-          new ExpoReminderPush(environment.EXPO_PUSH_ACCESS_TOKEN),
-          enabled,
-          environment.NODE_ENV === 'test',
-          enabled && environment.REMINDER_FCM_CREDENTIALS_FILE
-            ? FcmReminderPush.fromFile(environment.REMINDER_FCM_CREDENTIALS_FILE)
-            : undefined,
-          web,
-        ),
-      }],
+      providers: [
+        {
+          provide: ReminderPushService,
+          inject: [PrismaService, RemindersService],
+          useFactory: (prisma: PrismaService, reminders: RemindersService) =>
+            new ReminderPushService(
+              prisma,
+              reminders,
+              new ExpoReminderPush(environment.EXPO_PUSH_ACCESS_TOKEN),
+              enabled,
+              environment.NODE_ENV === 'test',
+              enabled && environment.REMINDER_FCM_CREDENTIALS_FILE
+                ? FcmReminderPush.fromFile(environment.REMINDER_FCM_CREDENTIALS_FILE)
+                : undefined,
+              web,
+            ),
+        },
+      ],
     };
   }
 }

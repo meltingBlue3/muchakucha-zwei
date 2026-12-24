@@ -7,10 +7,7 @@
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER';
 
-export type GovernanceFailure =
-  | 'TARGET_IS_OWNER'
-  | 'INSUFFICIENT_ROLE'
-  | 'SAME_ROLE';
+export type GovernanceFailure = 'TARGET_IS_OWNER' | 'INSUFFICIENT_ROLE' | 'SAME_ROLE';
 
 /**
  * Returns a governance failure code when the requested role change is
@@ -39,10 +36,7 @@ export function roleChangeFailure(
   return undefined;
 }
 
-export type RemovalFailure =
-  | 'TARGET_IS_OWNER'
-  | 'INSUFFICIENT_ROLE'
-  | 'TARGET_IS_SELF';
+export type RemovalFailure = 'TARGET_IS_OWNER' | 'INSUFFICIENT_ROLE' | 'TARGET_IS_SELF';
 
 /**
  * The owner can remove any non-owner; admins can remove ordinary
@@ -74,9 +68,7 @@ export function removalFailure(
   return undefined;
 }
 
-export type TransferFailure =
-  | 'NOT_OWNER'
-  | 'SUCCESSOR_IS_OWNER';
+export type TransferFailure = 'NOT_OWNER' | 'SUCCESSOR_IS_OWNER';
 
 /**
  * Only the current owner can transfer the household
@@ -102,10 +94,7 @@ export function transferFailure(
   return undefined;
 }
 
-export type DirectLeaveOutcome =
-  | 'LEAVE'
-  | 'DELETE_HOUSEHOLD'
-  | 'OWNER_TRANSFER_REQUIRED';
+export type DirectLeaveOutcome = 'LEAVE' | 'DELETE_HOUSEHOLD' | 'OWNER_TRANSFER_REQUIRED';
 
 /**
  * Leaving without naming a successor. A member or admin simply leaves. The
@@ -117,18 +106,12 @@ export type DirectLeaveOutcome =
  * must be read under the household lock that invitations and membership
  * changes share.
  */
-export function directLeaveOutcome(
-  actorIsOwner: boolean,
-  memberCount: number,
-): DirectLeaveOutcome {
+export function directLeaveOutcome(actorIsOwner: boolean, memberCount: number): DirectLeaveOutcome {
   if (!actorIsOwner) return 'LEAVE';
   return memberCount <= 1 ? 'DELETE_HOUSEHOLD' : 'OWNER_TRANSFER_REQUIRED';
 }
 
-export type LeaveFailure =
-  | 'NOT_OWNER'
-  | 'SUCCESSOR_IS_OWNER'
-  | 'LAST_MEMBER';
+export type LeaveFailure = 'NOT_OWNER' | 'SUCCESSOR_IS_OWNER' | 'LAST_MEMBER';
 
 /**
  * Only the current owner can leave the household, and must

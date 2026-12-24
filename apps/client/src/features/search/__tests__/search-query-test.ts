@@ -1,6 +1,7 @@
 import { parseSearchQuery } from '../search-query';
 
-const finds = (query: string, ...fields: Array<string | null | undefined>) => parseSearchQuery(query).matches(...fields);
+const finds = (query: string, ...fields: Array<string | null | undefined>) =>
+  parseSearchQuery(query).matches(...fields);
 
 describe('parseSearchQuery', () => {
   test('a query with no words is blank and matches anything', () => {

@@ -37,8 +37,18 @@ export function classifyGenerationWindow(input: {
   return 'none';
 }
 
-export function generationBehindHeading(): string { return i18n.t('recurrence:generationBehindTitle'); }
-export function generationBehindBody(): string { return i18n.t('recurrence:generationBehindBody'); }
-export function generationAheadNote(): string { return i18n.t('recurrence:generationAhead'); }
-export function recurringEmptyTasks(): string { return i18n.t('recurrence:emptyTasks'); }
-export function recurringEmptyEvents(): string { return i18n.t('recurrence:emptyEvents'); }
+export function generationBehindHeading(): string {
+  return i18n.t('recurrence:generationBehindTitle');
+}
+export function generationBehindBody(): string {
+  return i18n.t('recurrence:generationBehindBody');
+}
+export function generationAheadNote(): string {
+  return i18n.t('recurrence:generationAhead');
+}
+export function recurringEmptyTasks(): string {
+  return i18n.t('recurrence:emptyTasks');
+}
+export function recurringEmptyEvents(): string {
+  return i18n.t('recurrence:emptyEvents');
+}

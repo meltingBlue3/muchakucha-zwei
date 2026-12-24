@@ -8,7 +8,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 let app: NestFastifyApplication;
 let passwordHash: string;
@@ -83,14 +86,32 @@ async function addMember(householdId: string, actor: ActorFixture): Promise<void
   });
 }
 
-async function createTask(actor: ActorFixture, householdId: string, title: string, assigneeIds: string[] = []): Promise<string> {
-  const response = await request(actor, 'POST', `/households/${householdId}/tasks`, { title, assigneeIds });
+async function createTask(
+  actor: ActorFixture,
+  householdId: string,
+  title: string,
+  assigneeIds: string[] = [],
+): Promise<string> {
+  const response = await request(actor, 'POST', `/households/${householdId}/tasks`, {
+    title,
+    assigneeIds,
+  });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
-async function createEvent(actor: ActorFixture, householdId: string, title: string, startTime: string, endTime: string): Promise<string> {
-  const response = await request(actor, 'POST', `/households/${householdId}/events`, { title, startTime, endTime });
+async function createEvent(
+  actor: ActorFixture,
+  householdId: string,
+  title: string,
+  startTime: string,
+  endTime: string,
+): Promise<string> {
+  const response = await request(actor, 'POST', `/households/${householdId}/events`, {
+    title,
+    startTime,
+    endTime,
+  });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
@@ -166,55 +187,113 @@ describe('总览 across households', () => {
     const hidden = await createTask(me, grandma, '外婆家的事');
     await createTask(stranger, foreign, '别人家的事');
 
-    const choose = await request(me, 'PUT', '/users/me/overview', { householdIds: [home, parents] });
+    const choose = await request(me, 'PUT', '/users/me/overview', {
+      householdIds: [home, parents],
+    });
     expect(choose.statusCode).toBe(200);
-    expect((choose.json() as { householdIds: string[] }).householdIds.sort()).toEqual([home, parents].sort());
-    expect(await storedChoice(me.userId)).toEqual({ [home]: true, [parents]: true, [grandma]: false });
+    expect((choose.json() as { householdIds: string[] }).householdIds.sort()).toEqual(
+      [home, parents].sort(),
+    );
+    expect(await storedChoice(me.userId)).toEqual({
+      [home]: true,
+      [parents]: true,
+      [grandma]: false,
+    });
 
     const tasks = await request(me, 'GET', '/users/me/overview/tasks');
     expect(tasks.statusCode).toBe(200);
-    const body = tasks.json() as { tasks: Array<{ id: string; householdId: string }>; members: Array<{ householdId: string; userId: string; displayName: string }> };
+    const body = tasks.json() as {
+      tasks: Array<{ id: string; householdId: string }>;
+      members: Array<{ householdId: string; userId: string; displayName: string }>;
+    };
     // Every task of the chosen households comes back; the client decides which to show.
     expect(body.tasks.map((task) => task.id).sort()).toEqual([mine, unassigned, dadsOwn].sort());
     expect(body.tasks.map((task) => task.id)).not.toContain(hidden);
-    expect(body.members).toEqual(expect.arrayContaining([
-      { householdId: parents, userId: dad.userId, displayName: '爸爸' },
-      { householdId: parents, userId: me.userId, displayName: '林晓' },
-      { householdId: home, userId: me.userId, displayName: '林晓' },
-    ]));
+    expect(body.members).toEqual(
+      expect.arrayContaining([
+        { householdId: parents, userId: dad.userId, displayName: '爸爸' },
+        { householdId: parents, userId: me.userId, displayName: '林晓' },
+        { householdId: home, userId: me.userId, displayName: '林晓' },
+      ]),
+    );
     expect(body.members.some((member) => member.userId === stranger.userId)).toBe(false);
 
     const list = await request(me, 'GET', '/households');
-    const flags = Object.fromEntries((list.json() as Array<{ id: string; inOverview: boolean }>).map((item) => [item.id, item.inOverview]));
+    const flags = Object.fromEntries(
+      (list.json() as Array<{ id: string; inOverview: boolean }>).map((item) => [
+        item.id,
+        item.inOverview,
+      ]),
+    );
     expect(flags).toEqual({ [home]: true, [parents]: true, [grandma]: false });
   });
 
   test('events come from the chosen households only, in one time order', async () => {
-    const checkup = await createEvent(dad, parents, '陪妈妈复查', '2026-11-23T02:00:00.000Z', '2026-11-23T03:30:00.000Z');
-    const meeting = await createEvent(me, home, '家长会', '2026-11-23T03:00:00.000Z', '2026-11-23T04:00:00.000Z');
-    await createEvent(me, grandma, '外婆家聚会', '2026-11-23T04:00:00.000Z', '2026-11-23T05:00:00.000Z');
-    await createEvent(stranger, foreign, '别人家的日程', '2026-11-23T04:00:00.000Z', '2026-11-23T05:00:00.000Z');
+    const checkup = await createEvent(
+      dad,
+      parents,
+      '陪妈妈复查',
+      '2026-11-23T02:00:00.000Z',
+      '2026-11-23T03:30:00.000Z',
+    );
+    const meeting = await createEvent(
+      me,
+      home,
+      '家长会',
+      '2026-11-23T03:00:00.000Z',
+      '2026-11-23T04:00:00.000Z',
+    );
+    await createEvent(
+      me,
+      grandma,
+      '外婆家聚会',
+      '2026-11-23T04:00:00.000Z',
+      '2026-11-23T05:00:00.000Z',
+    );
+    await createEvent(
+      stranger,
+      foreign,
+      '别人家的日程',
+      '2026-11-23T04:00:00.000Z',
+      '2026-11-23T05:00:00.000Z',
+    );
     await request(me, 'PUT', '/users/me/overview', { householdIds: [home, parents] });
 
-    const response = await request(me, 'GET', '/users/me/overview/events?startDate=2026-11-23&endDate=2026-11-23&expandRecurring=true');
+    const response = await request(
+      me,
+      'GET',
+      '/users/me/overview/events?startDate=2026-11-23&endDate=2026-11-23&expandRecurring=true',
+    );
     expect(response.statusCode).toBe(200);
-    expect((response.json() as { events: Array<{ id: string }> }).events.map((event) => event.id)).toEqual([checkup, meeting]);
+    expect(
+      (response.json() as { events: Array<{ id: string }> }).events.map((event) => event.id),
+    ).toEqual([checkup, meeting]);
   });
 
   test('refuses a household the caller does not belong to and keeps the earlier choice', async () => {
     await request(me, 'PUT', '/users/me/overview', { householdIds: [home] });
 
-    const response = await request(me, 'PUT', '/users/me/overview', { householdIds: [home, foreign] });
+    const response = await request(me, 'PUT', '/users/me/overview', {
+      householdIds: [home, foreign],
+    });
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe('VALIDATION_FAILED');
-    expect(await storedChoice(me.userId)).toEqual({ [home]: true, [parents]: false, [grandma]: false });
+    expect(await storedChoice(me.userId)).toEqual({
+      [home]: true,
+      [parents]: false,
+      [grandma]: false,
+    });
   });
 
   test('refuses an empty choice, since at least one household stays in the 总览', async () => {
     const response = await request(me, 'PUT', '/users/me/overview', { householdIds: [] });
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe('VALIDATION_FAILED');
-    expect(await storedChoice(me.userId)).toEqual({ [home]: true, [parents]: true, [grandma]: true });
+    expect(await storedChoice(me.userId)).toEqual({
+      [home]: true,
+      [parents]: true,
+      [grandma]: true,
+    });
   });
 
   test('shows every household again when the only chosen one is left behind', async () => {
@@ -225,10 +304,14 @@ describe('总览 across households', () => {
     const homeTask = await createTask(me, home, '修阳台水龙头');
     const grandmaTask = await createTask(me, grandma, '外婆家的事');
     const tasks = await request(me, 'GET', '/users/me/overview/tasks');
-    expect((tasks.json() as { tasks: Array<{ id: string }> }).tasks.map((task) => task.id).sort()).toEqual([homeTask, grandmaTask].sort());
+    expect(
+      (tasks.json() as { tasks: Array<{ id: string }> }).tasks.map((task) => task.id).sort(),
+    ).toEqual([homeTask, grandmaTask].sort());
 
     const list = await request(me, 'GET', '/households');
-    expect((list.json() as Array<{ inOverview: boolean }>).every((item) => item.inOverview)).toBe(true);
+    expect((list.json() as Array<{ inOverview: boolean }>).every((item) => item.inOverview)).toBe(
+      true,
+    );
   });
 
   test('a former member no longer reads that household', async () => {
@@ -237,6 +320,8 @@ describe('总览 across households', () => {
     expect(leave.statusCode).toBeLessThan(300);
 
     const tasks = await request(me, 'GET', '/users/me/overview/tasks');
-    expect((tasks.json() as { tasks: Array<{ id: string }> }).tasks.map((task) => task.id)).not.toContain(parentsTask);
+    expect(
+      (tasks.json() as { tasks: Array<{ id: string }> }).tasks.map((task) => task.id),
+    ).not.toContain(parentsTask);
   });
 });
