@@ -10,6 +10,8 @@
     "dev": "pnpm --parallel --if-present --recursive dev",
     "lint": "biome lint",
     "format:check": "biome format",
+    "health:check": "node scripts/check-code-health.mjs",
+    "health:report": "node scripts/check-code-health.mjs --report",
     "test:quick": "pnpm --if-present --recursive test:quick",
     "test": "pnpm --if-present --recursive test",
     "test:integration": "pnpm --if-present --recursive test:integration",
