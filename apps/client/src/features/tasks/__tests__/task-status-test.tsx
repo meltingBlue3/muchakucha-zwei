@@ -40,7 +40,11 @@ describe('cancelled task status', () => {
     const onPress = jest.fn();
     const onStatusChange = jest.fn();
     const item = task({ status: 'pending' });
-    const view = await render(<MuchakuchaThemeProvider><TaskCard task={item} onPress={onPress} onToggleComplete={onStatusChange} /></MuchakuchaThemeProvider>);
+    const view = await render(
+      <MuchakuchaThemeProvider>
+        <TaskCard task={item} onPress={onPress} onToggleComplete={onStatusChange} />
+      </MuchakuchaThemeProvider>,
+    );
     await fireEvent.press(view.getByRole('button', { name: '完成任务' }));
     expect(onStatusChange).toHaveBeenCalledWith(item);
     expect(onPress).not.toHaveBeenCalled();
@@ -49,7 +53,14 @@ describe('cancelled task status', () => {
     expect(onStatusChange).toHaveBeenCalledTimes(1);
   });
   test('completed past-due tasks do not retain the overdue warning', async () => {
-    const view = await render(<MuchakuchaThemeProvider><TaskCard task={task({ status: 'completed', dueDate: dateAtOffset(-2) })} onPress={jest.fn()} /></MuchakuchaThemeProvider>);
+    const view = await render(
+      <MuchakuchaThemeProvider>
+        <TaskCard
+          task={task({ status: 'completed', dueDate: dateAtOffset(-2) })}
+          onPress={jest.fn()}
+        />
+      </MuchakuchaThemeProvider>,
+    );
     expect(view.getByText('已完成')).toBeTruthy();
     expect(view.queryByText('逾期')).toBeNull();
   });
@@ -150,13 +161,16 @@ describe('unscheduled tasks are separated from today', () => {
   });
 });
 
-
 describe('upcoming recurring reminders', () => {
   test('keeps the nearest open occurrence per rule regardless of API order, across future sections', () => {
     const today = task({ id: 'today' });
     const overdue = task({ id: 'overdue', dueDate: dateAtOffset(-1) });
     const nearest = task({ id: 'nearest', dueDate: dateAtOffset(2), priority: 'low' });
-    const otherRule = task({ id: 'other-rule', recurrenceRuleId: 'rule-2', dueDate: dateAtOffset(3) });
+    const otherRule = task({
+      id: 'other-rule',
+      recurrenceRuleId: 'rule-2',
+      dueDate: dateAtOffset(3),
+    });
     const once = task({ id: 'once', recurrenceRuleId: null, dueDate: dateAtOffset(4) });
     const alsoOnce = task({ id: 'also-once', recurrenceRuleId: null, dueDate: dateAtOffset(4) });
     const result = partitionTodayTasks([
@@ -164,7 +178,12 @@ describe('upcoming recurring reminders', () => {
       task({ id: 'far', dueDate: dateAtOffset(20) }),
       task({ id: 'done', status: 'completed', dueDate: dateAtOffset(1) }),
       task({ id: 'cancelled', status: 'cancelled', dueDate: dateAtOffset(1) }),
-      nearest, otherRule, once, alsoOnce, today, overdue,
+      nearest,
+      otherRule,
+      once,
+      alsoOnce,
+      today,
+      overdue,
     ]);
     expect(result.approachingTasks).toEqual([nearest, otherRule, once, alsoOnce]);
     expect(result.otherUpcomingTasks).toEqual([]);
@@ -175,12 +194,17 @@ describe('upcoming recurring reminders', () => {
   test('advances to the next occurrence after completion, retaining the completed card while undo is available', () => {
     const completed = task({ id: 'completed', status: 'completed', dueDate: dateAtOffset(1) });
     const next = task({ id: 'next', dueDate: dateAtOffset(2) });
-    expect(partitionTodayTasks([next, completed], completed.id).approachingTasks).toEqual([completed]);
+    expect(partitionTodayTasks([next, completed], completed.id).approachingTasks).toEqual([
+      completed,
+    ]);
     expect(partitionTodayTasks([next, completed]).approachingTasks).toEqual([next]);
   });
 
   test('also collapses a series whose next occurrence is more than seven days away', () => {
     const nearest = task({ id: 'near', dueDate: dateAtOffset(10) });
-    expect(partitionTodayTasks([task({ id: 'far', dueDate: dateAtOffset(30) }), nearest]).otherUpcomingTasks).toEqual([nearest]);
+    expect(
+      partitionTodayTasks([task({ id: 'far', dueDate: dateAtOffset(30) }), nearest])
+        .otherUpcomingTasks,
+    ).toEqual([nearest]);
   });
 });

@@ -4,14 +4,24 @@ export const canOpenRecordingSettings = false;
 
 /** Browsers grant the microphone only to secure origins (HTTPS or localhost). */
 export function recordingAvailable(): boolean {
-  return typeof window !== 'undefined' && window.isSecureContext && typeof MediaRecorder !== 'undefined'
-    && typeof navigator.mediaDevices?.getUserMedia === 'function';
+  return (
+    typeof window !== 'undefined' &&
+    window.isSecureContext &&
+    typeof MediaRecorder !== 'undefined' &&
+    typeof navigator.mediaDevices?.getUserMedia === 'function'
+  );
 }
 
 /** Chrome and Firefox record WebM or Ogg Opus, Safari records MP4. Codec parameters are dropped. */
 function audioType(type: string): VoiceAudioType {
   const base = type.split(';')[0]?.trim().toLowerCase();
-  return base === 'audio/mp4' || base === 'audio/ogg' || base === 'audio/aac' || base === 'audio/mpeg' || base === 'audio/wav' ? base : 'audio/webm';
+  return base === 'audio/mp4' ||
+    base === 'audio/ogg' ||
+    base === 'audio/aac' ||
+    base === 'audio/mpeg' ||
+    base === 'audio/wav'
+    ? base
+    : 'audio/webm';
 }
 
 function base64(blob: Blob): Promise<string> {
@@ -23,11 +33,15 @@ function base64(blob: Blob): Promise<string> {
   });
 }
 
-export async function readRecording(uri: string): Promise<{ data: string; mimeType: VoiceAudioType }> {
+export async function readRecording(
+  uri: string,
+): Promise<{ data: string; mimeType: VoiceAudioType }> {
   try {
     const blob = await (await fetch(uri)).blob();
     return { data: await base64(blob), mimeType: audioType(blob.type) };
-  } finally { discardRecording(uri); }
+  } finally {
+    discardRecording(uri);
+  }
 }
 
 export function discardRecording(uri: string): void {

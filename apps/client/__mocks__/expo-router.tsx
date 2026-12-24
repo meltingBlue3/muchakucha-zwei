@@ -49,7 +49,9 @@ export function useFocusEffect(): void {
   // No-op: navigation focus lifecycle is exercised by Playwright E2E, not Jest.
 }
 
-export function useIsFocused() { return true; }
+export function useIsFocused() {
+  return true;
+}
 
 export function useRoute() {
   return { key: 'test-route' };
@@ -63,7 +65,15 @@ export function useNavigation() {
   };
 }
 
-export function Link({ href, children, ...rest }: { href: unknown; children?: React.ReactNode; [key: string]: unknown }) {
+export function Link({
+  href,
+  children,
+  ...rest
+}: {
+  href: unknown;
+  children?: React.ReactNode;
+  [key: string]: unknown;
+}) {
   return createElement(Text, { accessibilityRole: 'link', ...rest }, children);
 }
 

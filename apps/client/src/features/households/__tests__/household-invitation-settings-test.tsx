@@ -3,9 +3,14 @@ import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MuchakuchaThemeProvider } from '../../../ui/primitives';
-import { HouseholdSettings, type HouseholdSettingsApi, type HouseholdSettingsProps } from '../household-settings';
+import {
+  HouseholdSettings,
+  type HouseholdSettingsApi,
+  type HouseholdSettingsProps,
+} from '../household-settings';
 
-jest.mock('expo-router', () => ({ usePathname: () => '/',
+jest.mock('expo-router', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
   useFocusEffect: (effect: () => void | (() => void)) => {
     const React = jest.requireActual<typeof import('react')>('react');
@@ -16,30 +21,64 @@ jest.mock('expo-router', () => ({ usePathname: () => '/',
 function createApi(): HouseholdSettingsApi {
   return {
     getHousehold: jest.fn().mockResolvedValue({
-      id: 'household-1', name: '家', ownerMembershipId: 'membership-1', createdAt: new Date().toISOString(),
-      members: [{ membershipId: 'membership-1', userId: 'owner', displayName: '家主', username: 'owner', role: 'OWNER', isCurrentUser: true }],
+      id: 'household-1',
+      name: '家',
+      ownerMembershipId: 'membership-1',
+      createdAt: new Date().toISOString(),
+      members: [
+        {
+          membershipId: 'membership-1',
+          userId: 'owner',
+          displayName: '家主',
+          username: 'owner',
+          role: 'OWNER',
+          isCurrentUser: true,
+        },
+      ],
     }),
     updateHousehold: jest.fn(),
     sendHouseholdInvitation: jest.fn().mockResolvedValue({
-      code: 'INVITATION_SENT', message: '邀请已发送到对方的收件箱。', invitationId: 'first',
+      code: 'INVITATION_SENT',
+      message: '邀请已发送到对方的收件箱。',
+      invitationId: 'first',
     }),
-    listInvitations: jest.fn().mockResolvedValue({ invitations: [{
-      id: 'invitation-1', username: 'family-member', status: 'pending',
-      role: 'MEMBER', createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(),
-    }] }),
+    listInvitations: jest.fn().mockResolvedValue({
+      invitations: [
+        {
+          id: 'invitation-1',
+          username: 'family-member',
+          status: 'pending',
+          role: 'MEMBER',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        },
+      ],
+    }),
     resendInvitation: jest.fn().mockResolvedValue({
-      code: 'INVITATION_RESENT', message: '邀请已重新发送到对方的收件箱。', invitationId: 'replacement',
+      code: 'INVITATION_RESENT',
+      message: '邀请已重新发送到对方的收件箱。',
+      invitationId: 'replacement',
     }),
     revokeInvitation: jest.fn(),
   };
 }
 
-async function renderSettings(householdApi: HouseholdSettingsApi, props: Partial<HouseholdSettingsProps> = {}) {
+async function renderSettings(
+  householdApi: HouseholdSettingsApi,
+  props: Partial<HouseholdSettingsProps> = {},
+) {
   return render(
-    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, right: 0, bottom: 0, left: 0 },
+      }}
+    >
       <MuchakuchaThemeProvider>
         <HouseholdSettings
-          householdId="household-1" householdName="家" showInvite
+          householdId="household-1"
+          householdName="家"
+          showInvite
           deps={{ householdApi, getAccessToken: () => 'access-token' }}
           {...props}
         />
@@ -56,7 +95,11 @@ describe('username invitation settings', () => {
     const canonicalUsername = 'İ'.repeat(32).toLowerCase();
     await fireEvent.changeText(await view.findByLabelText('用户名'), ` ${canonicalUsername} `);
     await fireEvent.press(view.getByRole('button', { name: '发送邀请' }));
-    await waitFor(() => expect(api.sendHouseholdInvitation).toHaveBeenCalledWith('access-token', 'household-1', { username: canonicalUsername }));
+    await waitFor(() =>
+      expect(api.sendHouseholdInvitation).toHaveBeenCalledWith('access-token', 'household-1', {
+        username: canonicalUsername,
+      }),
+    );
     expect(await view.findByText('邀请已发送到对方的收件箱。')).toBeTruthy();
     expect(view.queryByLabelText('邀请链接')).toBeNull();
 
@@ -68,7 +111,9 @@ describe('username invitation settings', () => {
 
   test('shows an unknown username error and retains the input', async () => {
     const api = createApi();
-    jest.mocked(api.sendHouseholdInvitation).mockRejectedValue(new ApiClientError(400, { error: { code: 'INVITATION_USER_NOT_FOUND' } }));
+    jest
+      .mocked(api.sendHouseholdInvitation)
+      .mockRejectedValue(new ApiClientError(400, { error: { code: 'INVITATION_USER_NOT_FOUND' } }));
     const view = await renderSettings(api);
     await fireEvent.press(await view.findByRole('button', { name: '邀请家人' }));
     await fireEvent.changeText(await view.findByLabelText('用户名'), 'missing-family-member');
@@ -82,7 +127,10 @@ describe('username invitation settings', () => {
 describe('renaming the household', () => {
   test('reports the name the server confirmed, so the household headers follow it', async () => {
     const api = createApi();
-    jest.mocked(api.updateHousehold).mockResolvedValue({ ...(await api.getHousehold('access-token', 'household-1')), name: '新家' });
+    jest.mocked(api.updateHousehold).mockResolvedValue({
+      ...(await api.getHousehold('access-token', 'household-1')),
+      name: '新家',
+    });
     const onRenamed = jest.fn();
     const view = await renderSettings(api, { showRename: true, onRenamed });
     await fireEvent.press(await view.findByRole('button', { name: '编辑家庭名称' }));

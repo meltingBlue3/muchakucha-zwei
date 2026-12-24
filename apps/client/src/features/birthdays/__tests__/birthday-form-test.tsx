@@ -17,8 +17,16 @@ jest.mock('../../households/household-context', () => ({
 
 jest.mock('../../reminders/reminder-settings', () => ({
   useReminderSettings: () => ({
-    settings: { taskMinutesBefore: 0, eventMinutesBefore: 15, dateOnlyTime: '09:00', alarm: false, households: [] },
-    status: 'ready', reload: jest.fn(), save: jest.fn(),
+    settings: {
+      taskMinutesBefore: 0,
+      eventMinutesBefore: 15,
+      dateOnlyTime: '09:00',
+      alarm: false,
+      households: [],
+    },
+    status: 'ready',
+    reload: jest.fn(),
+    save: jest.fn(),
   }),
 }));
 jest.mock('../../recurrence/recurrence-options', () => ({
@@ -30,12 +38,34 @@ jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => [{ languageCod
 
 afterEach(async () => {
   jest.mocked(sessionApiClient.listLabels).mockReset();
-  await act(async () => { setLanguageChoice('system'); });
+  await act(async () => {
+    setLanguageChoice('system');
+  });
 });
 
 const starterLabels: LabelListItemDto[] = [
-  { id: 'label-bday', householdId: 'h', name: '生日', color: '#AD4067', systemKey: 'birthday', localizedNames: { zh: '生日', ja: '誕生日' }, createdBy: 'owner', createdAt: '2026-11-01T00:00:00.000Z', usage: { events: 0, tasks: 0, notes: 0 } },
-  { id: 'label-chores', householdId: 'h', name: '家务', color: '#2C716C', systemKey: 'chores', localizedNames: { zh: '家务', ja: '家事' }, createdBy: 'owner', createdAt: '2026-11-01T00:00:00.000Z', usage: { events: 0, tasks: 0, notes: 0 } },
+  {
+    id: 'label-bday',
+    householdId: 'h',
+    name: '生日',
+    color: '#AD4067',
+    systemKey: 'birthday',
+    localizedNames: { zh: '生日', ja: '誕生日' },
+    createdBy: 'owner',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    usage: { events: 0, tasks: 0, notes: 0 },
+  },
+  {
+    id: 'label-chores',
+    householdId: 'h',
+    name: '家务',
+    color: '#2C716C',
+    systemKey: 'chores',
+    localizedNames: { zh: '家务', ja: '家事' },
+    createdBy: 'owner',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    usage: { events: 0, tasks: 0, notes: 0 },
+  },
 ];
 
 beforeEach(() => {
@@ -48,7 +78,15 @@ async function renderForm() {
   const view = await render(
     <WorkspaceStateProvider store={store}>
       <MuchakuchaThemeProvider>
-        <BirthdayForm draftKey="draft:h:birthdays:new:form" householdId="h" people={['我', '妈妈']} todayIso="2026-11-11" submitting={false} onSubmit={onSubmit} onCancel={jest.fn()} />
+        <BirthdayForm
+          draftKey="draft:h:birthdays:new:form"
+          householdId="h"
+          people={['我', '妈妈']}
+          todayIso="2026-11-11"
+          submitting={false}
+          onSubmit={onSubmit}
+          onCancel={jest.fn()}
+        />
       </MuchakuchaThemeProvider>
     </WorkspaceStateProvider>,
   );
@@ -59,7 +97,9 @@ describe('添加生日', () => {
   test('a family member, a lunar date and a year give both birthdays at once', async () => {
     const { onSubmit, view } = await renderForm();
     await fireEvent.press(view.getByRole('radio', { name: '妈妈' }));
-    expect(view.getByRole('radio', { name: '按农历过生日' }).props.accessibilityState.checked).toBe(true);
+    expect(view.getByRole('radio', { name: '按农历过生日' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     await fireEvent.press(view.getByRole('button', { name: '生日日期，选择日期' }));
     await fireEvent.press(view.getByRole('radio', { name: '十月' }));
     await fireEvent.press(view.getByRole('radio', { name: '十月十五' }));
@@ -74,8 +114,18 @@ describe('添加生日', () => {
 
     await fireEvent.press(view.getByLabelText('保存'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    const events = onSubmit.mock.calls[0][0] as Array<{ title: string; recurrence: Record<string, unknown> }>;
-    expect(events.map(event => [event.title, event.recurrence.startsOn, event.recurrence.lunar, event.recurrence.birthYear])).toEqual([
+    const events = onSubmit.mock.calls[0][0] as Array<{
+      title: string;
+      recurrence: Record<string, unknown>;
+    }>;
+    expect(
+      events.map((event) => [
+        event.title,
+        event.recurrence.startsOn,
+        event.recurrence.lunar,
+        event.recurrence.birthYear,
+      ]),
+    ).toEqual([
       ['妈妈的农历生日', '2026-11-23', { month: 10, day: 15 }, 1968],
       ['妈妈的生日', '2026-12-04', undefined, 1968],
     ]);
@@ -96,13 +146,17 @@ describe('添加生日', () => {
     const { onSubmit, view } = await renderForm();
     await fireEvent.press(view.getByLabelText('保存'));
     expect(view.getByText('请填写是谁的生日。')).toBeTruthy();
-    await act(async () => { setLanguageChoice('ja'); });
+    await act(async () => {
+      setLanguageChoice('ja');
+    });
     // What was already on the page follows the language.
     expect(view.getByText('誰の誕生日かを入力してください。')).toBeTruthy();
     expect(view.queryByText('请填写是谁的生日。')).toBeNull();
 
     await fireEvent.changeText(view.getByLabelText('誰の誕生日'), 'お母さん');
-    expect(view.getByRole('radio', { name: '旧暦で祝う' }).props.accessibilityState.checked).toBe(true);
+    expect(view.getByRole('radio', { name: '旧暦で祝う' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     await fireEvent.press(view.getByRole('button', { name: '誕生日の日付、日付を選択' }));
     await fireEvent.press(view.getByRole('radio', { name: '十月' }));
     await fireEvent.press(view.getByRole('radio', { name: '十月十五日' }));
@@ -116,7 +170,10 @@ describe('添加生日', () => {
     await fireEvent.press(view.getByLabelText('保存'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const events = onSubmit.mock.calls[0][0] as Array<{ title: string }>;
-    expect(events.map(event => event.title)).toEqual(['お母さんの旧暦の誕生日', 'お母さんの誕生日']);
+    expect(events.map((event) => event.title)).toEqual([
+      'お母さんの旧暦の誕生日',
+      'お母さんの誕生日',
+    ]);
   });
 
   test('switching to 公历 asks for the date again in Gregorian months', async () => {
@@ -151,12 +208,14 @@ describe('添加生日', () => {
     await fireEvent.press(view.getByLabelText('保存'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     const events = onSubmit.mock.calls[0][0] as Array<{ labelIds?: string[] }>;
-    expect(events.map(event => event.labelIds)).toEqual([['label-bday'], ['label-bday']]);
+    expect(events.map((event) => event.labelIds)).toEqual([['label-bday'], ['label-bday']]);
   });
 
   test('starter labels read in the interface language and the birthday one is still chosen', async () => {
     jest.mocked(sessionApiClient.listLabels).mockResolvedValue({ labels: starterLabels, total: 2 });
-    await act(async () => { setLanguageChoice('ja'); });
+    await act(async () => {
+      setLanguageChoice('ja');
+    });
     const { view } = await renderForm();
 
     expect(await view.findByLabelText('ラベル「誕生日」の選択を解除')).toBeTruthy();
@@ -182,7 +241,9 @@ describe('添加生日', () => {
     await fireEvent.press(view.getByLabelText('选择标签 家务'));
     await fireEvent.press(view.getByLabelText('保存'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
-    expect((onSubmit.mock.calls[1][0] as Array<{ labelIds?: string[] }>)[0]?.labelIds).toEqual(['label-chores']);
+    expect((onSubmit.mock.calls[1][0] as Array<{ labelIds?: string[] }>)[0]?.labelIds).toEqual([
+      'label-chores',
+    ]);
   });
 
   test('omits labelIds when household labels fail to load so the server still tags birthdays', async () => {

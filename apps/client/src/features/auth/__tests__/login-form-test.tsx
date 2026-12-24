@@ -12,7 +12,9 @@ async function renderLogin() {
     clear: jest.fn().mockResolvedValue(undefined),
     getAccessToken: jest.fn(),
     loadCurrentUser: jest.fn(),
-    login: jest.fn().mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'login-access' } }),
+    login: jest
+      .fn()
+      .mockResolvedValue({ kind: 'authenticated', session: { accessToken: 'login-access' } }),
     refresh: jest.fn(),
     restore: jest.fn(),
   };
@@ -68,8 +70,14 @@ describe('username login form', () => {
     await fireEvent.changeText(view.getByLabelText('密码'), '  exact password  ');
     await fireEvent.press(view.getByRole('button', { name: '登录' }));
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1));
-    expect(sessionTransport.login).toHaveBeenCalledWith({ username: 'Café.家庭', password: '  exact password  ' });
-    expect(sessionStateStore.get()).toEqual({ kind: 'authenticated', session: { accessToken: 'login-access' } });
+    expect(sessionTransport.login).toHaveBeenCalledWith({
+      username: 'Café.家庭',
+      password: '  exact password  ',
+    });
+    expect(sessionStateStore.get()).toEqual({
+      kind: 'authenticated',
+      session: { accessToken: 'login-access' },
+    });
   });
 
   test('keeps credentials for retry and reports incorrect username or password', async () => {
@@ -84,7 +92,9 @@ describe('username login form', () => {
 
   test('reports a failed network request without inventing a session', async () => {
     const { onAuthenticated, sessionStateStore, sessionTransport, view } = await renderLogin();
-    jest.mocked(sessionTransport.login).mockRejectedValueOnce(new TypeError('Network request failed'));
+    jest
+      .mocked(sessionTransport.login)
+      .mockRejectedValueOnce(new TypeError('Network request failed'));
     await fillLogin(view);
     await fireEvent.press(view.getByRole('button', { name: '登录' }));
     expect(await view.findByText('这次没有完成。请检查网络后重试。')).toBeTruthy();
@@ -94,7 +104,9 @@ describe('username login form', () => {
 
   test('preserves an issued credential if the follow-up request is offline', async () => {
     const { onOffline, sessionStateStore, sessionTransport, view } = await renderLogin();
-    jest.mocked(sessionTransport.login).mockResolvedValueOnce({ kind: 'offline', retainedCredential: true });
+    jest
+      .mocked(sessionTransport.login)
+      .mockResolvedValueOnce({ kind: 'offline', retainedCredential: true });
     await fillLogin(view);
     await fireEvent.press(view.getByRole('button', { name: '登录' }));
     await waitFor(() => expect(onOffline).toHaveBeenCalledTimes(1));

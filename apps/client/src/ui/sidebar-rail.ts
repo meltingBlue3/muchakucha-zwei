@@ -30,12 +30,14 @@ function setChoice(next: Choice) {
   } catch {
     // Without storage the choice lasts until the page reloads.
   }
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
 }
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 /**
@@ -46,7 +48,11 @@ const subscribe = (listener: () => void) => {
 export function useSidebarRail(): { rail: boolean; toggle(): void } {
   const desktop = useDesktop();
   const { width } = useWindowDimensions();
-  const current = useSyncExternalStore(subscribe, () => choice, () => null);
+  const current = useSyncExternalStore(
+    subscribe,
+    () => choice,
+    () => null,
+  );
   const automatic = width < theme.layout.railBreakpoint;
   const rail = desktop && (current === null ? automatic : current === 'rail');
   const toggle = useCallback(() => {

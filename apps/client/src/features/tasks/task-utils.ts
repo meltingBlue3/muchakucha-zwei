@@ -30,10 +30,7 @@ export function isOverdue(dueDateIso: string | null): boolean {
  * Returns true when the due date falls within the next `withinDays` days
  * (inclusive of the end date, exclusive of today).
  */
-export function isApproachingDeadline(
-  dueDateIso: string | null,
-  withinDays: number = 7,
-): boolean {
+export function isApproachingDeadline(dueDateIso: string | null, withinDays: number = 7): boolean {
   if (dueDateIso === null || dueDateIso === '') return false;
   const due = new Date(dueDateIso);
   const now = new Date();

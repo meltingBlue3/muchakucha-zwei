@@ -130,8 +130,12 @@ export const AppShell = ({
   const desktop = useDesktop();
   const pathname = usePathname();
   const [pageHeader, setPageHeader] = useState<PageHeader | null>(null);
-  const resourceWindow = /\/(tasks|events|notes|recurrence-rules|birthdays)\/[^/]+(?:\/edit)?$/.test(pathname);
-  const reserved = desktop && (resourceWindow || detailOpen) && !notesLayout ? paneWidth ?? desktopDetailWidth(width) : 0;
+  const resourceWindow =
+    /\/(tasks|events|notes|recurrence-rules|birthdays)\/[^/]+(?:\/edit)?$/.test(pathname);
+  const reserved =
+    desktop && (resourceWindow || detailOpen) && !notesLayout
+      ? (paneWidth ?? desktopDetailWidth(width))
+      : 0;
   const desktopActions = Platform.OS === 'web' && width >= theme.layout.navigationBreakpoint;
   const wideNavigation = width >= theme.layout.navigationBreakpoint && footer !== undefined;
 
@@ -145,119 +149,299 @@ export const AppShell = ({
 
   // With the sidebar open, the household switch and the account live in it,
   // so a destination page needs no header row of its own.
-  const hasNav = (title !== undefined || showBack || showProfile) && !(wideNavigation && headerContent !== undefined && !showBack);
-  const inset = width < theme.breakpoints.mobile ? theme.layout.compactInset : theme.layout.mobileInset;
-  const gutter = desktop ? theme.layout.desktopColumnInset : wideNavigation ? theme.spacing[10] : inset;
+  const hasNav =
+    (title !== undefined || showBack || showProfile) &&
+    !(wideNavigation && headerContent !== undefined && !showBack);
+  const inset =
+    width < theme.breakpoints.mobile ? theme.layout.compactInset : theme.layout.mobileInset;
+  const gutter = desktop
+    ? theme.layout.desktopColumnInset
+    : wideNavigation
+      ? theme.spacing[10]
+      : inset;
 
   return (
     <DialogBackground.Provider value={blurTarget}>
-    <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-    <SafeAreaView
-      accessibilityLabel={accessibilityLabel}
-      role={Platform.OS === 'web' ? 'main' : undefined}
-      {...(notice ? { onStartShouldSetResponderCapture: noticeDismissal.pageCapture, ...(noticeDismissal.pageTouchEnd ? { onTouchEnd: noticeDismissal.pageTouchEnd, onTouchCancel: noticeDismissal.pageTouchEnd } : {}) } : {})}
-      style={{ backgroundColor: theme.colors.canvas, flex: 1, flexDirection: wideNavigation ? 'row' : 'column' }}
-    >
-      {wideNavigation ? footer : null}
-      <View testID={desktop ? 'desktop-workspace' : undefined} style={{ flex: 1, minWidth: 0, ...(desktop ? { backgroundColor: theme.colors.surface, margin: theme.layout.workspaceInset, marginLeft: wideNavigation ? 0 : theme.layout.workspaceInset, borderWidth: theme.borderWidths.default, borderColor: theme.colors.separator, borderRadius: theme.layout.workspaceRadius, overflow: 'hidden' } : {}) }}>
-      {desktop && showPageHeader ? <View testID="desktop-page-header" style={{ height: theme.layout.pageHeaderHeight, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4], paddingHorizontal: theme.spacing[6], borderBottomWidth: theme.borderWidths.default, borderBottomColor: theme.colors.separator }}>
-        {showBack && !wideNavigation ? <IconButton label={t('back')} appearance="plain" icon={<ArrowLeft size={theme.controlSizes.icon} color={theme.colors.ink} />} onPress={handleBack} /> : null}
-        {/* The page name never shortens; a crowded header cuts the summary instead. */}
-        <Heading variant="section" level={1} numberOfLines={1} style={{ flexShrink: 0 }}>{pageHeader?.title ?? accessibilityLabel ?? title ?? ''}</Heading>
-        {pageHeader?.subtitle ? <View style={{ flexShrink: 1 }}>{typeof pageHeader.subtitle === 'string' ? <Text variant="meta" numberOfLines={1}>{pageHeader.subtitle}</Text> : pageHeader.subtitle}</View> : null}
-        {pageHeader?.controls ? <View style={{ marginLeft: theme.spacing[2] }}>{pageHeader.controls}</View> : null}
-        <View style={{ flex: 1 }} />
-        {pageHeader?.action}
-        {floatingAction}
-        {showProfile && !wideNavigation ? <>{showInbox ? <InboxButton /> : null}<AccountMenu /></> : null}
-      </View> : null}
-      {hasNav && !desktop ? (
-        <View
+      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+        <SafeAreaView
+          accessibilityLabel={accessibilityLabel}
+          role={Platform.OS === 'web' ? 'main' : undefined}
+          {...(notice
+            ? {
+                onStartShouldSetResponderCapture: noticeDismissal.pageCapture,
+                ...(noticeDismissal.pageTouchEnd
+                  ? {
+                      onTouchEnd: noticeDismissal.pageTouchEnd,
+                      onTouchCancel: noticeDismissal.pageTouchEnd,
+                    }
+                  : {}),
+              }
+            : {})}
           style={{
-            alignItems: 'center',
             backgroundColor: theme.colors.canvas,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            minHeight: theme.controlSizes.touchTarget + theme.spacing[2],
-            paddingLeft: showBack ? theme.spacing[1] : inset,
-            paddingRight: theme.spacing[2],
+            flex: 1,
+            flexDirection: wideNavigation ? 'row' : 'column',
           }}
         >
-          {/* Left: back button */}
-          {headerContent === undefined || showBack ? <View style={{ width: showProfile && headerContent === undefined ? theme.controlSizes.touchTarget * 2 : theme.controlSizes.touchTarget, alignItems: 'flex-start' }}>
-            {showBack ? (
-              <Pressable
-                accessibilityLabel={t('back')}
-                accessibilityRole="button"
-                onPress={handleBack}
+          {wideNavigation ? footer : null}
+          <View
+            testID={desktop ? 'desktop-workspace' : undefined}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              ...(desktop
+                ? {
+                    backgroundColor: theme.colors.surface,
+                    margin: theme.layout.workspaceInset,
+                    marginLeft: wideNavigation ? 0 : theme.layout.workspaceInset,
+                    borderWidth: theme.borderWidths.default,
+                    borderColor: theme.colors.separator,
+                    borderRadius: theme.layout.workspaceRadius,
+                    overflow: 'hidden',
+                  }
+                : {}),
+            }}
+          >
+            {desktop && showPageHeader ? (
+              <View
+                testID="desktop-page-header"
                 style={{
+                  height: theme.layout.pageHeaderHeight,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: theme.controlSizes.touchTarget,
-                  minWidth: theme.controlSizes.touchTarget,
+                  gap: theme.spacing[4],
+                  paddingHorizontal: theme.spacing[6],
+                  borderBottomWidth: theme.borderWidths.default,
+                  borderBottomColor: theme.colors.separator,
                 }}
               >
-                <ArrowLeft
-                  color={theme.colors.ink}
-                  size={theme.controlSizes.icon}
-                  strokeWidth={theme.controlSizes.iconStroke}
-                />
-              </Pressable>
+                {showBack && !wideNavigation ? (
+                  <IconButton
+                    label={t('back')}
+                    appearance="plain"
+                    icon={<ArrowLeft size={theme.controlSizes.icon} color={theme.colors.ink} />}
+                    onPress={handleBack}
+                  />
+                ) : null}
+                {/* The page name never shortens; a crowded header cuts the summary instead. */}
+                <Heading variant="section" level={1} numberOfLines={1} style={{ flexShrink: 0 }}>
+                  {pageHeader?.title ?? accessibilityLabel ?? title ?? ''}
+                </Heading>
+                {pageHeader?.subtitle ? (
+                  <View style={{ flexShrink: 1 }}>
+                    {typeof pageHeader.subtitle === 'string' ? (
+                      <Text variant="meta" numberOfLines={1}>
+                        {pageHeader.subtitle}
+                      </Text>
+                    ) : (
+                      pageHeader.subtitle
+                    )}
+                  </View>
+                ) : null}
+                {pageHeader?.controls ? (
+                  <View style={{ marginLeft: theme.spacing[2] }}>{pageHeader.controls}</View>
+                ) : null}
+                <View style={{ flex: 1 }} />
+                {pageHeader?.action}
+                {floatingAction}
+                {showProfile && !wideNavigation ? (
+                  <>
+                    {showInbox ? <InboxButton /> : null}
+                    <AccountMenu />
+                  </>
+                ) : null}
+              </View>
             ) : null}
-          </View> : null}
+            {hasNav && !desktop ? (
+              <View
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: theme.colors.canvas,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  minHeight: theme.controlSizes.touchTarget + theme.spacing[2],
+                  paddingLeft: showBack ? theme.spacing[1] : inset,
+                  paddingRight: theme.spacing[2],
+                }}
+              >
+                {/* Left: back button */}
+                {headerContent === undefined || showBack ? (
+                  <View
+                    style={{
+                      width:
+                        showProfile && headerContent === undefined
+                          ? theme.controlSizes.touchTarget * 2
+                          : theme.controlSizes.touchTarget,
+                      alignItems: 'flex-start',
+                    }}
+                  >
+                    {showBack ? (
+                      <Pressable
+                        accessibilityLabel={t('back')}
+                        accessibilityRole="button"
+                        onPress={handleBack}
+                        style={{
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          minHeight: theme.controlSizes.touchTarget,
+                          minWidth: theme.controlSizes.touchTarget,
+                        }}
+                      >
+                        <ArrowLeft
+                          color={theme.colors.ink}
+                          size={theme.controlSizes.icon}
+                          strokeWidth={theme.controlSizes.iconStroke}
+                        />
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
 
-          {/* Center: title */}
-          {headerContent === undefined ? <Text
-            numberOfLines={1}
-            style={{ flex: 1, textAlign: 'center' }}
-            variant="section"
-          >
-            {title ?? ''}
-          </Text> : <View style={{ flex: 1, minWidth: 0, paddingRight: theme.spacing[4] }}>{headerContent}</View>}
+                {/* Center: title */}
+                {headerContent === undefined ? (
+                  <Text
+                    numberOfLines={1}
+                    style={{ flex: 1, textAlign: 'center' }}
+                    variant="section"
+                  >
+                    {title ?? ''}
+                  </Text>
+                ) : (
+                  <View style={{ flex: 1, minWidth: 0, paddingRight: theme.spacing[4] }}>
+                    {headerContent}
+                  </View>
+                )}
 
-          {/* Global destinations: inbox directly precedes the account menu. */}
-          <View style={{ minWidth: theme.controlSizes.touchTarget, flexDirection: 'row', alignItems: 'center' }}>
-            {showProfile ? <>{showInbox ? <InboxButton /> : null}<AccountMenu /></> : null}
+                {/* Global destinations: inbox directly precedes the account menu. */}
+                <View
+                  style={{
+                    minWidth: theme.controlSizes.touchTarget,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                  }}
+                >
+                  {showProfile ? (
+                    <>
+                      {showInbox ? <InboxButton /> : null}
+                      <AccountMenu />
+                    </>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+            {/* Its parent starts below the status bar, which the keyboard view cannot see. */}
+            <PageHeaderContext.Provider value={setPageHeader}>
+              <KeyboardArea
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  ...(desktop
+                    ? {
+                        marginRight: reserved,
+                        ...layoutTransition('margin-right'),
+                        ...(notesLayout
+                          ? {
+                              width: theme.layout.notesListWidth,
+                              borderRightWidth: theme.borderWidths.default,
+                              borderRightColor: theme.colors.separator,
+                            }
+                          : {}),
+                      }
+                    : {}),
+                }}
+                windowOffset={insets.top}
+              >
+                {layout === 'workspace' ? (
+                  children
+                ) : (
+                  <ScrollView
+                    contentContainerStyle={{
+                      flexGrow: 1,
+                      paddingHorizontal: gutter,
+                      paddingTop: desktop
+                        ? theme.spacing[4]
+                        : wideNavigation
+                          ? theme.spacing[8]
+                          : hasNav
+                            ? theme.spacing[1]
+                            : theme.spacing[6],
+                      paddingBottom:
+                        floatingAction && !desktopActions
+                          ? theme.spacing[16] + theme.spacing[10]
+                          : theme.spacing[10],
+                      maxWidth: desktop
+                        ? undefined
+                        : Platform.OS === 'web'
+                          ? (contentWidth === 'reading'
+                              ? theme.layout.contentMaxWidth
+                              : theme.layout.householdMaxWidth) +
+                            (wideNavigation ? theme.spacing[10] * 2 : 0)
+                          : undefined,
+                      alignSelf: desktop ? 'stretch' : Platform.OS === 'web' ? 'center' : undefined,
+                      width: '100%',
+                    }}
+                    keyboardDismissMode={scrollKeyboardDismissMode}
+                    keyboardShouldPersistTaps="handled"
+                    refreshControl={
+                      onRefresh !== undefined ? (
+                        <RefreshControl
+                          refreshing={refreshing}
+                          onRefresh={onRefresh}
+                          colors={[theme.colors.inkMuted]}
+                          tintColor={theme.colors.inkMuted}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    <PageGutter.Provider value={gutter}>{children}</PageGutter.Provider>
+                  </ScrollView>
+                )}
+                {floatingAction && !desktopActions ? (
+                  <View
+                    pointerEvents="box-none"
+                    style={{
+                      position: 'absolute',
+                      right: theme.layout.mobileInset,
+                      bottom: theme.spacing[4],
+                    }}
+                  >
+                    {floatingAction}
+                  </View>
+                ) : null}
+                {notice ? (
+                  <View
+                    pointerEvents="box-none"
+                    style={{
+                      position: 'absolute',
+                      top: theme.spacing[2],
+                      left: theme.layout.mobileInset,
+                      right: theme.layout.mobileInset,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <ActionNotice {...notice} onTouchCapture={noticeDismissal.noticeCapture} />
+                  </View>
+                ) : null}
+              </KeyboardArea>
+            </PageHeaderContext.Provider>
+            {desktop && aside ? (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: theme.layout.pageHeaderHeight,
+                  bottom: 0,
+                  left: theme.layout.notesListWidth,
+                  right: 0,
+                  backgroundColor: theme.colors.surface,
+                }}
+              >
+                {aside}
+              </View>
+            ) : null}
           </View>
-        </View>
-      ) : null}
-      {/* Its parent starts below the status bar, which the keyboard view cannot see. */}
-      <PageHeaderContext.Provider value={setPageHeader}>
-      <KeyboardArea style={{ flex: 1, minHeight: 0, ...(desktop ? { marginRight: reserved, ...layoutTransition('margin-right'), ...(notesLayout ? { width: theme.layout.notesListWidth, borderRightWidth: theme.borderWidths.default, borderRightColor: theme.colors.separator } : {}) } : {}) }} windowOffset={insets.top}>
-        {layout === 'workspace' ? children : <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingHorizontal: gutter,
-            paddingTop: desktop ? theme.spacing[4] : wideNavigation ? theme.spacing[8] : hasNav ? theme.spacing[1] : theme.spacing[6],
-            paddingBottom: floatingAction && !desktopActions ? theme.spacing[16] + theme.spacing[10] : theme.spacing[10],
-            maxWidth: desktop ? undefined : Platform.OS === 'web' ? (contentWidth === 'reading' ? theme.layout.contentMaxWidth : theme.layout.householdMaxWidth) + (wideNavigation ? theme.spacing[10] * 2 : 0) : undefined,
-            alignSelf: desktop ? 'stretch' : Platform.OS === 'web' ? 'center' : undefined,
-            width: '100%',
-          }}
-          keyboardDismissMode={scrollKeyboardDismissMode}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh !== undefined ? (
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                colors={[theme.colors.inkMuted]}
-                tintColor={theme.colors.inkMuted}
-              />
-            ) : undefined
-          }
-        >
-          <PageGutter.Provider value={gutter}>{children}</PageGutter.Provider>
-        </ScrollView>}
-        {floatingAction && !desktopActions ? <View pointerEvents="box-none" style={{ position: 'absolute', right: theme.layout.mobileInset, bottom: theme.spacing[4] }}>{floatingAction}</View> : null}
-        {notice ? <View pointerEvents="box-none" style={{ position: 'absolute', top: theme.spacing[2], left: theme.layout.mobileInset, right: theme.layout.mobileInset, alignItems: 'center' }}><ActionNotice {...notice} onTouchCapture={noticeDismissal.noticeCapture} /></View> : null}
-      </KeyboardArea>
-      </PageHeaderContext.Provider>
-      {desktop && aside ? <View style={{ position: 'absolute', top: theme.layout.pageHeaderHeight, bottom: 0, left: theme.layout.notesListWidth, right: 0, backgroundColor: theme.colors.surface }}>{aside}</View> : null}
-      </View>
-      {!wideNavigation ? footer : null}
-    </SafeAreaView>
-    </BlurTargetView>
+          {!wideNavigation ? footer : null}
+        </SafeAreaView>
+      </BlurTargetView>
     </DialogBackground.Provider>
   );
 };
@@ -272,10 +456,51 @@ export const InboxButton = ({ count = 0 }: { count?: number }) => {
   const { t } = useTranslation(['households', 'profile']);
   const router = useRouter();
   const desktop = useDesktop();
-  return <View>
-    <IconButton appearance="plain" label={count ? t('inboxPending', { count }) : t('profile:links.inbox.label')} icon={<Inbox color={theme.colors.inkMuted} size={desktop ? theme.controlSizes.icon - 2 : theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />} onPress={() => router.push('/inbox')} />
-    {count ? <View pointerEvents="none" style={{ position: 'absolute', top: theme.spacing[1] / 2, right: 0, minWidth: theme.spacing[4] - 1, height: theme.spacing[4] - 1, paddingHorizontal: theme.spacing[1] - 1, borderRadius: theme.borderRadii.full, backgroundColor: theme.colors.ink, alignItems: 'center', justifyContent: 'center' }}><Text variant="caption" color="surface" style={{ fontSize: theme.typography.tag.fontSize - 1.5, lineHeight: theme.spacing[4] - 1, fontFamily: theme.fontFamilies.numericStrong }}>{count > 99 ? '99+' : count}</Text></View> : null}
-  </View>;
+  return (
+    <View>
+      <IconButton
+        appearance="plain"
+        label={count ? t('inboxPending', { count }) : t('profile:links.inbox.label')}
+        icon={
+          <Inbox
+            color={theme.colors.inkMuted}
+            size={desktop ? theme.controlSizes.icon - 2 : theme.controlSizes.icon}
+            strokeWidth={theme.controlSizes.iconStroke}
+          />
+        }
+        onPress={() => router.push('/inbox')}
+      />
+      {count ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: theme.spacing[1] / 2,
+            right: 0,
+            minWidth: theme.spacing[4] - 1,
+            height: theme.spacing[4] - 1,
+            paddingHorizontal: theme.spacing[1] - 1,
+            borderRadius: theme.borderRadii.full,
+            backgroundColor: theme.colors.ink,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            variant="caption"
+            color="surface"
+            style={{
+              fontSize: theme.typography.tag.fontSize - 1.5,
+              lineHeight: theme.spacing[4] - 1,
+              fontFamily: theme.fontFamilies.numericStrong,
+            }}
+          >
+            {count > 99 ? '99+' : count}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
 };
 
 // ---- HouseholdHeader ----
@@ -293,43 +518,100 @@ interface HouseholdHeaderProps {
 }
 
 /** The current household's name with a chevron; it opens the household menu. */
-export const HouseholdHeader = ({ householdName, onOpenSwitcher, placement = 'bar', trigger, seal, accessibilityLabel }: HouseholdHeaderProps) => {
+export const HouseholdHeader = ({
+  householdName,
+  onOpenSwitcher,
+  placement = 'bar',
+  trigger,
+  seal,
+  accessibilityLabel,
+}: HouseholdHeaderProps) => {
   const { t } = useTranslation('households');
   const desktop = useDesktop();
   const { rail } = useSidebarRail();
   return (
-  <Pressable
-    ref={trigger}
-    accessibilityLabel={accessibilityLabel ?? t('current', { householdName })}
-    accessibilityRole="button"
-    onPress={onOpenSwitcher}
-    style={({ pressed }) => ({
-      alignItems: 'center',
-      alignSelf: placement === 'sidebar' ? 'stretch' : 'flex-start',
-      backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.transparent,
-      borderRadius: theme.borderRadii.md,
-      flexDirection: 'row',
-      flexShrink: 1,
-      gap: theme.spacing[1],
-      marginLeft: placement === 'bar' ? -theme.spacing[2] : 0,
-      maxWidth: '100%',
-      minHeight: desktop ? theme.layout.desktopControl + theme.spacing[2] : theme.controlSizes.touchTarget,
-      paddingHorizontal: theme.spacing[2],
-      ...(desktop ? { gap: theme.spacing[2] + 2, borderRadius: theme.borderRadii.sm } : {}),
-    })}
-  >
-    {seal !== undefined ? <View style={{ minWidth: desktop ? theme.controlSizes.avatar : undefined, alignItems: 'center' }}>{seal}</View> : desktop ? <View style={{ width: theme.controlSizes.avatar, height: theme.controlSizes.avatar, backgroundColor: theme.colors.ink, borderRadius: theme.borderRadii.sm, alignItems: 'center', justifyContent: 'center' }}><Text variant="label" color="surface" style={{ fontSize: theme.typography.meta.fontSize }}>{householdName.slice(0, 1)}</Text></View> : null}
-    {!rail ? <Text
-      numberOfLines={1}
-      variant={placement === 'sidebar' ? desktop ? 'label' : 'section' : 'label'}
-      color={placement === 'sidebar' ? 'ink' : 'inkMuted'}
-      style={[{ flexShrink: 1 }, desktop ? { fontSize: theme.typography.button.fontSize } : null]}
+    <Pressable
+      ref={trigger}
+      accessibilityLabel={accessibilityLabel ?? t('current', { householdName })}
+      accessibilityRole="button"
+      onPress={onOpenSwitcher}
+      style={({ pressed }) => ({
+        alignItems: 'center',
+        alignSelf: placement === 'sidebar' ? 'stretch' : 'flex-start',
+        backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.transparent,
+        borderRadius: theme.borderRadii.md,
+        flexDirection: 'row',
+        flexShrink: 1,
+        gap: theme.spacing[1],
+        marginLeft: placement === 'bar' ? -theme.spacing[2] : 0,
+        maxWidth: '100%',
+        minHeight: desktop
+          ? theme.layout.desktopControl + theme.spacing[2]
+          : theme.controlSizes.touchTarget,
+        paddingHorizontal: theme.spacing[2],
+        ...(desktop ? { gap: theme.spacing[2] + 2, borderRadius: theme.borderRadii.sm } : {}),
+      })}
     >
-      {householdName}
-    </Text> : null}
-    {!rail ? desktop ? <ChevronsUpDown color={theme.colors.inkFaint} size={theme.controlSizes.icon - 6} strokeWidth={theme.controlSizes.iconStroke} /> : <ChevronDown color={theme.colors.inkMuted} size={theme.controlSizes.icon - theme.spacing[1]} strokeWidth={theme.controlSizes.iconStroke} /> : null}
-  </Pressable>
-); };
+      {seal !== undefined ? (
+        <View
+          style={{
+            minWidth: desktop ? theme.controlSizes.avatar : undefined,
+            alignItems: 'center',
+          }}
+        >
+          {seal}
+        </View>
+      ) : desktop ? (
+        <View
+          style={{
+            width: theme.controlSizes.avatar,
+            height: theme.controlSizes.avatar,
+            backgroundColor: theme.colors.ink,
+            borderRadius: theme.borderRadii.sm,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text
+            variant="label"
+            color="surface"
+            style={{ fontSize: theme.typography.meta.fontSize }}
+          >
+            {householdName.slice(0, 1)}
+          </Text>
+        </View>
+      ) : null}
+      {!rail ? (
+        <Text
+          numberOfLines={1}
+          variant={placement === 'sidebar' ? (desktop ? 'label' : 'section') : 'label'}
+          color={placement === 'sidebar' ? 'ink' : 'inkMuted'}
+          style={[
+            { flexShrink: 1 },
+            desktop ? { fontSize: theme.typography.button.fontSize } : null,
+          ]}
+        >
+          {householdName}
+        </Text>
+      ) : null}
+      {!rail ? (
+        desktop ? (
+          <ChevronsUpDown
+            color={theme.colors.inkFaint}
+            size={theme.controlSizes.icon - 6}
+            strokeWidth={theme.controlSizes.iconStroke}
+          />
+        ) : (
+          <ChevronDown
+            color={theme.colors.inkMuted}
+            size={theme.controlSizes.icon - theme.spacing[1]}
+            strokeWidth={theme.controlSizes.iconStroke}
+          />
+        )
+      ) : null}
+    </Pressable>
+  );
+};
 
 // ---- HouseholdContextNote ----
 
@@ -341,7 +623,11 @@ export const HouseholdContextNote = ({ householdName }: HouseholdContextNoteProp
   const { t } = useTranslation('households');
   return (
     <Inline gap={1}>
-      <Building2 color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+      <Building2
+        color={theme.colors.inkMuted}
+        size={theme.controlSizes.icon}
+        strokeWidth={theme.controlSizes.iconStroke}
+      />
       <Text variant="bodySm">{t('saveTo', { householdName })}</Text>
     </Inline>
   );
@@ -356,51 +642,62 @@ interface HouseholdCardProps {
   primaryAction?: { label: string; onPress: () => void };
 }
 
-export const HouseholdCard = ({ household, isCurrent = false, onSelect, primaryAction }: HouseholdCardProps) => {
+export const HouseholdCard = ({
+  household,
+  isCurrent = false,
+  onSelect,
+  primaryAction,
+}: HouseholdCardProps) => {
   const { t } = useTranslation('households');
   const roleText = t(`role.${household.role}`);
   const memberLabel = t('memberCount', { count: household.memberCount });
 
   return (
-    <View style={{
-      backgroundColor: theme.colors.surface,
-      borderColor: isCurrent ? theme.colors.primary : theme.colors.transparent,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: theme.borderWidths.default,
-      overflow: 'hidden',
-      padding: theme.spacing[4],
-    }}>
+    <View
+      style={{
+        backgroundColor: theme.colors.surface,
+        borderColor: isCurrent ? theme.colors.primary : theme.colors.transparent,
+        borderRadius: theme.borderRadii.lg,
+        borderWidth: theme.borderWidths.default,
+        overflow: 'hidden',
+        padding: theme.spacing[4],
+      }}
+    >
       <Stack gap={2}>
         <Pressable
           accessibilityRole={onSelect !== undefined ? 'button' : 'none'}
           onPress={onSelect !== undefined ? () => onSelect(household.id) : undefined}
-          style={({ pressed }) => ({ borderRadius: theme.borderRadii.md, backgroundColor: pressed ? theme.colors.surfaceSubtle : theme.colors.transparent })}
+          style={({ pressed }) => ({
+            borderRadius: theme.borderRadii.md,
+            backgroundColor: pressed ? theme.colors.surfaceSubtle : theme.colors.transparent,
+          })}
         >
-        <Inline gap={2} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Stack gap={1} style={{ flex: 1 }}>
-            <Text
-              numberOfLines={1}
-              variant="body"
-              style={{ fontWeight: '600' as const }}
-              accessibilityLabel={t('householdName', { name: household.name })}
-            >
-              {household.name}
-            </Text>
-            <Inline gap={2}>
-              <Text variant="bodySm">{roleText}</Text>
-              <Text variant="bodySm">{memberLabel}</Text>
-            </Inline>
-          </Stack>
-          {isCurrent ? (
-            <Check color={theme.colors.ink} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
-          ) : null}
-        </Inline>
+          <Inline gap={2} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <Stack gap={1} style={{ flex: 1 }}>
+              <Text
+                numberOfLines={1}
+                variant="body"
+                style={{ fontWeight: '600' as const }}
+                accessibilityLabel={t('householdName', { name: household.name })}
+              >
+                {household.name}
+              </Text>
+              <Inline gap={2}>
+                <Text variant="bodySm">{roleText}</Text>
+                <Text variant="bodySm">{memberLabel}</Text>
+              </Inline>
+            </Stack>
+            {isCurrent ? (
+              <Check
+                color={theme.colors.ink}
+                size={theme.controlSizes.icon}
+                strokeWidth={theme.controlSizes.iconStroke}
+              />
+            ) : null}
+          </Inline>
         </Pressable>
         {primaryAction !== undefined ? (
-          <Button
-            label={primaryAction.label}
-            onPress={primaryAction.onPress}
-          />
+          <Button label={primaryAction.label} onPress={primaryAction.onPress} />
         ) : null}
       </Stack>
     </View>
@@ -418,7 +715,11 @@ interface HouseholdSwitcherProps {
   visible: boolean;
   onClose: () => void;
   /** The household's own pages, listed under the households on a phone. */
-  links?: Array<{ label: string; icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>; onPress: () => void }>;
+  links?: Array<{
+    label: string;
+    icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+    onPress: () => void;
+  }>;
   /** Each household's seal; with it the menu shows seals instead of plain initials. */
   marks?: Map<string, HouseholdMark>;
   /**
@@ -434,7 +735,21 @@ interface HouseholdSwitcherProps {
  * centered panel on Web.
  */
 export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
-  ({ households, currentHouseholdId, onSelect, onCreateNew, visible, onClose, links = [], trigger, marks, overview }, ref) => {
+  (
+    {
+      households,
+      currentHouseholdId,
+      onSelect,
+      onCreateNew,
+      visible,
+      onClose,
+      links = [],
+      trigger,
+      marks,
+      overview,
+    },
+    ref,
+  ) => {
     const { t } = useTranslation(['households', 'common']);
     const headingRef = useRef<View>(null);
     const desktop = useDesktop();
@@ -443,10 +758,13 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
     // gesture-nav bar unless we pad for it explicitly.
     const insets = useSafeAreaInsets();
 
-    const handleSelect = useCallback((id: string) => {
-      onSelect(id);
-      onClose();
-    }, [onSelect, onClose]);
+    const handleSelect = useCallback(
+      (id: string) => {
+        onSelect(id);
+        onClose();
+      },
+      [onSelect, onClose],
+    );
 
     // React Native Web keeps a closed Modal subtree in the DOM. Unmounting it
     // prevents duplicate hidden household labels from polluting navigation and
@@ -461,7 +779,12 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
       minHeight: theme.controlSizes.touchTarget + theme.spacing[2],
       paddingHorizontal: theme.spacing[5],
     });
-    const iconSlot = { alignItems: 'center' as const, justifyContent: 'center' as const, width: theme.controlSizes.avatar, height: theme.controlSizes.avatar };
+    const iconSlot = {
+      alignItems: 'center' as const,
+      justifyContent: 'center' as const,
+      width: theme.controlSizes.avatar,
+      height: theme.controlSizes.avatar,
+    };
 
     const content = (
       <View
@@ -485,54 +808,99 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
           overflow: 'hidden',
         }}
       >
-        {!desktop ? <View
-          style={{
-            alignItems: 'center',
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            paddingLeft: theme.spacing[5],
-            paddingRight: theme.spacing[2],
-            paddingTop: theme.spacing[3],
-            paddingBottom: theme.spacing[1],
-          }}
-        >
-          <Heading ref={headingRef} variant="section" level={1}>{t('switch')}</Heading>
-          <Pressable
-            accessibilityLabel={t('common:close', { title: t('switch') })}
-            accessibilityRole="button"
-            onPress={onClose}
-            style={({ pressed }) => ({
+        {!desktop ? (
+          <View
+            style={{
               alignItems: 'center',
-              backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.transparent,
-              borderRadius: theme.borderRadii.full,
-              justifyContent: 'center',
-              minHeight: theme.controlSizes.touchTarget,
-              minWidth: theme.controlSizes.touchTarget,
-            })}
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingLeft: theme.spacing[5],
+              paddingRight: theme.spacing[2],
+              paddingTop: theme.spacing[3],
+              paddingBottom: theme.spacing[1],
+            }}
           >
-            <X color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
-          </Pressable>
-        </View> : null}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: theme.spacing[3] + insets.bottom }}>
+            <Heading ref={headingRef} variant="section" level={1}>
+              {t('switch')}
+            </Heading>
+            <Pressable
+              accessibilityLabel={t('common:close', { title: t('switch') })}
+              accessibilityRole="button"
+              onPress={onClose}
+              style={({ pressed }) => ({
+                alignItems: 'center',
+                backgroundColor: pressed ? theme.colors.surfaceMuted : theme.colors.transparent,
+                borderRadius: theme.borderRadii.full,
+                justifyContent: 'center',
+                minHeight: theme.controlSizes.touchTarget,
+                minWidth: theme.controlSizes.touchTarget,
+              })}
+            >
+              <X
+                color={theme.colors.inkMuted}
+                size={theme.controlSizes.icon}
+                strokeWidth={theme.controlSizes.iconStroke}
+              />
+            </Pressable>
+          </View>
+        ) : null}
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: theme.spacing[3] + insets.bottom }}
+        >
           {overview !== undefined ? (
             <>
               <Pressable
                 accessibilityLabel={`${t('overview.name')}，${overview.summary}`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: overview.selected }}
-                onPress={() => { overview.onSelect(); onClose(); }}
+                onPress={() => {
+                  overview.onSelect();
+                  onClose();
+                }}
                 style={rowStyle}
               >
                 <View style={iconSlot}>
-                  {marks ? <SealStack marks={households.filter(h => h.inOverview).map(h => marks.get(h.id)).filter((mark): mark is HouseholdMark => mark !== undefined)} /> : null}
+                  {marks ? (
+                    <SealStack
+                      marks={households
+                        .filter((h) => h.inOverview)
+                        .map((h) => marks.get(h.id))
+                        .filter((mark): mark is HouseholdMark => mark !== undefined)}
+                    />
+                  ) : null}
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} variant="body" style={overview.selected ? { fontWeight: '600' } : undefined}>{t('overview.name')}</Text>
-                  <Text variant="meta" numberOfLines={1}>{overview.summary}</Text>
+                  <Text
+                    numberOfLines={1}
+                    variant="body"
+                    style={overview.selected ? { fontWeight: '600' } : undefined}
+                  >
+                    {t('overview.name')}
+                  </Text>
+                  <Text variant="meta" numberOfLines={1}>
+                    {overview.summary}
+                  </Text>
                 </View>
-                {overview.selected ? <Check color={theme.colors.ink} size={theme.controlSizes.icon} strokeWidth={theme.focus.width} /> : null}
+                {overview.selected ? (
+                  <Check
+                    color={theme.colors.ink}
+                    size={theme.controlSizes.icon}
+                    strokeWidth={theme.focus.width}
+                  />
+                ) : null}
               </Pressable>
-              <Text variant="caption" color="inkMuted" style={{ paddingHorizontal: theme.spacing[5], paddingTop: theme.spacing[3], paddingBottom: theme.spacing[1] }}>{t('overview.households')}</Text>
+              <Text
+                variant="caption"
+                color="inkMuted"
+                style={{
+                  paddingHorizontal: theme.spacing[5],
+                  paddingTop: theme.spacing[3],
+                  paddingBottom: theme.spacing[1],
+                }}
+              >
+                {t('overview.households')}
+              </Text>
             </>
           ) : null}
           {households.map((household) => {
@@ -549,46 +917,123 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
                 onPress={() => handleSelect(household.id)}
                 style={rowStyle}
               >
-                {mark ? <View style={iconSlot}><HouseholdSeal {...mark} size="lg" /></View> : <View style={{ ...iconSlot, borderRadius: theme.borderRadii.sm, backgroundColor: current ? theme.colors.primary : theme.colors.surfaceMuted }}>
-                  <Text variant="label" color={current ? 'surface' : 'inkMuted'}>{[...household.name.trim()][0] ?? '?'}</Text>
-                </View>}
+                {mark ? (
+                  <View style={iconSlot}>
+                    <HouseholdSeal {...mark} size="lg" />
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      ...iconSlot,
+                      borderRadius: theme.borderRadii.sm,
+                      backgroundColor: current ? theme.colors.primary : theme.colors.surfaceMuted,
+                    }}
+                  >
+                    <Text variant="label" color={current ? 'surface' : 'inkMuted'}>
+                      {[...household.name.trim()][0] ?? '?'}
+                    </Text>
+                  </View>
+                )}
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} variant="body" style={current ? { fontWeight: '600' } : undefined}>
+                  <Text
+                    numberOfLines={1}
+                    variant="body"
+                    style={current ? { fontWeight: '600' } : undefined}
+                  >
                     {household.name}
                   </Text>
                   <Text variant="meta">
-                    {role} · {t('memberCount', { count: household.memberCount })}{outside ? ` · ${t('overview.notIncluded')}` : ''}
+                    {role} · {t('memberCount', { count: household.memberCount })}
+                    {outside ? ` · ${t('overview.notIncluded')}` : ''}
                   </Text>
                 </View>
                 {current ? (
-                  <Check color={theme.colors.ink} size={theme.controlSizes.icon} strokeWidth={theme.focus.width} />
+                  <Check
+                    color={theme.colors.ink}
+                    size={theme.controlSizes.icon}
+                    strokeWidth={theme.focus.width}
+                  />
                 ) : null}
               </Pressable>
             );
           })}
           {overview !== undefined ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('overview.adjust')} onPress={() => { onClose(); overview.onAdjust(); }} style={rowStyle}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('overview.adjust')}
+              onPress={() => {
+                onClose();
+                overview.onAdjust();
+              }}
+              style={rowStyle}
+            >
               <View style={iconSlot}>
-                <SlidersHorizontal color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+                <SlidersHorizontal
+                  color={theme.colors.inkMuted}
+                  size={theme.controlSizes.icon}
+                  strokeWidth={theme.controlSizes.iconStroke}
+                />
               </View>
-              <Text variant="body" color="inkMuted">{t('overview.adjust')}</Text>
+              <Text variant="body" color="inkMuted">
+                {t('overview.adjust')}
+              </Text>
             </Pressable>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={t('create')} onPress={() => { rememberRouteTrigger(); onCreateNew(); }} style={rowStyle}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('create')}
+            onPress={() => {
+              rememberRouteTrigger();
+              onCreateNew();
+            }}
+            style={rowStyle}
+          >
             <View style={iconSlot}>
-              <HousePlus color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+              <HousePlus
+                color={theme.colors.inkMuted}
+                size={theme.controlSizes.icon}
+                strokeWidth={theme.controlSizes.iconStroke}
+              />
             </View>
-            <Text variant="body" color="inkMuted">{t('create')}</Text>
+            <Text variant="body" color="inkMuted">
+              {t('create')}
+            </Text>
           </Pressable>
           {links.length > 0 ? (
-            <View style={{ borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator, marginTop: theme.spacing[2], paddingTop: theme.spacing[2] }}>
+            <View
+              style={{
+                borderTopWidth: theme.borderWidths.default,
+                borderTopColor: theme.colors.separator,
+                marginTop: theme.spacing[2],
+                paddingTop: theme.spacing[2],
+              }}
+            >
               {links.map(({ label, icon: LinkIcon, onPress }) => (
-                <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => { onClose(); onPress(); }} style={rowStyle}>
+                <Pressable
+                  key={label}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  onPress={() => {
+                    onClose();
+                    onPress();
+                  }}
+                  style={rowStyle}
+                >
                   <View style={iconSlot}>
-                    <LinkIcon color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+                    <LinkIcon
+                      color={theme.colors.inkMuted}
+                      size={theme.controlSizes.icon}
+                      strokeWidth={theme.controlSizes.iconStroke}
+                    />
                   </View>
-                  <Text variant="body" style={{ flex: 1 }}>{label}</Text>
-                  <ChevronRight color={theme.colors.inkFaint} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+                  <Text variant="body" style={{ flex: 1 }}>
+                    {label}
+                  </Text>
+                  <ChevronRight
+                    color={theme.colors.inkFaint}
+                    size={theme.controlSizes.icon}
+                    strokeWidth={theme.controlSizes.iconStroke}
+                  />
                 </Pressable>
               ))}
             </View>
@@ -597,7 +1042,12 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
       </View>
     );
 
-    if (desktop && trigger) return <AnchoredPopover title={t('switch')} trigger={trigger} onClose={onClose}>{content}</AnchoredPopover>;
+    if (desktop && trigger)
+      return (
+        <AnchoredPopover title={t('switch')} trigger={trigger} onClose={onClose}>
+          {content}
+        </AnchoredPopover>
+      );
     if (Platform.OS === 'web') {
       return (
         <Modal
@@ -607,7 +1057,14 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
           aria-label={t('switch')}
           visible={visible}
         >
-          <View style={{ alignItems: 'center', flex: 1, justifyContent: 'center', padding: theme.spacing[6] }}>
+          <View
+            style={{
+              alignItems: 'center',
+              flex: 1,
+              justifyContent: 'center',
+              padding: theme.spacing[6],
+            }}
+          >
             <DialogBackdrop onPress={onClose} />
             {content}
           </View>
@@ -616,12 +1073,7 @@ export const HouseholdSwitcher = forwardRef<View, HouseholdSwitcherProps>(
     }
 
     return (
-      <Modal
-        animationType="slide"
-        onRequestClose={onClose}
-        transparent
-        visible={visible}
-      >
+      <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
         <View style={{ flex: 1, justifyContent: 'flex-end' }}>
           <DialogBackdrop onPress={onClose} />
           {content}
@@ -660,7 +1112,11 @@ export const AccessChangedPanel = ({
       }}
     >
       <Stack gap={4}>
-        <TriangleAlert color={theme.colors.destructive} size={theme.spacing[6]} strokeWidth={theme.controlSizes.iconStroke} />
+        <TriangleAlert
+          color={theme.colors.destructive}
+          size={theme.spacing[6]}
+          strokeWidth={theme.controlSizes.iconStroke}
+        />
         <Heading>{t('accessChanged')}</Heading>
         <Text>
           {householdName !== undefined
@@ -741,16 +1197,105 @@ export const MemberRow = ({
   const desktop = useDesktop();
   const roleLabel = t(`role.${member.role}`);
   const name = member.displayName;
-  const memberLabel = t(member.isCurrentUser ? 'currentMemberAndRole' : 'memberAndRole', { name, role: roleLabel });
+  const memberLabel = t(member.isCurrentUser ? 'currentMemberAndRole' : 'memberAndRole', {
+    name,
+    role: roleLabel,
+  });
   const subject = t('memberName', { name });
   const actions: CardAction[] = [];
   if (roleAction !== undefined && onRoleAction) {
     const promote = roleAction === 'promote';
-    actions.push({ label: t(promote ? 'promote' : 'demote'), icon: promote ? CircleArrowUp : CircleArrowDown, accessibilityLabel: t(promote ? 'promoteName' : 'demoteName', { name }), onPress: onRoleAction });
+    actions.push({
+      label: t(promote ? 'promote' : 'demote'),
+      icon: promote ? CircleArrowUp : CircleArrowDown,
+      accessibilityLabel: t(promote ? 'promoteName' : 'demoteName', { name }),
+      onPress: onRoleAction,
+    });
   }
-  if (canTransferTo && onTransfer) actions.push({ label: t('transfer'), icon: Crown, accessibilityLabel: t('transferTo', { name }), onPress: onTransfer });
-  if (canRemoveMember && onRemove) actions.push({ label: t('remove'), icon: UserMinus, destructive: true, accessibilityLabel: t('removeMember', { name }), onPress: onRemove });
-  if (desktop) return <View accessibilityLabel={memberLabel} style={{ minHeight: theme.layout.desktopRowHeight + theme.spacing[2], flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] }}><View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] }}><MemberAvatar id={member.userId} name={member.displayName} /><Text variant="bodySm" color="ink" numberOfLines={1} style={{ flexShrink: 1 }}>{member.displayName}</Text>{member.isCurrentUser ? <Chip>{t('profile:form.me')}</Chip> : null}</View><Text variant="meta" numberOfLines={1} style={{ width: theme.layout.memberUsernameColumn, fontFamily: theme.fontFamilies.numeric }}>{member.username}</Text><View style={{ width: theme.layout.memberRoleColumn, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1] }}>{member.role === 'OWNER' ? <Crown size={theme.controlSizes.icon - 6} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} /> : member.role === 'ADMIN' ? <Shield size={theme.controlSizes.icon - 6} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} /> : <View style={{ width: theme.controlSizes.icon - 6 }} />}<Text variant="meta" color="ink">{roleLabel}</Text></View>{/* The menu keeps its slot when it is empty, so every row's columns line up with the header. */}<View style={{ width: theme.layout.desktopControl, alignItems: 'center' }}><CardActionsMenu subject={subject} actions={actions} /></View></View>;
+  if (canTransferTo && onTransfer)
+    actions.push({
+      label: t('transfer'),
+      icon: Crown,
+      accessibilityLabel: t('transferTo', { name }),
+      onPress: onTransfer,
+    });
+  if (canRemoveMember && onRemove)
+    actions.push({
+      label: t('remove'),
+      icon: UserMinus,
+      destructive: true,
+      accessibilityLabel: t('removeMember', { name }),
+      onPress: onRemove,
+    });
+  if (desktop)
+    return (
+      <View
+        accessibilityLabel={memberLabel}
+        style={{
+          minHeight: theme.layout.desktopRowHeight + theme.spacing[2],
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing[3],
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing[3],
+          }}
+        >
+          <MemberAvatar id={member.userId} name={member.displayName} />
+          <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {member.displayName}
+          </Text>
+          {member.isCurrentUser ? <Chip>{t('profile:form.me')}</Chip> : null}
+        </View>
+        <Text
+          variant="meta"
+          numberOfLines={1}
+          style={{
+            width: theme.layout.memberUsernameColumn,
+            fontFamily: theme.fontFamilies.numeric,
+          }}
+        >
+          {member.username}
+        </Text>
+        <View
+          style={{
+            width: theme.layout.memberRoleColumn,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing[1],
+          }}
+        >
+          {member.role === 'OWNER' ? (
+            <Crown
+              size={theme.controlSizes.icon - 6}
+              color={theme.colors.inkMuted}
+              strokeWidth={theme.controlSizes.iconStroke}
+            />
+          ) : member.role === 'ADMIN' ? (
+            <Shield
+              size={theme.controlSizes.icon - 6}
+              color={theme.colors.inkMuted}
+              strokeWidth={theme.controlSizes.iconStroke}
+            />
+          ) : (
+            <View style={{ width: theme.controlSizes.icon - 6 }} />
+          )}
+          <Text variant="meta" color="ink">
+            {roleLabel}
+          </Text>
+        </View>
+        {/* The menu keeps its slot when it is empty, so every row's columns line up with the header. */}
+        <View style={{ width: theme.layout.desktopControl, alignItems: 'center' }}>
+          <CardActionsMenu subject={subject} actions={actions} />
+        </View>
+      </View>
+    );
 
   return (
     <View
@@ -764,25 +1309,24 @@ export const MemberRow = ({
     >
       <View
         accessibilityLabel={memberLabel}
-        style={{ alignItems: 'center', flex: 1, flexDirection: 'row', gap: theme.spacing[3], minWidth: 0 }}
+        style={{
+          alignItems: 'center',
+          flex: 1,
+          flexDirection: 'row',
+          gap: theme.spacing[3],
+          minWidth: 0,
+        }}
       >
         <MemberAvatar id={member.userId} name={member.displayName} size="lg" />
 
         {/* Name, username, role */}
         <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
           <Inline gap={2} style={{ alignItems: 'center' }}>
-            <Text
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-              variant="body"
-            >
+            <Text numberOfLines={1} style={{ flexShrink: 1 }} variant="body">
               {member.displayName}
             </Text>
             {member.isCurrentUser ? (
-              <Text
-                style={{ fontWeight: '600' as const }}
-                variant="bodySm"
-              >
+              <Text style={{ fontWeight: '600' as const }} variant="bodySm">
                 {t('profile:form.me')}
               </Text>
             ) : null}
@@ -790,11 +1334,7 @@ export const MemberRow = ({
           {/* The role sits under the name like an invitation's status, so the name keeps the width. */}
           <Inline gap={2} style={{ alignItems: 'center' }}>
             <RoleBadge role={member.role} />
-            <Text
-              numberOfLines={1}
-              style={{ flexShrink: 1 }}
-              variant="caption"
-            >
+            <Text numberOfLines={1} style={{ flexShrink: 1 }} variant="caption">
               {member.username}
             </Text>
           </Inline>
@@ -839,23 +1379,105 @@ export const InvitationRow = ({
   const isPending = invitation.status === 'pending';
   const isExpired = invitation.status === 'expired';
   const actions: CardAction[] = [];
-  if ((isPending || isExpired) && canManage && onResend) actions.push({ label: t('resend'), icon: RefreshCw, accessibilityLabel: t('resendTo', { recipient }), onPress: () => onResend(invitation.id) });
-  if (isPending && canManage && onRevoke) actions.push({ label: t('revoke'), icon: Ban, destructive: true, accessibilityLabel: t('revokeInvitation', { recipient }), onPress: trigger => onRevoke(invitation.id, trigger) });
+  if ((isPending || isExpired) && canManage && onResend)
+    actions.push({
+      label: t('resend'),
+      icon: RefreshCw,
+      accessibilityLabel: t('resendTo', { recipient }),
+      onPress: () => onResend(invitation.id),
+    });
+  if (isPending && canManage && onRevoke)
+    actions.push({
+      label: t('revoke'),
+      icon: Ban,
+      destructive: true,
+      accessibilityLabel: t('revokeInvitation', { recipient }),
+      onPress: (trigger) => onRevoke(invitation.id, trigger),
+    });
 
   const expiresDate = new Date(invitation.expiresAt);
   const expiryText = formatDateTime(expiresDate);
   const desktop = useDesktop();
-  if (desktop) return (
-    <View accessibilityLabel={t('invitationWithStatus', { recipient, statusLabel })} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], minHeight: theme.layout.desktopRowHeight + theme.spacing[4], paddingHorizontal: theme.spacing[1] }}>
-      <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3] }}>
-        <View accessibilityLabel={t('invitationFor', { recipient })} accessibilityRole="image" style={{ width: theme.controlSizes.avatar + 4, height: theme.controlSizes.avatar + 4, borderRadius: theme.borderRadii.full, backgroundColor: theme.colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Mail color={theme.colors.inkMuted} size={theme.controlSizes.icon - 5} strokeWidth={theme.controlSizes.iconStroke} /></View>
-        <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flexShrink: 1 }}>{recipient}</Text>
+  if (desktop)
+    return (
+      <View
+        accessibilityLabel={t('invitationWithStatus', { recipient, statusLabel })}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: theme.spacing[3],
+          minHeight: theme.layout.desktopRowHeight + theme.spacing[4],
+          paddingHorizontal: theme.spacing[1],
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing[3],
+          }}
+        >
+          <View
+            accessibilityLabel={t('invitationFor', { recipient })}
+            accessibilityRole="image"
+            style={{
+              width: theme.controlSizes.avatar + 4,
+              height: theme.controlSizes.avatar + 4,
+              borderRadius: theme.borderRadii.full,
+              backgroundColor: theme.colors.surfaceMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Mail
+              color={theme.colors.inkMuted}
+              size={theme.controlSizes.icon - 5}
+              strokeWidth={theme.controlSizes.iconStroke}
+            />
+          </View>
+          <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {recipient}
+          </Text>
+        </View>
+        <Text
+          variant="meta"
+          numberOfLines={1}
+          style={{
+            width: theme.layout.memberUsernameColumn,
+            fontFamily: theme.fontFamilies.numeric,
+          }}
+        >
+          {t('expires', { expiryText })}
+        </Text>
+        <View
+          accessibilityLabel={t('status', { statusLabel })}
+          style={{
+            width: theme.layout.memberRoleColumn,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.spacing[1],
+          }}
+        >
+          <Clock
+            color={theme.colors.inkMuted}
+            size={theme.controlSizes.icon - 6}
+            strokeWidth={theme.controlSizes.iconStroke}
+          />
+          <Text variant="meta" color="ink">
+            {statusLabel}
+          </Text>
+        </View>
+        <View style={{ width: theme.layout.desktopControl, alignItems: 'center' }}>
+          {resendBusy ? (
+            <Spinner label={t('resending')} />
+          ) : (
+            <CardActionsMenu subject={t('invitation', { recipient })} actions={actions} />
+          )}
+        </View>
       </View>
-      <Text variant="meta" numberOfLines={1} style={{ width: theme.layout.memberUsernameColumn, fontFamily: theme.fontFamilies.numeric }}>{t('expires', { expiryText })}</Text>
-      <View accessibilityLabel={t('status', { statusLabel })} style={{ width: theme.layout.memberRoleColumn, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[1] }}><Clock color={theme.colors.inkMuted} size={theme.controlSizes.icon - 6} strokeWidth={theme.controlSizes.iconStroke} /><Text variant="meta" color="ink">{statusLabel}</Text></View>
-      <View style={{ width: theme.layout.desktopControl, alignItems: 'center' }}>{resendBusy ? <Spinner label={t('resending')} /> : <CardActionsMenu subject={t('invitation', { recipient })} actions={actions} />}</View>
-    </View>
-  );
+    );
 
   return (
     <View
@@ -881,15 +1503,16 @@ export const InvitationRow = ({
           width: theme.controlSizes.touchTarget,
         }}
       >
-        <Mail color={theme.colors.inkMuted} size={theme.controlSizes.icon} strokeWidth={theme.controlSizes.iconStroke} />
+        <Mail
+          color={theme.colors.inkMuted}
+          size={theme.controlSizes.icon}
+          strokeWidth={theme.controlSizes.iconStroke}
+        />
       </View>
 
       {/* Username, status, expiry */}
       <Stack gap={1} style={{ flex: 1, minWidth: 0 }}>
-        <Text
-          numberOfLines={1}
-          variant="body"
-        >
+        <Text numberOfLines={1} variant="body">
           {recipient}
         </Text>
         <Inline gap={2} style={{ flexWrap: 'wrap' }}>
@@ -905,17 +1528,26 @@ export const InvitationRow = ({
               paddingVertical: theme.spacing[1] / 2,
             }}
           >
-            <Clock color={theme.colors.inkMuted} size={theme.controlSizes.icon - 4} strokeWidth={theme.controlSizes.iconStroke} />
+            <Clock
+              color={theme.colors.inkMuted}
+              size={theme.controlSizes.icon - 4}
+              strokeWidth={theme.controlSizes.iconStroke}
+            />
             <Text variant="bodySm">{statusLabel}</Text>
           </View>
-          <Text variant="caption">
-            {t('expiry', { expiryText })}
-          </Text>
+          <Text variant="caption">{t('expiry', { expiryText })}</Text>
         </Inline>
       </Stack>
 
       {resendBusy ? (
-        <View style={{ alignItems: 'center', justifyContent: 'center', minHeight: theme.controlSizes.touchTarget, minWidth: theme.controlSizes.touchTarget }}>
+        <View
+          style={{
+            alignItems: 'center',
+            justifyContent: 'center',
+            minHeight: theme.controlSizes.touchTarget,
+            minWidth: theme.controlSizes.touchTarget,
+          }}
+        >
           <Spinner label={t('resending')} />
         </View>
       ) : (

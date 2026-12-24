@@ -15,7 +15,14 @@ interface LabelColorChoicesProps {
 }
 
 /** The colours a label can take, as one radio group; used where labels are created or edited. */
-export function LabelColorChoices({ colors, value, onChange, disabled = false, wide = false, dense = false }: LabelColorChoicesProps) {
+export function LabelColorChoices({
+  colors,
+  value,
+  onChange,
+  disabled = false,
+  wide = false,
+  dense = false,
+}: LabelColorChoicesProps) {
   const { t } = useTranslation('labels');
   const theme = useTheme<Theme>();
   const swatch = theme.controlSizes.touchTarget - theme.spacing[3];
@@ -23,8 +30,12 @@ export function LabelColorChoices({ colors, value, onChange, disabled = false, w
   const dot = wide ? swatch : theme.controlSizes.icon;
   const ring = wide || dense;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t('colorGroup')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2] }}>
-      {colors.map(color => (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('colorGroup')}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing[2] }}
+    >
+      {colors.map((color) => (
         <Pressable
           key={color}
           accessibilityRole="radio"
@@ -33,9 +44,29 @@ export function LabelColorChoices({ colors, value, onChange, disabled = false, w
           aria-checked={value === color}
           disabled={disabled}
           onPress={() => onChange(color)}
-          style={{ minWidth: target, minHeight: target, alignItems: 'center', justifyContent: 'center', borderRadius: theme.borderRadii.full, borderWidth: ring ? theme.borderWidths.focus : theme.borderWidths.default, borderColor: value === color ? theme.colors.ink : ring ? theme.colors.transparent : theme.colors.separator }}
+          style={{
+            minWidth: target,
+            minHeight: target,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: theme.borderRadii.full,
+            borderWidth: ring ? theme.borderWidths.focus : theme.borderWidths.default,
+            borderColor:
+              value === color
+                ? theme.colors.ink
+                : ring
+                  ? theme.colors.transparent
+                  : theme.colors.separator,
+          }}
         >
-          <View style={{ width: dot, height: dot, borderRadius: theme.borderRadii.full, backgroundColor: color }} />
+          <View
+            style={{
+              width: dot,
+              height: dot,
+              borderRadius: theme.borderRadii.full,
+              backgroundColor: color,
+            }}
+          />
         </Pressable>
       ))}
     </View>

@@ -4,7 +4,11 @@ import { TaskResponseDto } from '../../tasks/dto/create-task.dto.js';
 
 /** Which of the caller's households their 总览 shows. At least one stays chosen. */
 export class UpdateOverviewHouseholdsDto {
-  @ApiProperty({ type: [String], minItems: 1, description: 'Households to show in the 总览; every one must be yours.' })
+  @ApiProperty({
+    type: [String],
+    minItems: 1,
+    description: 'Households to show in the 总览; every one must be yours.',
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(200)

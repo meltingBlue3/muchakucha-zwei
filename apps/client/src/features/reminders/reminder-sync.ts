@@ -3,7 +3,11 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import * as device from '../../platform/reminders/reminder-notifications';
-import { getReminderPushToken, pushRegistrationEnabled, reminderPushProvider } from '../../platform/reminders/reminder-push';
+import {
+  getReminderPushToken,
+  pushRegistrationEnabled,
+  reminderPushProvider,
+} from '../../platform/reminders/reminder-push';
 import { sessionApiClient, sessionTransport } from '../auth/session-runtime';
 import { useHouseholdContext } from '../households/household-context';
 import { reminderChanges, reminderNotification } from './reminder-plan';
@@ -16,7 +20,8 @@ let again = false;
 
 async function syncOnce(): Promise<void> {
   const permission = await device.notificationPermission();
-  const pushToken = permission === 'granted' ? await getReminderPushToken(requestReminderSync) : null;
+  const pushToken =
+    permission === 'granted' ? await getReminderPushToken(requestReminderSync) : null;
   const token = await sessionTransport.getAccessToken();
   if (token === null) return;
   if (permission !== 'granted') {
@@ -26,21 +31,27 @@ async function syncOnce(): Promise<void> {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   // A failed channel rename should not prevent alarms from being reconciled.
   await device.refreshReminderChannels().catch(() => undefined);
-  if (pushRegistrationEnabled && pushToken === null) await sessionApiClient.unregisterReminderPush(token);
-  const push = pushToken === null ? false : (await sessionApiClient.registerReminderPush(token, {
-    ...pushToken,
-    provider: reminderPushProvider,
-    timeZone,
-    language: currentLanguage(),
-    localAlarms: device.localAlarmsSupported,
-  })).active;
+  if (pushRegistrationEnabled && pushToken === null)
+    await sessionApiClient.unregisterReminderPush(token);
+  const push =
+    pushToken === null
+      ? false
+      : (
+          await sessionApiClient.registerReminderPush(token, {
+            ...pushToken,
+            provider: reminderPushProvider,
+            timeZone,
+            language: currentLanguage(),
+            localAlarms: device.localAlarmsSupported,
+          })
+        ).active;
   if (push) {
     await device.cancelLocalReminderNotifications();
     if (!device.localAlarmsSupported) return;
   }
   const { reminders } = await sessionApiClient.listUpcomingReminders(token, timeZone);
-  const wanted = reminders.map(reminder => reminderNotification(reminder, { showHousehold }));
-  const local = push ? wanted.filter(reminder => reminder.alarm) : wanted;
+  const wanted = reminders.map((reminder) => reminderNotification(reminder, { showHousehold }));
+  const local = push ? wanted.filter((reminder) => reminder.alarm) : wanted;
   const { cancel, schedule } = reminderChanges(await device.scheduledReminderIds(), local);
   for (const id of cancel) await device.cancelReminder(id);
   for (const notification of schedule) await device.scheduleReminder(notification);
@@ -60,9 +71,15 @@ export function syncReminders(): Promise<void> {
   running = (async () => {
     do {
       again = false;
-      try { await syncOnce(); } catch { /* Kept as scheduled; the next request retries. */ }
+      try {
+        await syncOnce();
+      } catch {
+        /* Kept as scheduled; the next request retries. */
+      }
     } while (again);
-  })().finally(() => { running = null; });
+  })().finally(() => {
+    running = null;
+  });
   return running;
 }
 
@@ -84,7 +101,10 @@ export function requestReminderSync(delayMs = 800): void {
 export function ReminderSync(): null {
   const { households } = useHouseholdContext();
   const router = useRouter();
-  const householdKey = households.map(household => household.id).sort().join(',');
+  const householdKey = households
+    .map((household) => household.id)
+    .sort()
+    .join(',');
 
   useEffect(() => {
     showHousehold = householdKey.includes(',');
@@ -96,8 +116,14 @@ export function ReminderSync(): null {
     const stopChanges = onRemindersMayHaveChanged(() => requestReminderSync());
     const syncLanguage = () => requestReminderSync(0);
     i18n.on('languageChanged', syncLanguage);
-    const appState = AppState.addEventListener('change', state => { if (state === 'active') requestReminderSync(); });
-    return () => { stopChanges(); i18n.off('languageChanged', syncLanguage); appState.remove(); };
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') requestReminderSync();
+    });
+    return () => {
+      stopChanges();
+      i18n.off('languageChanged', syncLanguage);
+      appState.remove();
+    };
   }, []);
 
   useEffect(() => {

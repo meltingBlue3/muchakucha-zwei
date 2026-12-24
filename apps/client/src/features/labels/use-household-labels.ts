@@ -19,31 +19,45 @@ export function readCachedHouseholdLabels(value: unknown): LabelResponseDto[] | 
  */
 export function useHouseholdLabels(householdId: string | null | undefined): LabelResponseDto[] {
   const workspace = useWorkspaceStore();
-  const [labels, setLabels] = useState<LabelResponseDto[]>(() => (householdId ? readCachedHouseholdLabels(workspace.get(householdLabelsCacheKey(householdId))) : null) ?? []);
-  useFocusEffect(useCallback(() => {
-    if (!householdId) return undefined;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const token = await sessionTransport.getAccessToken();
-        if (token === null) return;
-        const result = await sessionApiClient.listLabels(token, householdId);
-        if (!cancelled) {
-          setLabels(result.labels);
-          workspace.set(householdLabelsCacheKey(householdId), result.labels);
+  const [labels, setLabels] = useState<LabelResponseDto[]>(
+    () =>
+      (householdId
+        ? readCachedHouseholdLabels(workspace.get(householdLabelsCacheKey(householdId)))
+        : null) ?? [],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (!householdId) return undefined;
+      let cancelled = false;
+      void (async () => {
+        try {
+          const token = await sessionTransport.getAccessToken();
+          if (token === null) return;
+          const result = await sessionApiClient.listLabels(token, householdId);
+          if (!cancelled) {
+            setLabels(result.labels);
+            workspace.set(householdLabelsCacheKey(householdId), result.labels);
+          }
+        } catch {
+          // Keep whatever the loaded items show; the filter still works with those.
         }
-      } catch {
-        // Keep whatever the loaded items show; the filter still works with those.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [householdId, workspace]));
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [householdId, workspace]),
+  );
   return labels;
 }
 
 /** Household labels first, then any extra ones found on loaded items, without duplicates. */
-export function mergeLabels(household: LabelResponseDto[], seen: Array<{ id: string; name: string; color: string }>) {
+export function mergeLabels(
+  household: LabelResponseDto[],
+  seen: Array<{ id: string; name: string; color: string }>,
+) {
   const merged = new Map<string, { id: string; name: string; color: string }>();
-  for (const label of [...household, ...seen]) if (!merged.has(label.id)) merged.set(label.id, { id: label.id, name: labelName(label), color: label.color });
+  for (const label of [...household, ...seen])
+    if (!merged.has(label.id))
+      merged.set(label.id, { id: label.id, name: labelName(label), color: label.color });
   return [...merged.values()];
 }

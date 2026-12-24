@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsObject, IsString, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsObject,
+  IsString,
+  MaxLength,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 
 const PUSH_LANGUAGES = ['zh', 'ja'] as const;
 const PUSH_PROVIDERS = ['expo', 'fcm', 'web'] as const;
@@ -8,12 +16,18 @@ export const EXPO_TOKEN_PATTERN = /^Expo(?:nent)?PushToken\[[\w-]+\]$/;
 export const FCM_TOKEN_PATTERN = /^[\w:.-]+$/;
 
 class WebPushKeysDto {
-  @ApiProperty({ description: 'The 65-byte subscription public key in unpadded base64url.', maxLength: 87 })
+  @ApiProperty({
+    description: 'The 65-byte subscription public key in unpadded base64url.',
+    maxLength: 87,
+  })
   @IsString()
   @MaxLength(87)
   p256dh!: string;
 
-  @ApiProperty({ description: 'The 16-byte subscription authentication secret in unpadded base64url.', maxLength: 22 })
+  @ApiProperty({
+    description: 'The 16-byte subscription authentication secret in unpadded base64url.',
+    maxLength: 22,
+  })
   @IsString()
   @MaxLength(22)
   auth!: string;

@@ -14,12 +14,19 @@ type MarkSource = Pick<ListMyHouseholdsItemDto, 'id' | 'name' | 'joinedAt'>;
  * id so every device agrees.
  */
 export function householdMarks(households: readonly MarkSource[]): Map<string, HouseholdMark> {
-  const ordered = [...households].sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.id.localeCompare(b.id));
-  return new Map(ordered.map((household, index) => [household.id, {
-    character: [...household.name.trim()][0] ?? '?',
-    color: householdMarkColors[index % householdMarkColors.length]!,
-    name: household.name,
-  }]));
+  const ordered = [...households].sort(
+    (a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.id.localeCompare(b.id),
+  );
+  return new Map(
+    ordered.map((household, index) => [
+      household.id,
+      {
+        character: [...household.name.trim()][0] ?? '?',
+        color: householdMarkColors[index % householdMarkColors.length]!,
+        name: household.name,
+      },
+    ]),
+  );
 }
 
 /** Every household's mark, kept in step with the household list. */
@@ -29,8 +36,10 @@ export function useHouseholdMarks(): Map<string, HouseholdMark> {
 }
 
 /** The households the 总览 shows, in the order their marks were given. */
-export function overviewHouseholds<T extends MarkSource & Pick<ListMyHouseholdsItemDto, 'inOverview'>>(households: readonly T[]): T[] {
+export function overviewHouseholds<
+  T extends MarkSource & Pick<ListMyHouseholdsItemDto, 'inOverview'>,
+>(households: readonly T[]): T[] {
   return [...households]
-    .filter(household => household.inOverview)
+    .filter((household) => household.inOverview)
     .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.id.localeCompare(b.id));
 }

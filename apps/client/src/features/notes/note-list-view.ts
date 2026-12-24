@@ -37,7 +37,8 @@ export interface NoteListOptions {
 
 const RECENT_MS = 7 * 86_400_000;
 
-const byUpdate = (a: NoteSearchResult, b: NoteSearchResult) => Date.parse(b.note.updatedAt) - Date.parse(a.note.updatedAt);
+const byUpdate = (a: NoteSearchResult, b: NoteSearchResult) =>
+  Date.parse(b.note.updatedAt) - Date.parse(a.note.updatedAt);
 
 /**
  * What the notes list shows: the label row, then the notes the label filter
@@ -45,9 +46,13 @@ const byUpdate = (a: NoteSearchResult, b: NoteSearchResult) => Date.parse(b.note
  * when they were last changed; a pin never reorders a group, it only lifts the
  * note into the pinned one. The label filter and the search combine.
  */
-export function noteListView(notes: readonly NoteResponseDto[], { query, labelId, wide, householdLabels, now }: NoteListOptions): NoteListView {
+export function noteListView(
+  notes: readonly NoteResponseDto[],
+  { query, labelId, wide, householdLabels, now }: NoteListOptions,
+): NoteListView {
   const inUse = new Map<string, LabelResponseDto>();
-  for (const note of notes) for (const label of note.labels) if (!inUse.has(label.id)) inUse.set(label.id, label);
+  for (const note of notes)
+    for (const label of note.labels) if (!inUse.has(label.id)) inUse.set(label.id, label);
   // The household's order; a label it does not list (it could not be read) follows in the order the notes show it.
   const position = new Map(householdLabels.map((label, index) => [label.id, index]));
   const seen = [...inUse.keys()];
@@ -55,18 +60,30 @@ export function noteListView(notes: readonly NoteResponseDto[], { query, labelId
   const labels = [...inUse.values()].sort((a, b) => rank(a.id) - rank(b.id));
 
   const activeLabel = labelId !== null && inUse.has(labelId) ? labelId : null;
-  const filtered = activeLabel === null ? notes : notes.filter(note => note.labels.some(label => label.id === activeLabel));
+  const filtered =
+    activeLabel === null
+      ? notes
+      : notes.filter((note) => note.labels.some((label) => label.id === activeLabel));
   const results = searchNotes(filtered, query).sort(byUpdate);
 
-  const pinned = results.filter(result => result.note.pinnedAt !== null);
-  const rest = results.filter(result => result.note.pinnedAt === null);
+  const pinned = results.filter((result) => result.note.pinnedAt !== null);
+  const rest = results.filter((result) => result.note.pinnedAt === null);
   const groups: NoteGroup[] = pinned.length > 0 ? [{ key: 'pinned', items: pinned }] : [];
   if (wide) {
-    const recent = (result: NoteSearchResult) => now.getTime() - Date.parse(result.note.updatedAt) <= RECENT_MS;
-    groups.push({ key: 'recent', items: rest.filter(recent) }, { key: 'older', items: rest.filter(result => !recent(result)) });
+    const recent = (result: NoteSearchResult) =>
+      now.getTime() - Date.parse(result.note.updatedAt) <= RECENT_MS;
+    groups.push(
+      { key: 'recent', items: rest.filter(recent) },
+      { key: 'older', items: rest.filter((result) => !recent(result)) },
+    );
   } else {
     groups.push({ key: pinned.length > 0 ? 'others' : 'all', items: rest });
   }
 
-  return { groups: groups.filter(group => group.items.length > 0), labels, labelId: activeLabel, shown: results.length };
+  return {
+    groups: groups.filter((group) => group.items.length > 0),
+    labels,
+    labelId: activeLabel,
+    shown: results.length,
+  };
 }

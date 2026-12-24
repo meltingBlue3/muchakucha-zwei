@@ -91,19 +91,13 @@ export class RecurrenceMaterializerService {
       where: {
         AND: [
           {
-            OR: [
-              { materializedThrough: null },
-              { materializedThrough: { lt: prefilter } },
-            ],
+            OR: [{ materializedThrough: null }, { materializedThrough: { lt: prefilter } }],
           },
           // A rule whose endsOn has passed can never become due again —
           // its watermark is frozen (it only moves forward) and re-scanning it on
           // every tick forever is pure waste, worse once the tick is hourly.
           {
-            OR: [
-              { endsOn: null },
-              { endsOn: { gte: databaseDate(utcToday) } },
-            ],
+            OR: [{ endsOn: null }, { endsOn: { gte: databaseDate(utcToday) } }],
           },
         ],
       },
@@ -129,7 +123,11 @@ export class RecurrenceMaterializerService {
    * watermark, or visiting a future month would skip intervening occurrences.
    * The caller has already authorized household membership and bounded dates.
    */
-  async materializeEventRange(householdId: string, from: CalendarDate, through: CalendarDate): Promise<void> {
+  async materializeEventRange(
+    householdId: string,
+    from: CalendarDate,
+    through: CalendarDate,
+  ): Promise<void> {
     const horizon = addDays(through, 1); // Client and rule time zones may differ.
     const rules = await this.prisma.recurrenceRule.findMany({
       where: { householdId, startsOn: { lte: databaseDate(horizon) }, events: { some: {} } },
@@ -143,17 +141,26 @@ export class RecurrenceMaterializerService {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(${RECURRENCE_LOCK_NAMESPACE}, hashtext(${id}))::text`;
         const rule = await tx.recurrenceRule.findUnique({ where: { id } });
         if (rule === null) return;
-        const template = await tx.event.findFirst({ where: { recurrenceRuleId: id }, orderBy: { occurrenceDate: 'asc' } });
+        const template = await tx.event.findFirst({
+          where: { recurrenceRuleId: id },
+          orderBy: { occurrenceDate: 'asc' },
+        });
         if (template === null) return;
         // Include occurrences starting before the window but still spanning it.
         let cursor = addDays(from, -Math.ceil((rule.durationMinutes ?? 0) / 1440) - 1);
         while (compareDates(cursor, horizon) <= 0) {
-          const occurrences = walkOccurrences({
-            freq: rule.freq, interval: rule.interval, byWeekday: rule.byWeekday,
-            startsOn: calendarDate(rule.startsOn),
-            endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn), count: rule.count,
-            lunar: lunarAnchorOf(rule),
-          }, { from: cursor, horizon });
+          const occurrences = walkOccurrences(
+            {
+              freq: rule.freq,
+              interval: rule.interval,
+              byWeekday: rule.byWeekday,
+              startsOn: calendarDate(rule.startsOn),
+              endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
+              count: rule.count,
+              lunar: lunarAnchorOf(rule),
+            },
+            { from: cursor, horizon },
+          );
           await this.materializeEventOccurrences(tx, rule, occurrences);
           if (occurrences.length < RECURRENCE_MAX_INSTANCES_PER_RUN) break;
           cursor = addDays(occurrences[occurrences.length - 1]!, 1);
@@ -164,7 +171,10 @@ export class RecurrenceMaterializerService {
 
   async materializeRule(ruleId: string): Promise<MaterializationResult> {
     return this.prisma.$transaction(async (tx) => {
-      const scope = await tx.recurrenceRule.findUnique({ where: { id: ruleId }, select: { householdId: true } });
+      const scope = await tx.recurrenceRule.findUnique({
+        where: { id: ruleId },
+        select: { householdId: true },
+      });
       if (scope === null) return { skipped: false, created: 0 };
       await lockTaskAssignments(tx, scope.householdId);
       const lock = await tx.$queryRaw<Array<{ locked: boolean }>>`
@@ -198,36 +208,41 @@ export class RecurrenceMaterializerService {
       // per-run cap truncates the tail of what is emitted, so starting at
       // `startsOn` every time meant the cap always kept the OLDEST occurrences
       // and the series silently stopped extending once it grew past the cap.
-      const walkStart = rule.materializedThrough === null
-        ? calendarDate(rule.startsOn)
-        : addDays(calendarDate(rule.materializedThrough), 1);
-      const occurrences = walkOccurrences({
-        freq: rule.freq,
-        interval: rule.interval,
-        byWeekday: rule.byWeekday,
-        startsOn: calendarDate(rule.startsOn),
-        endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
-        count: rule.count,
-        lunar: lunarAnchorOf(rule),
-      }, { horizon, from: walkStart });
+      const walkStart =
+        rule.materializedThrough === null
+          ? calendarDate(rule.startsOn)
+          : addDays(calendarDate(rule.materializedThrough), 1);
+      const occurrences = walkOccurrences(
+        {
+          freq: rule.freq,
+          interval: rule.interval,
+          byWeekday: rule.byWeekday,
+          startsOn: calendarDate(rule.startsOn),
+          endsOn: rule.endsOn === null ? null : calendarDate(rule.endsOn),
+          count: rule.count,
+          lunar: lunarAnchorOf(rule),
+        },
+        { horizon, from: walkStart },
+      );
 
-      const created = taskTemplate !== null
-        ? await this.materializeTaskOccurrences(tx, rule, taskTemplate, occurrences)
-        : await this.materializeEventOccurrences(tx, rule, occurrences);
+      const created =
+        taskTemplate !== null
+          ? await this.materializeTaskOccurrences(tx, rule, taskTemplate, occurrences)
+          : await this.materializeEventOccurrences(tx, rule, occurrences);
 
       // Never claim coverage past what this run actually wrote — a truncated
       // run must leave the remainder due so the next tick picks it up.
       const truncated = occurrences.length === RECURRENCE_MAX_INSTANCES_PER_RUN;
       const runWatermark = truncated ? occurrences[occurrences.length - 1]! : horizon;
-      const existing = rule.materializedThrough === null ? null : calendarDate(rule.materializedThrough);
+      const existing =
+        rule.materializedThrough === null ? null : calendarDate(rule.materializedThrough);
       // The watermark is forward-only. A narrower lookahead window
       // must not make a rule's watermark regress — generation never deletes
       // rows, so the watermark must not claim it did either. A rule that was
       // materialized further out under the old 90-day window keeps reporting
       // that (larger, still-true) coverage.
-      const nextWatermark = existing !== null && compareDates(existing, runWatermark) > 0
-        ? existing
-        : runWatermark;
+      const nextWatermark =
+        existing !== null && compareDates(existing, runWatermark) > 0 ? existing : runWatermark;
       await tx.recurrenceRule.update({
         where: { id: ruleId },
         data: { materializedThrough: databaseDate(nextWatermark), updatedAt: rule.updatedAt },
@@ -266,7 +281,12 @@ export class RecurrenceMaterializerService {
     // Fanning out over every instance of the series re-inserted assignees and
     // labels a user had deliberately removed from an individual occurrence.
     if (created.length > 0) {
-      await this.materializeTaskAssociations(tx, template.id, rule.id, created.map(({ id }) => id));
+      await this.materializeTaskAssociations(
+        tx,
+        template.id,
+        rule.id,
+        created.map(({ id }) => id),
+      );
     }
     return created.length;
   }
@@ -312,7 +332,12 @@ export class RecurrenceMaterializerService {
 
   // Assignees still come from the template row: the rule has no assignee
   // template. Labels are the series' own, as for events.
-  private async materializeTaskAssociations(tx: TransactionClient, templateTaskId: string, ruleId: string, newTaskIds: string[]): Promise<void> {
+  private async materializeTaskAssociations(
+    tx: TransactionClient,
+    templateTaskId: string,
+    ruleId: string,
+    newTaskIds: string[],
+  ): Promise<void> {
     const [assignees, labels] = await Promise.all([
       tx.taskAssignee.findMany({ where: { taskId: templateTaskId }, select: { userId: true } }),
       seriesLabelIds(tx, ruleId),

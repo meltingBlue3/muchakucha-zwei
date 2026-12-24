@@ -113,7 +113,9 @@ export function formatRuleRow(
     summary,
     clampNote: formatted.clampNote,
     timeZoneNote: formatted.timeZoneNote,
-    nextLine: ended ? i18n.t('recurrence:row.ended') : i18n.t('recurrence:row.next', { date: rule.nextOccurrenceDate ?? '' }),
+    nextLine: ended
+      ? i18n.t('recurrence:row.ended')
+      : i18n.t('recurrence:row.next', { date: rule.nextOccurrenceDate ?? '' }),
     ended,
     kindLabel,
     accessibilityLabel: accessibilityLabelFor(kindLabel, rule.title, summary),
@@ -127,7 +129,12 @@ interface RecurrenceRuleRowProps {
   onPress(): void;
 }
 
-export function RecurrenceRuleRow({ rule, deviceTimeZone, onPress, selected = false }: RecurrenceRuleRowProps) {
+export function RecurrenceRuleRow({
+  rule,
+  deviceTimeZone,
+  onPress,
+  selected = false,
+}: RecurrenceRuleRowProps) {
   const activeTheme = useTheme<Theme>();
   const { t } = useTranslation(['recurrence', 'events']);
   const desktop = useDesktop();
@@ -136,16 +143,86 @@ export function RecurrenceRuleRow({ rule, deviceTimeZone, onPress, selected = fa
     const next = rule.nextOccurrenceDate;
     const isToday = next !== null && next !== undefined && next === toDateValue(new Date());
     const time = rule.startTimeLocal ? rule.startTimeLocal.slice(0, 5) : '';
-    const nextText = formatted.ended ? t('rule.ended') : next ? isToday ? `${t('events:today')}${time ? ` ${time}` : ''}` : formatDate(parseDateValue(next)) : '';
+    const nextText = formatted.ended
+      ? t('rule.ended')
+      : next
+        ? isToday
+          ? `${t('events:today')}${time ? ` ${time}` : ''}`
+          : formatDate(parseDateValue(next))
+        : '';
     const KindIcon = rule.kind === 'event' ? CalendarDays : CircleCheck;
-    return <Pressable {...insetFocusRing} accessibilityRole="button" accessibilityLabel={formatted.accessibilityLabel} {...(selected ? { 'aria-current': true } : {})} onPress={onPress} style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({ flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[4], minHeight: activeTheme.layout.desktopRowHeight + activeTheme.spacing[2], paddingHorizontal: activeTheme.spacing[6], backgroundColor: selected ? activeTheme.colors.canvas : pressed || hovered ? activeTheme.colors.surfaceSubtle : activeTheme.colors.surface })}>
-      {selected ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: activeTheme.borderWidths.focus, backgroundColor: activeTheme.colors.ink }} /> : null}
-      <View style={{ width: activeTheme.layout.recurrenceKindColumn, flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[1] + 2 }}>{rule.kind ? <KindIcon size={activeTheme.controlSizes.icon - 5} color={activeTheme.colors.inkMuted} strokeWidth={activeTheme.controlSizes.iconStroke} /> : null}<Text variant="meta">{formatted.kindLabel ?? '—'}</Text></View>
-      {/* An ended rule is quieter in colour, not faded: fading took its small text under 4.5:1. 已结束 says it in words. */}
-      <Text variant="bodySm" color={formatted.ended ? 'inkMuted' : 'ink'} numberOfLines={1} style={{ width: activeTheme.layout.recurrenceTitleColumn }}>{formatted.title}</Text>
-      <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>{formatted.summary}</Text>
-      <Text variant="time" numberOfLines={1} color={isToday && !formatted.ended ? 'accent' : 'inkMuted'} style={{ width: activeTheme.layout.recurrenceNextColumn, textAlign: 'right' }}>{nextText}</Text>
-    </Pressable>;
+    return (
+      <Pressable
+        {...insetFocusRing}
+        accessibilityRole="button"
+        accessibilityLabel={formatted.accessibilityLabel}
+        {...(selected ? { 'aria-current': true } : {})}
+        onPress={onPress}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: activeTheme.spacing[4],
+          minHeight: activeTheme.layout.desktopRowHeight + activeTheme.spacing[2],
+          paddingHorizontal: activeTheme.spacing[6],
+          backgroundColor: selected
+            ? activeTheme.colors.canvas
+            : pressed || hovered
+              ? activeTheme.colors.surfaceSubtle
+              : activeTheme.colors.surface,
+        })}
+      >
+        {selected ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: activeTheme.borderWidths.focus,
+              backgroundColor: activeTheme.colors.ink,
+            }}
+          />
+        ) : null}
+        <View
+          style={{
+            width: activeTheme.layout.recurrenceKindColumn,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: activeTheme.spacing[1] + 2,
+          }}
+        >
+          {rule.kind ? (
+            <KindIcon
+              size={activeTheme.controlSizes.icon - 5}
+              color={activeTheme.colors.inkMuted}
+              strokeWidth={activeTheme.controlSizes.iconStroke}
+            />
+          ) : null}
+          <Text variant="meta">{formatted.kindLabel ?? '—'}</Text>
+        </View>
+        {/* An ended rule is quieter in colour, not faded: fading took its small text under 4.5:1. 已结束 says it in words. */}
+        <Text
+          variant="bodySm"
+          color={formatted.ended ? 'inkMuted' : 'ink'}
+          numberOfLines={1}
+          style={{ width: activeTheme.layout.recurrenceTitleColumn }}
+        >
+          {formatted.title}
+        </Text>
+        <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>
+          {formatted.summary}
+        </Text>
+        <Text
+          variant="time"
+          numberOfLines={1}
+          color={isToday && !formatted.ended ? 'accent' : 'inkMuted'}
+          style={{ width: activeTheme.layout.recurrenceNextColumn, textAlign: 'right' }}
+        >
+          {nextText}
+        </Text>
+      </Pressable>
+    );
   }
 
   return (
@@ -173,13 +250,16 @@ export function RecurrenceRuleRow({ rule, deviceTimeZone, onPress, selected = fa
           }}
         >
           {rule.kind !== null && <RecurrenceKindBadge kind={rule.kind} />}
-          <Text variant="body" color={formatted.ended ? 'inkMuted' : 'ink'} numberOfLines={2} style={{ flexShrink: 1 }}>
+          <Text
+            variant="body"
+            color={formatted.ended ? 'inkMuted' : 'ink'}
+            numberOfLines={2}
+            style={{ flexShrink: 1 }}
+          >
             {formatted.title}
           </Text>
         </View>
-        <Text variant="meta">
-          {formatted.summary}
-        </Text>
+        <Text variant="meta">{formatted.summary}</Text>
         <Text variant="meta" color={formatted.ended ? 'inkMuted' : 'ink'}>
           {formatted.nextLine}
         </Text>

@@ -1,11 +1,28 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { labelOrder } from '../shared/labels-by-name.js';
 import { isUniqueConflict } from '../shared/unique-conflict.js';
-import type { CreateLabelDto, LabelResponseDto, LabelListResponseDto } from './dto/create-label.dto.js';
+import type {
+  CreateLabelDto,
+  LabelResponseDto,
+  LabelListResponseDto,
+} from './dto/create-label.dto.js';
 import type { UpdateLabelDto } from './dto/create-label.dto.js';
-import { isDefaultName, labelName, labelResponse, STARTER_LABELS, starterLabel, type LabelRow } from './starter-labels.js';
+import {
+  isDefaultName,
+  labelName,
+  labelResponse,
+  STARTER_LABELS,
+  starterLabel,
+  type LabelRow,
+} from './starter-labels.js';
 
 const NAME_MIN = 1;
 const NAME_MAX = 40;
@@ -17,7 +34,13 @@ function duplicateName(): BadRequestException {
   return new BadRequestException({
     code: 'VALIDATION_FAILED',
     message: 'Request validation failed.',
-    details: [{ field: 'name', codes: ['duplicate'], message: 'A label with this name already exists in this household.' }],
+    details: [
+      {
+        field: 'name',
+        codes: ['duplicate'],
+        message: 'A label with this name already exists in this household.',
+      },
+    ],
   });
 }
 
@@ -31,7 +54,9 @@ function rethrowDuplicate(error: unknown): never {
  * index only sees stored names, so this check covers the default ones.
  */
 function readingAs(householdId: string, name: string, exceptId?: string): Prisma.LabelWhereInput {
-  const starters = STARTER_LABELS.filter((starter) => isDefaultName(starter, name)).map((starter) => starter.systemKey);
+  const starters = STARTER_LABELS.filter((starter) => isDefaultName(starter, name)).map(
+    (starter) => starter.systemKey,
+  );
   return {
     householdId,
     ...(exceptId === undefined ? {} : { id: { not: exceptId } }),
@@ -57,9 +82,13 @@ export class LabelsService {
   }
 
   private requireAdmin(role: 'OWNER' | 'ADMIN' | 'MEMBER' | null): 'OWNER' | 'ADMIN' {
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
     if (role === 'MEMBER') {
-      throw new ForbiddenException({ code: 'FORBIDDEN', message: 'Only admins and owners can manage labels.' });
+      throw new ForbiddenException({
+        code: 'FORBIDDEN',
+        message: 'Only admins and owners can manage labels.',
+      });
     }
     return role;
   }
@@ -69,7 +98,13 @@ export class LabelsService {
       throw new BadRequestException({
         code: 'VALIDATION_FAILED',
         message: 'Request validation failed.',
-        details: [{ field: 'color', codes: ['invalid'], message: 'Color must be a hex color like #EF4444.' }],
+        details: [
+          {
+            field: 'color',
+            codes: ['invalid'],
+            message: 'Color must be a hex color like #EF4444.',
+          },
+        ],
       });
     }
   }
@@ -96,19 +131,19 @@ export class LabelsService {
 
     if (await this.nameTaken(householdId, name)) throw duplicateName();
 
-    const label = await this.prisma.label.create({
-      data: { householdId, name, color: input.color, createdBy: actorId },
-    }).catch(rethrowDuplicate);
+    const label = await this.prisma.label
+      .create({
+        data: { householdId, name, color: input.color, createdBy: actorId },
+      })
+      .catch(rethrowDuplicate);
 
     return labelResponse(label);
   }
 
-  async list(
-    actorId: string,
-    householdId: string,
-  ): Promise<LabelListResponseDto> {
+  async list(actorId: string, householdId: string): Promise<LabelListResponseDto> {
     const role = await this.resolveActorRole(actorId, householdId);
-    if (role === null) throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
+    if (role === null)
+      throw new NotFoundException({ code: 'HOUSEHOLD_NOT_FOUND', message: 'Household not found.' });
 
     const [labels, usage] = await Promise.all([
       this.prisma.label.findMany({
@@ -119,7 +154,10 @@ export class LabelsService {
     ]);
 
     return {
-      labels: labels.map((l) => ({ ...labelResponse(l), usage: usage.get(l.id) ?? { events: 0, tasks: 0, notes: 0 } })),
+      labels: labels.map((l) => ({
+        ...labelResponse(l),
+        usage: usage.get(l.id) ?? { events: 0, tasks: 0, notes: 0 },
+      })),
       total: labels.length,
     };
   }
@@ -129,8 +167,12 @@ export class LabelsService {
    * one item however many occurrences it has generated: occurrence rows count
    * by their series, together with the series' own labels.
    */
-  private async usage(householdId: string): Promise<Map<string, { events: number; tasks: number; notes: number }>> {
-    const rows = await this.prisma.$queryRaw<Array<{ labelId: string; events: number; tasks: number; notes: number }>>`
+  private async usage(
+    householdId: string,
+  ): Promise<Map<string, { events: number; tasks: number; notes: number }>> {
+    const rows = await this.prisma.$queryRaw<
+      Array<{ labelId: string; events: number; tasks: number; notes: number }>
+    >`
       WITH items AS (
         SELECT el.label_id, 'event' AS kind, COALESCE('rule:' || e.recurrence_rule_id::text, e.id::text) AS item
         FROM event_labels el JOIN events e ON e.id = el.event_id
@@ -157,7 +199,9 @@ export class LabelsService {
       FROM items
       GROUP BY label_id
     `;
-    return new Map(rows.map(({ labelId, events, tasks, notes }) => [labelId, { events, tasks, notes }]));
+    return new Map(
+      rows.map(({ labelId, events, tasks, notes }) => [labelId, { events, tasks, notes }]),
+    );
   }
 
   async update(
@@ -194,10 +238,12 @@ export class LabelsService {
       data.color = input.color;
     }
 
-    const updated = await this.prisma.$transaction(async tx => {
-      await this.lockLabelSnapshot(tx, householdId, labelId, expected);
-      return tx.label.update({ where: { id: labelId }, data });
-    }).catch(rethrowDuplicate);
+    const updated = await this.prisma
+      .$transaction(async (tx) => {
+        await this.lockLabelSnapshot(tx, householdId, labelId, expected);
+        return tx.label.update({ where: { id: labelId }, data });
+      })
+      .catch(rethrowDuplicate);
     return labelResponse(updated);
   }
 
@@ -215,7 +261,7 @@ export class LabelsService {
     }
 
     // Junction rows cascade automatically (onDelete: Cascade on both sides).
-    await this.prisma.$transaction(async tx => {
+    await this.prisma.$transaction(async (tx) => {
       await this.lockLabelSnapshot(tx, householdId, labelId, expected);
       await tx.label.delete({ where: { id: labelId } });
     });
@@ -227,20 +273,31 @@ export class LabelsService {
     labelId: string,
     expected: Pick<LabelResponseDto, 'name' | 'color'> | undefined,
   ): Promise<void> {
-    const rows = await tx.$queryRaw<Array<{ name: string | null; color: string; systemKey: string | null }>>`
+    const rows = await tx.$queryRaw<
+      Array<{ name: string | null; color: string; systemKey: string | null }>
+    >`
       SELECT name, color, system_key AS "systemKey" FROM labels
       WHERE id = ${labelId}::uuid AND household_id = ${householdId}::uuid
       FOR UPDATE
     `;
     const current = rows[0];
-    if (!current) throw new NotFoundException({ code: 'LABEL_NOT_FOUND', message: 'Label not found.' });
+    if (!current)
+      throw new NotFoundException({ code: 'LABEL_NOT_FOUND', message: 'Label not found.' });
     if (expected && (labelName(current) !== expected.name || current.color !== expected.color)) {
-      throw new ConflictException({ code: 'EDIT_CONFLICT', message: 'Label has changed. Read it again before saving.' });
+      throw new ConflictException({
+        code: 'EDIT_CONFLICT',
+        message: 'Label has changed. Read it again before saving.',
+      });
     }
   }
 
   private async nameTaken(householdId: string, name: string, exceptId?: string): Promise<boolean> {
-    return (await this.prisma.label.findFirst({ where: readingAs(householdId, name, exceptId), select: { id: true } })) !== null;
+    return (
+      (await this.prisma.label.findFirst({
+        where: readingAs(householdId, name, exceptId),
+        select: { id: true },
+      })) !== null
+    );
   }
 
   /**
@@ -252,10 +309,15 @@ export class LabelsService {
   private async nameToStore(label: LabelRow, name: string): Promise<string | null> {
     const starter = starterLabel(label.systemKey);
     if (starter !== undefined && isDefaultName(starter, name)) {
-      const taken = await Promise.all(Object.values(starter.names).map((defaultName) => this.nameTaken(label.householdId, defaultName, label.id)));
+      const taken = await Promise.all(
+        Object.values(starter.names).map((defaultName) =>
+          this.nameTaken(label.householdId, defaultName, label.id),
+        ),
+      );
       if (!taken.includes(true)) return null;
     }
-    if (name !== label.name && await this.nameTaken(label.householdId, name, label.id)) throw duplicateName();
+    if (name !== label.name && (await this.nameTaken(label.householdId, name, label.id)))
+      throw duplicateName();
     return name;
   }
 }

@@ -46,7 +46,9 @@ async function renderProfile(overrides: Partial<React.ComponentProps<typeof Prof
       />
     </MuchakuchaThemeProvider>,
   );
-  await waitFor(() => expect(view.getByLabelText('昵称').props.value).toBe(currentUser.displayName));
+  await waitFor(() =>
+    expect(view.getByLabelText('昵称').props.value).toBe(currentUser.displayName),
+  );
   return { apiClient, sessionStateStore, sessionTransport, view };
 }
 
@@ -56,15 +58,23 @@ describe('profile nickname form contract', () => {
     (apiClient.getMe as jest.Mock).mockRejectedValueOnce(new Error('offline'));
     const view = await render(
       <MuchakuchaThemeProvider>
-        <ProfileForm apiClient={apiClient} sessionStateStore={createSessionStateStore()} sessionTransport={createTransport()} />
+        <ProfileForm
+          apiClient={apiClient}
+          sessionStateStore={createSessionStateStore()}
+          sessionTransport={createTransport()}
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.press(await view.findByRole('button', { name: '重新加载资料' }));
-    await waitFor(() => expect(view.getByLabelText('昵称').props.value).toBe(currentUser.displayName));
+    await waitFor(() =>
+      expect(view.getByLabelText('昵称').props.value).toBe(currentUser.displayName),
+    );
     expect(view.queryByText('暂时无法加载资料')).toBeNull();
     expect(view.getByRole('button', { name: '保存' }).props.accessibilityState.disabled).toBe(true);
     await fireEvent.changeText(view.getByLabelText('昵称'), '新的家庭昵称');
-    expect(view.getByRole('button', { name: '保存' }).props.accessibilityState.disabled).toBe(false);
+    expect(view.getByRole('button', { name: '保存' }).props.accessibilityState.disabled).toBe(
+      false,
+    );
   });
 
   test('loads only the authenticated subject profile and displays the current nickname', async () => {
@@ -156,7 +166,10 @@ describe('profile nickname form contract', () => {
   });
 });
 
-const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+};
 
 describe('current-device logout contract', () => {
   test('confirms, calls generated logout, then clears only local transport state', async () => {
@@ -213,7 +226,14 @@ describe('current-device logout contract', () => {
 
   test('tells the host window it is busy the moment logout starts, before any re-render', async () => {
     let finish: () => void = () => undefined;
-    const apiClient = { logout: jest.fn(() => new Promise<void>((resolve) => { finish = resolve; })) };
+    const apiClient = {
+      logout: jest.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+      ),
+    };
     const onBusyChange = jest.fn();
     const view = await render(
       <MuchakuchaThemeProvider>

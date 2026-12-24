@@ -5,7 +5,10 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '@shopify/restyle';
 import { ApiClientError, type RecurrenceRuleListItemDto } from '@muchakucha/api-client';
 
-import { sessionApiClient, sessionTransport } from '../../../../../../src/features/auth/session-runtime';
+import {
+  sessionApiClient,
+  sessionTransport,
+} from '../../../../../../src/features/auth/session-runtime';
 import { ageOn } from '../../../../../../src/features/birthdays/birthday-dates';
 import { notifyContentChanged } from '../../../../../../src/features/content/content-changes';
 import { useHouseholdContext } from '../../../../../../src/features/households/household-context';
@@ -17,7 +20,15 @@ import { rememberRouteTrigger } from '../../../../../../src/platform/overlays/ro
 import { formatDate, parseDateValue, toDateValue } from '../../../../../../src/ui/date-values';
 import { DetailEditButton, DetailField, DetailPanel } from '../../../../../../src/ui/detail-fields';
 import { AccessChangedPanel, AppShell } from '../../../../../../src/ui/household-components';
-import { Banner, Chip, ConfirmActions, Heading, LoadError, Stack, Text } from '../../../../../../src/ui/primitives';
+import {
+  Banner,
+  Chip,
+  ConfirmActions,
+  Heading,
+  LoadError,
+  Stack,
+  Text,
+} from '../../../../../../src/ui/primitives';
 import { DetailSkeleton } from '../../../../../../src/ui/skeleton';
 import { RouteWindow, useRouteWindowClose } from '../../../../../../src/ui/route-window';
 import type { Theme } from '../../../../../../src/ui/theme';
@@ -72,7 +83,9 @@ export default function RecurrenceRuleDetailRoute() {
   const [rule, setRule] = useState<RecurrenceRuleListItemDto | null>(null);
   const loadedOnce = useRef(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<'auth:errors.sessionExpired' | 'rule.loadError' | 'rule.notFound' | null>(null);
+  const [error, setError] = useState<
+    'auth:errors.sessionExpired' | 'rule.loadError' | 'rule.notFound' | null
+  >(null);
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [ending, setEnding] = useState(false);
   const submittingEnd = useRef(false);
@@ -83,7 +96,8 @@ export default function RecurrenceRuleDetailRoute() {
   const deviceTimeZone = resolveDeviceTimeZone();
 
   const fetchRule = useCallback(async () => {
-    if (householdId === undefined || householdId === '' || ruleId === undefined || ruleId === '') return;
+    if (householdId === undefined || householdId === '' || ruleId === undefined || ruleId === '')
+      return;
     if (!loadedOnce.current) setLoading(true);
     setError(null);
     try {
@@ -95,24 +109,41 @@ export default function RecurrenceRuleDetailRoute() {
       setRule(await sessionApiClient.getRecurrenceRule(token, householdId, ruleId));
       loadedOnce.current = true;
     } catch (caught: unknown) {
-      setError(caught instanceof ApiClientError && caught.status === 404 ? 'rule.notFound' : 'rule.loadError');
+      setError(
+        caught instanceof ApiClientError && caught.status === 404
+          ? 'rule.notFound'
+          : 'rule.loadError',
+      );
     } finally {
       setLoading(false);
     }
   }, [householdId, ruleId]);
 
   // Coming back from the editor re-reads the rule it just saved.
-  useFocusEffect(useCallback(() => { void fetchRule(); }, [fetchRule]));
+  useFocusEffect(
+    useCallback(() => {
+      void fetchRule();
+    }, [fetchRule]),
+  );
 
   const handleEdit = useCallback(() => {
     if (householdId === undefined || householdId === '' || ruleId === undefined) return;
     rememberRouteTrigger();
-    router.push(`/households/${encodeURIComponent(householdId)}/recurrence-rules/${encodeURIComponent(ruleId)}/edit`);
+    router.push(
+      `/households/${encodeURIComponent(householdId)}/recurrence-rules/${encodeURIComponent(ruleId)}/edit`,
+    );
   }, [householdId, ruleId, router]);
 
   // Only the confirm action writes; 结束此重复 merely opens the question.
   const handleConfirmEnd = useCallback(async () => {
-    if (householdId === undefined || householdId === '' || ruleId === undefined || ruleId === '' || submittingEnd.current) return;
+    if (
+      householdId === undefined ||
+      householdId === '' ||
+      ruleId === undefined ||
+      ruleId === '' ||
+      submittingEnd.current
+    )
+      return;
     submittingEnd.current = true;
     setEnding(true);
     setEndError(null);
@@ -129,7 +160,11 @@ export default function RecurrenceRuleDetailRoute() {
       exitAllowed.current = true;
       dismiss();
     } catch (caught: unknown) {
-      setEndError(caught instanceof ApiClientError && caught.status === 403 ? 'rule.endForbidden' : 'rule.endError');
+      setEndError(
+        caught instanceof ApiClientError && caught.status === 403
+          ? 'rule.endForbidden'
+          : 'rule.endError',
+      );
     } finally {
       submittingEnd.current = false;
       setEnding(false);
@@ -141,9 +176,15 @@ export default function RecurrenceRuleDetailRoute() {
       <AppShell accessibilityLabel={t('households:accessChanged')}>
         <AccessChangedPanel
           hasOtherHouseholds={households.length > 0}
-          {...(accessChangedHouseholdName === undefined ? {} : { householdName: accessChangedHouseholdName })}
-          onChooseOther={() => { void refreshHouseholds().then(() => router.replace('/households')); }}
-          onCreateNew={() => { void router.replace('/household-handoff'); }}
+          {...(accessChangedHouseholdName === undefined
+            ? {}
+            : { householdName: accessChangedHouseholdName })}
+          onChooseOther={() => {
+            void refreshHouseholds().then(() => router.replace('/households'));
+          }}
+          onCreateNew={() => {
+            void router.replace('/household-handoff');
+          }}
         />
       </AppShell>
     );
@@ -174,10 +215,26 @@ export default function RecurrenceRuleDetailRoute() {
         accessibilityRole="button"
         accessibilityLabel={t('rule.endAction')}
         disabled={ending}
-        onPress={() => { setEndError(null); setEndConfirmOpen(true); }}
-        style={({ pressed }) => ({ minHeight: desktop ? activeTheme.layout.desktopControl : activeTheme.controlSizes.touchTarget, justifyContent: 'center', paddingHorizontal: activeTheme.spacing[2], marginLeft: -activeTheme.spacing[2], borderRadius: activeTheme.borderRadii.md, backgroundColor: pressed ? activeTheme.colors.surfaceMuted : activeTheme.colors.transparent })}
+        onPress={() => {
+          setEndError(null);
+          setEndConfirmOpen(true);
+        }}
+        style={({ pressed }) => ({
+          minHeight: desktop
+            ? activeTheme.layout.desktopControl
+            : activeTheme.controlSizes.touchTarget,
+          justifyContent: 'center',
+          paddingHorizontal: activeTheme.spacing[2],
+          marginLeft: -activeTheme.spacing[2],
+          borderRadius: activeTheme.borderRadii.md,
+          backgroundColor: pressed
+            ? activeTheme.colors.surfaceMuted
+            : activeTheme.colors.transparent,
+        })}
       >
-        <Text variant="label" color="destructive">{t('rule.endAction')}</Text>
+        <Text variant="label" color="destructive">
+          {t('rule.endAction')}
+        </Text>
       </Pressable>
     </View>
   ) : undefined;
@@ -189,58 +246,128 @@ export default function RecurrenceRuleDetailRoute() {
       busy={ending}
       exitAllowed={exitAllowed}
       fallback={<RecurrenceListScreen />}
-      centeredConfirmation={endConfirmOpen ? {
-        title: t('rule.endTitle'),
-        trigger: endTrigger,
-        onClose: cancelEnd,
-        content: <Stack gap={3}>
-          <Text variant="label">{rule?.title}</Text>
-          <Text>{t('rule.endPrompt')}</Text>
-          {endError ? <Banner>{t(endError)}</Banner> : null}
-          <ConfirmActions confirmLabel={t('rule.confirmEnd')} destructive alignEnd busy={ending} onCancel={cancelEnd} onConfirm={() => { void handleConfirmEnd(); }} />
-        </Stack>,
-      } : undefined}
+      centeredConfirmation={
+        endConfirmOpen
+          ? {
+              title: t('rule.endTitle'),
+              trigger: endTrigger,
+              onClose: cancelEnd,
+              content: (
+                <Stack gap={3}>
+                  <Text variant="label">{rule?.title}</Text>
+                  <Text>{t('rule.endPrompt')}</Text>
+                  {endError ? <Banner>{t(endError)}</Banner> : null}
+                  <ConfirmActions
+                    confirmLabel={t('rule.confirmEnd')}
+                    destructive
+                    alignEnd
+                    busy={ending}
+                    onCancel={cancelEnd}
+                    onConfirm={() => {
+                      void handleConfirmEnd();
+                    }}
+                  />
+                </Stack>
+              ),
+            }
+          : undefined
+      }
       {...(footer ? { footer } : {})}
-      {...(writable ? { headerActions: <DetailEditButton accessibilityLabel={t('rule.edit')} disabled={ending} onPress={handleEdit} /> } : {})}
+      {...(writable
+        ? {
+            headerActions: (
+              <DetailEditButton
+                accessibilityLabel={t('rule.edit')}
+                disabled={ending}
+                onPress={handleEdit}
+              />
+            ),
+          }
+        : {})}
     >
       <Stack gap={desktop ? 4 : 5}>
         {loading ? <DetailSkeleton label={t('rule.loading')} fields={4} /> : null}
         {error !== null ? <LoadError message={t(error)} onRetry={() => void fetchRule()} /> : null}
-        {rule !== null && formatted !== null ? <>
-          <Stack gap={2}>
-            {rule.kind !== null ? <View style={{ alignSelf: 'flex-start' }}><RecurrenceKindBadge kind={rule.kind} /></View> : null}
-            {/* Never truncated: the title is the rule's identity. */}
-            <Heading level={2} style={desktop ? activeTheme.typography.paneTitle : undefined}>{rule.title}</Heading>
-          </Stack>
-          <RuleFields rule={rule} summary={formatted.summary} notes={[formatted.clampNote, formatted.timeZoneNote]} ended={ended} todayIso={todayIso} />
-          {ended ? <Text color="inkMuted">{t('rule.endedNote')}</Text> : <Upcoming rule={rule} todayIso={todayIso} />}
-        </> : null}
+        {rule !== null && formatted !== null ? (
+          <>
+            <Stack gap={2}>
+              {rule.kind !== null ? (
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <RecurrenceKindBadge kind={rule.kind} />
+                </View>
+              ) : null}
+              {/* Never truncated: the title is the rule's identity. */}
+              <Heading level={2} style={desktop ? activeTheme.typography.paneTitle : undefined}>
+                {rule.title}
+              </Heading>
+            </Stack>
+            <RuleFields
+              rule={rule}
+              summary={formatted.summary}
+              notes={[formatted.clampNote, formatted.timeZoneNote]}
+              ended={ended}
+              todayIso={todayIso}
+            />
+            {ended ? (
+              <Text color="inkMuted">{t('rule.endedNote')}</Text>
+            ) : (
+              <Upcoming rule={rule} todayIso={todayIso} />
+            )}
+          </>
+        ) : null}
       </Stack>
     </RouteWindow>
   );
 }
 
-function RuleFields({ rule, summary, notes, ended, todayIso }: { rule: RecurrenceRuleListItemDto; summary: string; notes: Array<string | null>; ended: boolean; todayIso: string }) {
+function RuleFields({
+  rule,
+  summary,
+  notes,
+  ended,
+  todayIso,
+}: {
+  rule: RecurrenceRuleListItemDto;
+  summary: string;
+  notes: Array<string | null>;
+  ended: boolean;
+  todayIso: string;
+}) {
   const { t } = useTranslation(['recurrence', 'auth', 'households', 'events']);
   const activeTheme = useTheme<Theme>();
   const desktop = useDesktop();
   const time = timeOf(rule, t('events:allDay'));
   const next = rule.nextOccurrenceDate;
   const age = next && rule.occasion === 'birthday' ? ageOn(rule, next) : null;
-  const nextValue = ended || !next ? t('rule.ended') : (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: activeTheme.spacing[2] }}>
-      {/* The same size as the plain values beside it: smaller in the wide pane only. */}
-      <Text variant={desktop ? 'bodySm' : 'body'} color="ink">{`${formatDate(parseDateValue(next), { weekday: true })}${age === null ? '' : ` · ${t('rule.age', { age })}`}`}</Text>
-      {next === todayIso ? <Chip tone="accent">{t('events:today')}</Chip> : null}
-    </View>
-  );
+  const nextValue =
+    ended || !next ? (
+      t('rule.ended')
+    ) : (
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: activeTheme.spacing[2],
+        }}
+      >
+        {/* The same size as the plain values beside it: smaller in the wide pane only. */}
+        <Text
+          variant={desktop ? 'bodySm' : 'body'}
+          color="ink"
+        >{`${formatDate(parseDateValue(next), { weekday: true })}${age === null ? '' : ` · ${t('rule.age', { age })}`}`}</Text>
+        {next === todayIso ? <Chip tone="accent">{t('events:today')}</Chip> : null}
+      </View>
+    );
   return (
     <DetailPanel>
       <DetailField label={t('rule.label')} value={summary} notes={notes} />
       {time ? <DetailField label={t('rule.time')} value={time} /> : null}
       <DetailField label={t('rule.start')} value={formatDate(parseDateValue(rule.startsOn))} />
       <DetailField label={t('rule.next')} value={nextValue} />
-      {rule.occasion === 'birthday' && rule.birthYear !== null ? <DetailField label={t('rule.birthYear')} value={t('rule.year', { year: rule.birthYear })} /> : null}
+      {rule.occasion === 'birthday' && rule.birthYear !== null ? (
+        <DetailField label={t('rule.birthYear')} value={t('rule.year', { year: rule.birthYear })} />
+      ) : null}
     </DetailPanel>
   );
 }
@@ -254,15 +381,36 @@ function Upcoming({ rule, todayIso }: { rule: RecurrenceRuleListItemDto; todayIs
   if (dates.length === 0) return null;
   const time = rule.startTimeLocal ? ` ${rule.startTimeLocal.slice(0, 5)}` : '';
   return (
-    <Stack gap={2} style={desktop ? { borderTopWidth: activeTheme.borderWidths.default, borderTopColor: activeTheme.colors.separator, paddingTop: activeTheme.spacing[4] } : undefined}>
-      <Text variant={desktop ? 'meta' : 'label'} color={desktop ? 'inkFaint' : 'inkMuted'}>{t('rule.upcoming', { count: dates.length })}</Text>
-      {dates.map(date => (
-        <View key={date} style={{ flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[2] }}>
-          <Text variant="time" color="ink">{`${formatDate(parseDateValue(date), { weekday: true })}${time}`}</Text>
+    <Stack
+      gap={2}
+      style={
+        desktop
+          ? {
+              borderTopWidth: activeTheme.borderWidths.default,
+              borderTopColor: activeTheme.colors.separator,
+              paddingTop: activeTheme.spacing[4],
+            }
+          : undefined
+      }
+    >
+      <Text variant={desktop ? 'meta' : 'label'} color={desktop ? 'inkFaint' : 'inkMuted'}>
+        {t('rule.upcoming', { count: dates.length })}
+      </Text>
+      {dates.map((date) => (
+        <View
+          key={date}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: activeTheme.spacing[2] }}
+        >
+          <Text
+            variant="time"
+            color="ink"
+          >{`${formatDate(parseDateValue(date), { weekday: true })}${time}`}</Text>
           {date === todayIso ? <Chip tone="accent">{t('events:today')}</Chip> : null}
         </View>
       ))}
-      <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>{t('rule.forecast', { timeZone: rule.timezone })}</Text>
+      <Text variant="caption" color="inkFaint" style={{ fontWeight: '400' }}>
+        {t('rule.forecast', { timeZone: rule.timezone })}
+      </Text>
     </Stack>
   );
 }

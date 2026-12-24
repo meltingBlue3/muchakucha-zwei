@@ -72,13 +72,20 @@ async function createHousehold(accessToken: string, name: string): Promise<strin
   return response.body.id as string;
 }
 
-test('starter labels read in each device\'s language until someone renames them', async ({ browser }) => {
+test("starter labels read in each device's language until someone renames them", async ({
+  browser,
+}) => {
   const owner = await prepareAccount('owner', '标签主人');
   const householdId = await createHousehold(owner.accessToken, '两种语言的家');
   const japanese = await browser.newContext({ locale: 'ja-JP', baseURL: WEB_ORIGIN });
   try {
     const page = await japanese.newPage();
-    await loginUsernameFixture(page, owner.username, password, `/households/${encodeURIComponent(householdId)}/labels`);
+    await loginUsernameFixture(
+      page,
+      owner.username,
+      password,
+      `/households/${encodeURIComponent(householdId)}/labels`,
+    );
     for (const starter of ['誕生日', '家事', '買い物', '健康', 'お出かけ']) {
       await expect(page.getByLabel(`ラベル：${starter}`)).toBeVisible();
     }
@@ -86,8 +93,19 @@ test('starter labels read in each device\'s language until someone renames them'
 
     // Once renamed, a starter has a name of its own, the same in every language.
     const labels = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/labels`);
-    const birthday = (labels.body.labels as Array<{ id: string; systemKey: string | null }>).find((label) => label.systemKey === 'birthday')!;
-    expect((await apiCall(owner.accessToken, 'PUT', `/households/${householdId}/labels/${birthday.id}`, { name: '寿星' })).status).toBe(200);
+    const birthday = (labels.body.labels as Array<{ id: string; systemKey: string | null }>).find(
+      (label) => label.systemKey === 'birthday',
+    )!;
+    expect(
+      (
+        await apiCall(
+          owner.accessToken,
+          'PUT',
+          `/households/${householdId}/labels/${birthday.id}`,
+          { name: '寿星' },
+        )
+      ).status,
+    ).toBe(200);
     await page.reload();
     await expect(page.getByLabel('ラベル：寿星')).toBeVisible();
     await expect(page.getByLabel('ラベル：誕生日')).toHaveCount(0);
@@ -119,8 +137,12 @@ test('manages labels and applies them to a task in the browser', async ({ page }
   await expect(page.getByLabel('标签：学校')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   let labels = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/labels`);
-  expect(labels.body.labels).toContainEqual(expect.objectContaining({ name: '学校', color: '#2C716C' }));
-  const labelId = (labels.body.labels as Array<{ id: string; name: string }>).find((item) => item.name === '学校')!.id;
+  expect(labels.body.labels).toContainEqual(
+    expect.objectContaining({ name: '学校', color: '#2C716C' }),
+  );
+  const labelId = (labels.body.labels as Array<{ id: string; name: string }>).find(
+    (item) => item.name === '学校',
+  )!.id;
 
   // --- A duplicate name is rejected without losing the form ---
   await page.getByRole('button', { name: '创建标签', exact: true }).click();
@@ -141,7 +163,9 @@ test('manages labels and applies them to a task in the browser', async ({ page }
   await expect(page.getByLabel('标签：学习')).toBeVisible();
   await expect(page.getByLabel('标签：学校')).toHaveCount(0);
   labels = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/labels`);
-  expect(labels.body.labels).toContainEqual(expect.objectContaining({ id: labelId, name: '学习', color: '#3B7DD8' }));
+  expect(labels.body.labels).toContainEqual(
+    expect.objectContaining({ id: labelId, name: '学习', color: '#3B7DD8' }),
+  );
 
   // --- Apply the label while creating a task ---
   await page.goto(`${householdPath}/tasks`);
@@ -154,21 +178,32 @@ test('manages labels and applies them to a task in the browser', async ({ page }
 
   await expect(page).toHaveURL(new RegExp(`${householdPath}/tasks$`));
   const tasks = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/tasks`);
-  const task = (tasks.body.tasks as Array<{ id: string; title: string; labels: Array<{ id: string }> }>).find(
-    (candidate) => candidate.title === '准备开学用品',
-  );
+  const task = (
+    tasks.body.tasks as Array<{ id: string; title: string; labels: Array<{ id: string }> }>
+  ).find((candidate) => candidate.title === '准备开学用品');
   expect(task?.labels.map((label) => label.id)).toEqual([labelId]);
 
   await page.goto(`${householdPath}/tasks/${task!.id}`);
   // A wide screen opens the task in the side pane, a named region; a phone opens a dialog.
-  await expect(page.getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '任务详情' }).getByLabel('标签：学习')).toBeVisible();
+  await expect(
+    page
+      .getByRole((page.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+        name: '任务详情',
+      })
+      .getByLabel('标签：学习'),
+  ).toBeVisible();
 
   // --- Deleting the label asks for confirmation and detaches it from the task ---
   await page.goto(`${householdPath}/labels`);
   await page.getByRole('button', { name: '更多操作：标签 学习', exact: true }).click();
   await page.getByRole('menuitem', { name: '删除标签 学习', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '删除标签', exact: true })).toContainText('日程、任务和笔记本身会保留');
-  await page.getByRole('dialog', { name: '删除标签', exact: true }).getByRole('button', { name: '取消', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: '删除标签', exact: true })).toContainText(
+    '日程、任务和笔记本身会保留',
+  );
+  await page
+    .getByRole('dialog', { name: '删除标签', exact: true })
+    .getByRole('button', { name: '取消', exact: true })
+    .click();
   await expect(page.getByLabel('标签：学习')).toBeVisible();
 
   await page.getByRole('button', { name: '更多操作：标签 学习', exact: true }).click();
@@ -177,21 +212,35 @@ test('manages labels and applies them to a task in the browser', async ({ page }
   await expect(page.getByLabel('标签：学习')).toHaveCount(0);
   await expect(page.getByLabel('标签：生日')).toBeVisible();
 
-  const detached = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/tasks/${task!.id}`);
+  const detached = await apiCall(
+    owner.accessToken,
+    'GET',
+    `/households/${householdId}/tasks/${task!.id}`,
+  );
   expect(detached.body.labels).toEqual([]);
   await page.goto(`${householdPath}/tasks/${task!.id}`);
   await expect(page.getByRole('heading', { name: '准备开学用品' })).toBeVisible();
   await expect(page.getByLabel('标签：学习')).toHaveCount(0);
 });
 
-test('a label used only on notes counts them, and deleting it keeps the notes', async ({ page }) => {
+test('a label used only on notes counts them, and deleting it keeps the notes', async ({
+  page,
+}) => {
   const owner = await prepareAccount('owner', '标签主人');
   const householdId = await createHousehold(owner.accessToken, '笔记标签之家');
   const householdPath = `/households/${encodeURIComponent(householdId)}`;
-  const label = (await apiCall(owner.accessToken, 'POST', `/households/${householdId}/labels`, { name: '学校', color: '#2C716C' })).body;
+  const label = (
+    await apiCall(owner.accessToken, 'POST', `/households/${householdId}/labels`, {
+      name: '学校',
+      color: '#2C716C',
+    })
+  ).body;
   const notes = [];
   for (const title of ['开学要带的', '家长会时间']) {
-    const created = await apiCall(owner.accessToken, 'POST', `/households/${householdId}/notes`, { title, labelIds: [label.id] });
+    const created = await apiCall(owner.accessToken, 'POST', `/households/${householdId}/notes`, {
+      title,
+      labelIds: [label.id],
+    });
     expect(created.status).toBe(201);
     notes.push(created.body.id as string);
   }
@@ -201,12 +250,18 @@ test('a label used only on notes counts them, and deleting it keeps the notes', 
 
   await page.getByRole('button', { name: '更多操作：标签 学校', exact: true }).click();
   await page.getByRole('menuitem', { name: '删除标签 学校', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '删除标签', exact: true })).toContainText('删除“学校”后，它会从 2 篇笔记中移除，日程、任务和笔记本身会保留。');
+  await expect(page.getByRole('dialog', { name: '删除标签', exact: true })).toContainText(
+    '删除“学校”后，它会从 2 篇笔记中移除，日程、任务和笔记本身会保留。',
+  );
   await page.getByRole('button', { name: '确认删除标签 学校' }).click();
   await expect(page.getByLabel('标签：学校')).toHaveCount(0);
 
   for (const noteId of notes) {
-    const kept = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/notes/${noteId}`);
+    const kept = await apiCall(
+      owner.accessToken,
+      'GET',
+      `/households/${householdId}/notes/${noteId}`,
+    );
     expect(kept.status).toBe(200);
     expect(kept.body.labels).toEqual([]);
   }

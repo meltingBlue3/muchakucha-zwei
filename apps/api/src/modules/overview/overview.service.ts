@@ -46,8 +46,14 @@ export class OverviewService {
           details: [{ field: 'householdIds', codes: ['not_member'] }],
         });
       }
-      await tx.membership.updateMany({ where: { userId, householdId: { in: ids } }, data: { inOverview: true } });
-      await tx.membership.updateMany({ where: { userId, householdId: { notIn: ids } }, data: { inOverview: false } });
+      await tx.membership.updateMany({
+        where: { userId, householdId: { in: ids } },
+        data: { inOverview: true },
+      });
+      await tx.membership.updateMany({
+        where: { userId, householdId: { notIn: ids } },
+        data: { inOverview: false },
+      });
     });
     return { householdIds: await this.householdIds(userId) };
   }
@@ -68,7 +74,11 @@ export class OverviewService {
     ]);
     return {
       ...list,
-      members: members.map((m) => ({ householdId: m.householdId, userId: m.userId, displayName: m.user.displayName })),
+      members: members.map((m) => ({
+        householdId: m.householdId,
+        userId: m.userId,
+        displayName: m.user.displayName,
+      })),
     };
   }
 }

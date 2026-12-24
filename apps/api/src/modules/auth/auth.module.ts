@@ -5,8 +5,11 @@ import { AuthService } from './auth.service.js';
 import { AccessTokenGuard } from './access-token.guard.js';
 
 function accessTokenSecret(environment: NodeJS.ProcessEnv): string {
-  const secret = environment.JWT_ACCESS_SECRET
-    ?? (environment.NODE_ENV === 'production' ? undefined : 'development-only-access-secret-change-before-production');
+  const secret =
+    environment.JWT_ACCESS_SECRET ??
+    (environment.NODE_ENV === 'production'
+      ? undefined
+      : 'development-only-access-secret-change-before-production');
   if (secret === undefined || Buffer.byteLength(secret, 'utf8') < 32) {
     throw new Error('JWT_ACCESS_SECRET must contain at least 32 bytes.');
   }

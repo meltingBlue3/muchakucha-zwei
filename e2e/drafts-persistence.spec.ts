@@ -115,25 +115,36 @@ async function getHouseholdMemberships(
     { headers: { authorization: `Bearer ${accessToken}` } },
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { members: Array<{ membershipId: string; userId: string; role: string }> };
+  const body = (await response.json()) as {
+    members: Array<{ membershipId: string; userId: string; role: string }>;
+  };
   return body.members;
 }
-
 
 const draftKey = (userId: string) => `muchakucha:drafts:v1:${userId}`;
 
 // A note saves itself; while saves cannot reach the server, what was written stays on this device.
-const blockNoteSaves = (target: Page | BrowserContext) => target.route(/\/api\/v1\/households\/[^/]+\/notes(\/[^/]+)?$/, route => ['POST', 'PUT'].includes(route.request().method()) ? route.abort() : route.fallback());
-const unblockNoteSaves = (target: Page | BrowserContext) => target.unroute(/\/api\/v1\/households\/[^/]+\/notes(\/[^/]+)?$/);
+const blockNoteSaves = (target: Page | BrowserContext) =>
+  target.route(/\/api\/v1\/households\/[^/]+\/notes(\/[^/]+)?$/, (route) =>
+    ['POST', 'PUT'].includes(route.request().method()) ? route.abort() : route.fallback(),
+  );
+const unblockNoteSaves = (target: Page | BrowserContext) =>
+  target.unroute(/\/api\/v1\/households\/[^/]+\/notes(\/[^/]+)?$/);
 const noteEditor = (page: Page) => page.getByRole('textbox', { name: '笔记内容', exact: true });
 const noteTitle = (page: Page) => noteEditor(page).locator('h1.note-title');
 async function writeNote(page: Page, title: string, body?: string) {
   await noteTitle(page).click();
   await page.keyboard.type(title);
-  if (body !== undefined) { await page.keyboard.press('Enter'); await page.keyboard.type(body); }
+  if (body !== undefined) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(body);
+  }
 }
 
-test('note drafts survive browser restart, stay household scoped, and clear on save', async ({ page, context }, testInfo) => {
+test('note drafts survive browser restart, stay household scoped, and clear on save', async ({
+  page,
+  context,
+}, testInfo) => {
   const account = await prepareAccount('draft', '草稿用户');
   const first = await createHousehold(account.accessToken, '草稿家庭 A');
   const second = await createHousehold(account.accessToken, '草稿家庭 B');
@@ -157,13 +168,21 @@ test('note drafts survive browser restart, stay household scoped, and clear on s
   await expect(noteTitle(fresh)).toHaveText('重启后继续');
   await expect(fresh.getByRole('button', { name: '丢弃草稿', exact: true })).toHaveCount(0);
   // The note is the wide reading pane, a named region, or a phone's dialog; either way only one window is open.
-  const window = () => fresh.getByRole((fresh.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', { name: '笔记', exact: true });
-  await expect(fresh.getByRole('dialog')).toHaveCount((fresh.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1);
+  const window = () =>
+    fresh.getByRole((fresh.viewportSize()?.width ?? 0) >= 1024 ? 'region' : 'dialog', {
+      name: '笔记',
+      exact: true,
+    });
+  await expect(fresh.getByRole('dialog')).toHaveCount(
+    (fresh.viewportSize()?.width ?? 0) >= 1024 ? 0 : 1,
+  );
   for (const width of [320, 390, 1440]) {
     await fresh.setViewportSize({ width, height: 900 });
     await expect(window().getByTestId('note-save-state')).toHaveText('未保存');
     expect((await new AxeBuilder({ page: fresh }).analyze()).violations).toEqual([]);
-    expect(await fresh.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(
+      await fresh.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
     await fresh.screenshot({ path: testInfo.outputPath(`draft-${width}.png`) });
   }
   // Back online, Ctrl Enter saves at once; the note takes its address and the draft is gone.
@@ -172,18 +191,29 @@ test('note drafts survive browser restart, stay household scoped, and clear on s
   await fresh.keyboard.press('Control+Enter');
   await expect(fresh.getByTestId('note-save-state')).toHaveText('已保存');
   await expect(fresh).toHaveURL(new RegExp(`/households/${first.id}/notes/[0-9a-f-]{36}$`));
-  const saved = await fetch(`${API_ORIGIN}/api/v1/households/${first.id}/notes`, { headers: { authorization: `Bearer ${account.accessToken}` } }).then(response => response.json());
-  expect(saved.notes).toEqual([expect.objectContaining({ title: '重启后继续', body: '未保存的内容' })]);
+  const saved = await fetch(`${API_ORIGIN}/api/v1/households/${first.id}/notes`, {
+    headers: { authorization: `Bearer ${account.accessToken}` },
+  }).then((response) => response.json());
+  expect(saved.notes).toEqual([
+    expect.objectContaining({ title: '重启后继续', body: '未保存的内容' }),
+  ]);
   await fresh.goto(`${WEB_ORIGIN}/households/${first.id}/notes/new`);
   await expect(noteTitle(fresh)).toHaveText('');
-  expect(await fresh.evaluate((key) => localStorage.getItem(key), draftKey(account.userId))).toBeNull();
+  expect(
+    await fresh.evaluate((key) => localStorage.getItem(key), draftKey(account.userId)),
+  ).toBeNull();
 });
 
-test('task and event drafts restore after reload, then logout clears account drafts', async ({ page }) => {
+test('task and event drafts restore after reload, then logout clears account drafts', async ({
+  page,
+}) => {
   const account = await prepareAccount('forms', '草稿用户');
   const household = await createHousehold(account.accessToken, '任务日程草稿');
   await loginUsernameFixture(page, account.username, password);
-  for (const [resource, label, title] of [['tasks', '任务标题', '未保存任务'], ['events', '日程标题', '未保存日程']]) {
+  for (const [resource, label, title] of [
+    ['tasks', '任务标题', '未保存任务'],
+    ['events', '日程标题', '未保存日程'],
+  ]) {
     await page.goto(`${WEB_ORIGIN}/households/${household.id}/${resource}/new`);
     await page.getByLabel(label).fill(title);
     await page.reload();
@@ -192,15 +222,23 @@ test('task and event drafts restore after reload, then logout clears account dra
   await page.getByRole('button', { name: '关闭创建日程', exact: true }).click();
   await page.getByRole('button', { name: '个人中心', exact: true }).click();
   await page.getByRole('menuitem', { name: '退出登录', exact: true }).click();
-  await page.getByRole('dialog', { name: '退出登录', exact: true }).getByRole('button', { name: '确认退出登录', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '退出登录', exact: true })
+    .getByRole('button', { name: '确认退出登录', exact: true })
+    .click();
   await expect(page).toHaveURL(/login/);
-  expect(await page.evaluate((key) => localStorage.getItem(key), draftKey(account.userId))).toBeNull();
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), draftKey(account.userId)),
+  ).toBeNull();
   await loginUsernameFixture(page, account.username, password);
   await page.goto(`${WEB_ORIGIN}/households/${household.id}/tasks/new`);
   await expect(page.getByLabel('任务标题')).toHaveValue('');
 });
 
-test('offline refresh retains drafts; confirmed household access loss removes only that household', async ({ page, request }) => {
+test('offline refresh retains drafts; confirmed household access loss removes only that household', async ({
+  page,
+  request,
+}) => {
   const owner = await prepareAccount('owner', '家主');
   const member = await prepareAccount('member', '草稿用户');
   const lost = await createHousehold(owner.accessToken, '即将离开的家庭');
@@ -221,23 +259,32 @@ test('offline refresh retains drafts; confirmed household access loss removes on
   const before = await page.evaluate((key) => localStorage.getItem(key), draftKey(member.userId));
   expect(before).toContain(lost.id);
   await page.unroute(`${API_ORIGIN}/api/v1/households`);
-  const response = await request.post(`${API_ORIGIN}/api/v1/households/${lost.id}/leave`, { headers: { authorization: `Bearer ${member.accessToken}` } });
+  const response = await request.post(`${API_ORIGIN}/api/v1/households/${lost.id}/leave`, {
+    headers: { authorization: `Bearer ${member.accessToken}` },
+  });
   expect(response.status()).toBe(204);
   await page.reload();
   await expect(noteTitle(page)).toHaveText(kept.name);
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), draftKey(member.userId))).not.toContain(lost.id);
-  expect(await page.evaluate((key) => localStorage.getItem(key), draftKey(member.userId))).toContain(kept.id);
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), draftKey(member.userId)))
+    .not.toContain(lost.id);
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), draftKey(member.userId)),
+  ).toContain(kept.id);
   await addMembershipViaDb(lost.id, member.userId, 'MEMBER');
   await page.goto(`${WEB_ORIGIN}/households/${lost.id}/notes/new`);
   await expect(noteTitle(page)).toHaveText('');
 });
 
-
-test('a failed create keeps the draft and its label after restart, and the retry saves one labelled task', async ({ page, request }) => {
+test('a failed create keeps the draft and its label after restart, and the retry saves one labelled task', async ({
+  page,
+  request,
+}) => {
   const account = await prepareAccount('partial', '标签重试用户');
   const household = await createHousehold(account.accessToken, '标签重试家庭');
   const labelResult = await request.post(`${API_ORIGIN}/api/v1/households/${household.id}/labels`, {
-    headers: { authorization: `Bearer ${account.accessToken}` }, data: { name: '重启重试', color: '#EF4444' },
+    headers: { authorization: `Bearer ${account.accessToken}` },
+    data: { name: '重启重试', color: '#EF4444' },
   });
   expect(labelResult.status()).toBe(201);
   const label = await labelResult.json();
@@ -247,9 +294,15 @@ test('a failed create keeps the draft and its label after restart, and the retry
   await page.getByLabel('任务标题').fill('只创建一次');
   await page.getByLabel('选择标签 重启重试', { exact: true }).click();
   const creating = `${API_ORIGIN}/api/v1/households/${household.id}/tasks`;
-  await page.route(creating, (route) => route.request().method() === 'POST'
-    ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'UNAVAILABLE' } }) })
-    : route.continue());
+  await page.route(creating, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'UNAVAILABLE' } }),
+        })
+      : route.continue(),
+  );
   await page.getByRole('button', { name: '创建', exact: true }).click();
   await expect(page.getByText('创建失败，请稍后重试。', { exact: true })).toBeVisible();
   await page.reload();
@@ -257,8 +310,12 @@ test('a failed create keeps the draft and its label after restart, and the retry
   await expect(page.getByLabel('取消选择标签 重启重试', { exact: true })).toBeVisible();
   await page.unroute(creating);
   await page.getByRole('button', { name: '创建', exact: true }).click();
-  await expect.poll(() => page.evaluate((key) => localStorage.getItem(key), draftKey(account.userId))).toBeNull();
-  const tasksResult = await request.get(`${API_ORIGIN}/api/v1/households/${household.id}/tasks`, { headers: { authorization: `Bearer ${account.accessToken}` } });
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), draftKey(account.userId)))
+    .toBeNull();
+  const tasksResult = await request.get(`${API_ORIGIN}/api/v1/households/${household.id}/tasks`, {
+    headers: { authorization: `Bearer ${account.accessToken}` },
+  });
   const tasks = (await tasksResult.json()).tasks;
   expect(tasks).toHaveLength(1);
   expect(tasks[0].title).toBe('只创建一次');

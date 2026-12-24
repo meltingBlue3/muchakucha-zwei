@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-const onMac = () => Platform.OS === 'web' && typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const onMac = () =>
+  Platform.OS === 'web' &&
+  typeof navigator !== 'undefined' &&
+  /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 /**
  * The name of the key that desktop shortcuts hold: ⌘ on a Mac, Ctrl elsewhere.
@@ -9,7 +12,9 @@ const onMac = () => Platform.OS === 'web' && typeof navigator !== 'undefined' &&
  */
 export function useCommandKeyLabel(): string {
   const [mac, setMac] = useState(false);
-  useEffect(() => { setMac(onMac()); }, []);
+  useEffect(() => {
+    setMac(onMac());
+  }, []);
   return mac ? '⌘' : 'Ctrl';
 }
 

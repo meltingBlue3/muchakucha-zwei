@@ -61,8 +61,8 @@ function snippet(text: string, start: number, end: number): NoteSnippet {
  */
 export function searchNotes(notes: readonly NoteResponseDto[], query: string): NoteSearchResult[] {
   const search = parseSearchQuery(query);
-  if (search.blank) return notes.map(note => ({ note, snippet: null }));
-  return notes.flatMap(note => {
+  if (search.blank) return notes.map((note) => ({ note, snippet: null }));
+  return notes.flatMap((note) => {
     const body = plainBody(note);
     if (!search.matches(note.title, body)) return [];
     const range = search.locate(body);

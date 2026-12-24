@@ -7,20 +7,35 @@ import { Client } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createApplication } from '../../src/main.js';
 import { RecurrenceMaterializerService } from '../../src/modules/recurrence/recurrence-materializer.service.js';
-import { addDays, currentCalendarDateIn, formatIsoDate, parseIsoDate } from '../../src/modules/recurrence/recurrence-date.js';
+import {
+  addDays,
+  currentCalendarDateIn,
+  formatIsoDate,
+  parseIsoDate,
+} from '../../src/modules/recurrence/recurrence-date.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 let app: NestFastifyApplication;
 let passwordHash: string;
 
-interface ActorFixture { accessToken: string; userId: string }
+interface ActorFixture {
+  accessToken: string;
+  userId: string;
+}
 
 async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: getTestDatabaseUrl() });
   await client.connect();
-  try { return await run(client); } finally { await client.end(); }
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
 }
 
 async function insertActor(username: string): Promise<ActorFixture> {
@@ -41,16 +56,24 @@ async function insertActor(username: string): Promise<ActorFixture> {
 }
 
 async function createHousehold(accessToken: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST', url: '/api/v1/households',
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    payload: { name: 'Recurrence household' },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      payload: { name: 'Recurrence household' },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
-async function addMemberViaDb(householdId: string, actor: ActorFixture, role: string = 'MEMBER'): Promise<void> {
+async function addMemberViaDb(
+  householdId: string,
+  actor: ActorFixture,
+  role: string = 'MEMBER',
+): Promise<void> {
   await withDatabase(async (client) => {
     await client.query(
       `INSERT INTO "memberships" ("user_id", "household_id", "role") VALUES ($1, $2, $3)`,
@@ -68,7 +91,10 @@ async function taskApi(
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${householdId}/tasks`,
-    headers: { authorization: `Bearer ${accessToken}`, ...(payload === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
+    },
     ...(payload === undefined ? {} : { payload }),
   });
   return response as { statusCode: number; json: () => any };
@@ -81,10 +107,22 @@ async function taskItemApi(
   path: string,
   payload?: unknown,
 ): Promise<{ statusCode: number; json: () => any }> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
@@ -104,10 +142,22 @@ async function eventApi(
   path: string = '',
   payload?: unknown,
 ): Promise<{ statusCode: number; json: () => any }> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/events${path}`,
@@ -121,14 +171,28 @@ async function eventApi(
 }
 
 beforeAll(async () => {
-  passwordHash = await argon2.hash('recurrence-fixture-password', { type: argon2.argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 });
-  app = await createApplication({ ...process.env, NODE_ENV: 'test', JWT_ACCESS_SECRET: accessSecret, DATABASE_URL: getTestDatabaseUrl() });
+  passwordHash = await argon2.hash('recurrence-fixture-password', {
+    type: argon2.argon2id,
+    memoryCost: 19_456,
+    timeCost: 2,
+    parallelism: 1,
+  });
+  app = await createApplication({
+    ...process.env,
+    NODE_ENV: 'test',
+    JWT_ACCESS_SECRET: accessSecret,
+    DATABASE_URL: getTestDatabaseUrl(),
+  });
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
 });
 
-afterAll(async () => { await app?.close(); });
-beforeEach(async () => { await resetDatabase(); });
+afterAll(async () => {
+  await app?.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
 
 describe('daily task recurrence tracer', () => {
   test('adding a repeat to a one-time task takes the due date from the rule and keeps its people', async () => {
@@ -136,7 +200,12 @@ describe('daily task recurrence tracer', () => {
     const householdId = await createHousehold(owner.accessToken);
     const startsOn = formatIsoDate(currentCalendarDateIn('UTC'));
     const oldDue = '2020-01-01T00:00:00.000Z';
-    const created = await taskApi(owner.accessToken, householdId, 'POST', { title: '倒垃圾', dueDate: oldDue, assigneeIds: [owner.userId], myReminder: { mode: 'off', minutesBefore: null, alarm: null } });
+    const created = await taskApi(owner.accessToken, householdId, 'POST', {
+      title: '倒垃圾',
+      dueDate: oldDue,
+      assigneeIds: [owner.userId],
+      myReminder: { mode: 'off', minutesBefore: null, alarm: null },
+    });
     expect(created.statusCode).toBe(201);
     const taskId = created.json().id as string;
 
@@ -168,20 +237,36 @@ describe('daily task recurrence tracer', () => {
     const response = await taskApi(owner.accessToken, householdId, 'POST', {
       title: 'Daily household task',
       priority: 'high',
-      recurrence: { freq: 'daily', startsOn, count: 5, timezone: 'Asia/Shanghai', startTimeLocal: '08:30' },
+      recurrence: {
+        freq: 'daily',
+        startsOn,
+        count: 5,
+        timezone: 'Asia/Shanghai',
+        startTimeLocal: '08:30',
+      },
     });
     expect(response.statusCode).toBe(201);
-    const created = response.json() as { recurrenceRuleId: string | null; occurrenceDate: string; recurrence: { materializedThrough: string } };
+    const created = response.json() as {
+      recurrenceRuleId: string | null;
+      occurrenceDate: string;
+      recurrence: { materializedThrough: string };
+    };
     expect(created.recurrenceRuleId).not.toBeNull();
     expect(created.occurrenceDate).toBe(startsOn);
     expect(created.recurrence.materializedThrough).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     const listed = await taskApi(owner.accessToken, householdId, 'GET');
     expect(listed.statusCode).toBe(200);
-    const body = listed.json() as { total: number; materializedThrough: string; tasks: Array<{ recurrenceRuleId: string; occurrenceDate: string }> };
+    const body = listed.json() as {
+      total: number;
+      materializedThrough: string;
+      tasks: Array<{ recurrenceRuleId: string; occurrenceDate: string }>;
+    };
     expect(body.total).toBe(5);
     expect(body.tasks).toHaveLength(5);
-    expect(body.tasks.every((task) => task.recurrenceRuleId === created.recurrenceRuleId)).toBe(true);
+    expect(body.tasks.every((task) => task.recurrenceRuleId === created.recurrenceRuleId)).toBe(
+      true,
+    );
     expect(body.materializedThrough).toBe(created.recurrence.materializedThrough);
 
     const materializer = app.get(RecurrenceMaterializerService);
@@ -193,9 +278,15 @@ describe('daily task recurrence tracer', () => {
   test('keeps ordinary tasks on the existing path', async () => {
     const owner = await insertActor('ordinary-owner');
     const householdId = await createHousehold(owner.accessToken);
-    const response = await taskApi(owner.accessToken, householdId, 'POST', { title: 'One time task' });
+    const response = await taskApi(owner.accessToken, householdId, 'POST', {
+      title: 'One time task',
+    });
     expect(response.statusCode).toBe(201);
-    expect(response.json()).toMatchObject({ recurrenceRuleId: null, occurrenceDate: null, recurrence: null });
+    expect(response.json()).toMatchObject({
+      recurrenceRuleId: null,
+      occurrenceDate: null,
+      recurrence: null,
+    });
   });
 
   test('rejects mutually exclusive endsOn and count at the API and database boundaries', async () => {
@@ -208,10 +299,14 @@ describe('daily task recurrence tracer', () => {
     });
     expect(response.statusCode).toBe(400);
     expect(response.json().error.code).toBe('VALIDATION_FAILED');
-    await expect(withDatabase((client) => client.query(
-      `INSERT INTO "recurrence_rules" ("household_id", "freq", "starts_on", "ends_on", "count", "timezone", "template_title", "created_by") VALUES ($1, 'daily', $2, $2, 2, 'UTC', 'Invalid recurrence', $3)`,
-      [householdId, startsOn, owner.userId],
-    ))).rejects.toThrow();
+    await expect(
+      withDatabase((client) =>
+        client.query(
+          `INSERT INTO "recurrence_rules" ("household_id", "freq", "starts_on", "ends_on", "count", "timezone", "template_title", "created_by") VALUES ($1, 'daily', $2, $2, 2, 'UTC', 'Invalid recurrence', $3)`,
+          [householdId, startsOn, owner.userId],
+        ),
+      ),
+    ).rejects.toThrow();
   });
 
   test('does not disclose household existence to a non-member', async () => {
@@ -220,7 +315,12 @@ describe('daily task recurrence tracer', () => {
     const householdId = await createHousehold(owner.accessToken);
     const response = await taskApi(outsider.accessToken, householdId, 'POST', {
       title: 'Forbidden recurrence',
-      recurrence: { freq: 'daily', startsOn: new Date().toISOString().slice(0, 10), count: 2, timezone: 'UTC' },
+      recurrence: {
+        freq: 'daily',
+        startsOn: new Date().toISOString().slice(0, 10),
+        count: 2,
+        timezone: 'UTC',
+      },
     });
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
@@ -278,16 +378,24 @@ describe('recurring events', () => {
     expect(listBody.events).toHaveLength(6);
     expect(listBody.materializedThrough).toBe(created.recurrence.materializedThrough);
     expect(new Set(listBody.events.map((event) => event.occurrenceDate)).size).toBe(6);
-    expect(listBody.events.every((event) => [2, 4].includes(new Date(`${event.occurrenceDate}T00:00:00.000Z`).getUTCDay()))).toBe(true);
-    expect(listBody.events.every((event) => (
-      new Date(event.endTime).getTime() - new Date(event.startTime).getTime() === 90 * 60_000
-    ))).toBe(true);
+    expect(
+      listBody.events.every((event) =>
+        [2, 4].includes(new Date(`${event.occurrenceDate}T00:00:00.000Z`).getUTCDay()),
+      ),
+    ).toBe(true);
+    expect(
+      listBody.events.every(
+        (event) =>
+          new Date(event.endTime).getTime() - new Date(event.startTime).getTime() === 90 * 60_000,
+      ),
+    ).toBe(true);
 
     const cancelledId = listBody.events[2]!.id;
-    await withDatabase((client) => client.query(
-      `UPDATE "events" SET "cancelled_at" = CURRENT_TIMESTAMP WHERE "id" = $1`,
-      [cancelledId],
-    ));
+    await withDatabase((client) =>
+      client.query(`UPDATE "events" SET "cancelled_at" = CURRENT_TIMESTAMP WHERE "id" = $1`, [
+        cancelledId,
+      ]),
+    );
     const afterCancellation = await eventApi(
       owner.accessToken,
       householdId,
@@ -307,16 +415,35 @@ describe('recurring events', () => {
       title: 'Shared recurring event edit',
     });
     expect(edited.statusCode).toBe(200);
-    expect((await eventApi(owner.accessToken, householdId, 'GET', `/${editedId}`)).json().title).toBe('Shared recurring event edit');
-    for (const path of [`/${editedId}`, `/${editedId}/series?scope=this_only`, `/${editedId}/series?scope=this_and_following`]) {
-      expect((await eventApi(member.accessToken, householdId, 'DELETE', path)).statusCode).toBe(403);
+    expect(
+      (await eventApi(owner.accessToken, householdId, 'GET', `/${editedId}`)).json().title,
+    ).toBe('Shared recurring event edit');
+    for (const path of [
+      `/${editedId}`,
+      `/${editedId}/series?scope=this_only`,
+      `/${editedId}/series?scope=this_and_following`,
+    ]) {
+      expect((await eventApi(member.accessToken, householdId, 'DELETE', path)).statusCode).toBe(
+        403,
+      );
     }
-    expect((await eventApi(owner.accessToken, householdId, 'GET', `/${editedId}`)).json().cancelledAt).toBeNull();
-    const split = await eventApi(member.accessToken, householdId, 'PUT', `/${editedId}/series`, { title: 'Shared future events' });
+    expect(
+      (await eventApi(owner.accessToken, householdId, 'GET', `/${editedId}`)).json().cancelledAt,
+    ).toBeNull();
+    const split = await eventApi(member.accessToken, householdId, 'PUT', `/${editedId}/series`, {
+      title: 'Shared future events',
+    });
     expect(split.statusCode).toBe(200);
-    const successor = await withDatabase((client) => client.query('SELECT "template_title", "created_by" FROM "recurrence_rules" WHERE "id" = $1', [split.json().recurrenceRuleId]));
-    expect(successor.rows[0]).toMatchObject({ template_title: 'Shared future events', created_by: owner.userId });
-
+    const successor = await withDatabase((client) =>
+      client.query(
+        'SELECT "template_title", "created_by" FROM "recurrence_rules" WHERE "id" = $1',
+        [split.json().recurrenceRuleId],
+      ),
+    );
+    expect(successor.rows[0]).toMatchObject({
+      template_title: 'Shared future events',
+      created_by: owner.userId,
+    });
   });
 
   test('keeps a yearly all-day event within one calendar day', async () => {
@@ -332,32 +459,51 @@ describe('recurring events', () => {
     expect(created.statusCode).toBe(201);
     expect(created.json().endTime).toBe('2035-11-12T15:59:59.000Z');
 
-    const listed = await eventApi(owner.accessToken, householdId, 'GET',
-      '?startDate=2036-11-12&endDate=2036-11-13&expandRecurring=true');
+    const listed = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      '?startDate=2036-11-12&endDate=2036-11-13&expandRecurring=true',
+    );
     expect(listed.statusCode).toBe(200);
     const { events } = listed.json() as { events: Array<{ id: string; endTime: string }> };
-    expect(events).toMatchObject([{
-      allDay: true,
-      occurrenceDate: '2036-11-12',
-      startTime: '2036-11-11T16:00:00.000Z',
-      endTime: '2036-11-12T15:59:59.000Z',
-    }]);
+    expect(events).toMatchObject([
+      {
+        allDay: true,
+        occurrenceDate: '2036-11-12',
+        startTime: '2036-11-11T16:00:00.000Z',
+        endTime: '2036-11-12T15:59:59.000Z',
+      },
+    ]);
     const occurrence = events[0]!;
-    const stored = await withDatabase((client) => client.query<{ end_time: Date }>(
-      'SELECT "end_time" FROM "events" WHERE "id" = $1', [occurrence.id],
-    ));
+    const stored = await withDatabase((client) =>
+      client.query<{ end_time: Date }>('SELECT "end_time" FROM "events" WHERE "id" = $1', [
+        occurrence.id,
+      ]),
+    );
     expect(stored.rows[0]?.end_time.toISOString()).toBe(occurrence.endTime);
 
     // Reproduce a row saved by the old materializer, then re-read through the calendar API.
-    await withDatabase((client) => client.query(
-      'UPDATE "events" SET "end_time" = $2 WHERE "id" = $1', [occurrence.id, '2036-11-12T16:00:00.000Z'],
-    ));
-    const existing = await eventApi(owner.accessToken, householdId, 'GET',
-      '?startDate=2036-11-12&endDate=2036-11-13&expandRecurring=true');
-    expect(existing.json().events).toMatchObject([{ id: occurrence.id, endTime: occurrence.endTime }]);
+    await withDatabase((client) =>
+      client.query('UPDATE "events" SET "end_time" = $2 WHERE "id" = $1', [
+        occurrence.id,
+        '2036-11-12T16:00:00.000Z',
+      ]),
+    );
+    const existing = await eventApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      '?startDate=2036-11-12&endDate=2036-11-13&expandRecurring=true',
+    );
+    expect(existing.json().events).toMatchObject([
+      { id: occurrence.id, endTime: occurrence.endTime },
+    ]);
 
     const editedEnd = '2036-11-13T15:59:59.000Z';
-    const edited = await eventApi(owner.accessToken, householdId, 'PUT', `/${occurrence.id}`, { endTime: editedEnd });
+    const edited = await eventApi(owner.accessToken, householdId, 'PUT', `/${occurrence.id}`, {
+      endTime: editedEnd,
+    });
     expect(edited.statusCode).toBe(200);
     const readBack = await eventApi(owner.accessToken, householdId, 'GET', `/${occurrence.id}`);
     expect(readBack.json().endTime).toBe(editedEnd);
@@ -375,31 +521,66 @@ describe('recurring events', () => {
     const owner = await insertActor('convert-event-owner');
     const householdId = await createHousehold(owner.accessToken);
     const { recurrence, ...oneTime } = recurringEvent;
-    const created = await eventApi(owner.accessToken, householdId, 'POST', '', { ...oneTime, title: '一次性的活动', myReminder: { mode: 'before', minutesBefore: 30, alarm: null } });
+    const created = await eventApi(owner.accessToken, householdId, 'POST', '', {
+      ...oneTime,
+      title: '一次性的活动',
+      myReminder: { mode: 'before', minutesBefore: 30, alarm: null },
+    });
     expect(created.statusCode).toBe(201);
     const eventId = created.json().id as string;
 
-    const invalid = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, { recurrence: { ...recurrence, endsOn: formatIsoDate(eventToday) } });
+    const invalid = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, {
+      recurrence: { ...recurrence, endsOn: formatIsoDate(eventToday) },
+    });
     expect(invalid.statusCode).toBe(400);
     expect(invalid.json().error.details[0].field).toBe('recurrence.endsOn');
-    expect((await eventApi(owner.accessToken, householdId, 'GET', `/${eventId}`)).json().recurrenceRuleId).toBeNull();
+    expect(
+      (await eventApi(owner.accessToken, householdId, 'GET', `/${eventId}`)).json()
+        .recurrenceRuleId,
+    ).toBeNull();
 
-    const converted = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, { title: recurringEvent.title, recurrence });
+    const converted = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, {
+      title: recurringEvent.title,
+      recurrence,
+    });
     expect(converted.statusCode).toBe(200);
-    expect(converted.json()).toMatchObject({ id: eventId, recurrence: { freq: 'weekly', count: 6 }, myReminder: { mode: 'before', minutesBefore: 30 } });
+    expect(converted.json()).toMatchObject({
+      id: eventId,
+      recurrence: { freq: 'weekly', count: 6 },
+      myReminder: { mode: 'before', minutesBefore: 30 },
+    });
     const ruleId = converted.json().recurrenceRuleId as string;
     expect(ruleId).not.toBeNull();
 
     // The same request as a create gives the reference series to compare with.
-    const reference = (await eventApi(owner.accessToken, householdId, 'POST', '', recurringEvent)).json();
-    const events = (await eventApi(owner.accessToken, householdId, 'GET', '?recurring=true')).json().events as Array<{ recurrenceRuleId: string; startTime: string; endTime: string; title: string }>;
-    const times = (rule: string) => events.filter(event => event.recurrenceRuleId === rule).map(event => `${event.startTime}/${event.endTime}`).sort();
+    const reference = (
+      await eventApi(owner.accessToken, householdId, 'POST', '', recurringEvent)
+    ).json();
+    const events = (await eventApi(owner.accessToken, householdId, 'GET', '?recurring=true')).json()
+      .events as Array<{
+      recurrenceRuleId: string;
+      startTime: string;
+      endTime: string;
+      title: string;
+    }>;
+    const times = (rule: string) =>
+      events
+        .filter((event) => event.recurrenceRuleId === rule)
+        .map((event) => `${event.startTime}/${event.endTime}`)
+        .sort();
     expect(times(ruleId)).toHaveLength(6);
     expect(times(ruleId)).toEqual(times(reference.recurrenceRuleId));
-    expect(events.filter(event => event.recurrenceRuleId === ruleId).every(event => event.title === recurringEvent.title)).toBe(true);
+    expect(
+      events
+        .filter((event) => event.recurrenceRuleId === ruleId)
+        .every((event) => event.title === recurringEvent.title),
+    ).toBe(true);
 
     // A this-only edit sends the form's repeat along; it must not start a second series.
-    const thisOnly = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, { title: '只改这一次', recurrence });
+    const thisOnly = await eventApi(owner.accessToken, householdId, 'PUT', `/${eventId}`, {
+      title: '只改这一次',
+      recurrence,
+    });
     expect(thisOnly.statusCode).toBe(200);
     expect(thisOnly.json().recurrenceRuleId).toBe(ruleId);
   });
@@ -435,7 +616,9 @@ describe('recurring events', () => {
       recurrence: { ...recurringEvent.recurrence, freq: 'weekly', byWeekday: [1, 3, 1] },
     });
     expect(repeatedWeekday.statusCode).toBe(400);
-    expect(repeatedWeekday.json().error.details).toEqual([expect.objectContaining({ field: 'recurrence.byWeekday', codes: ['arrayUnique'] })]);
+    expect(repeatedWeekday.json().error.details).toEqual([
+      expect.objectContaining({ field: 'recurrence.byWeekday', codes: ['arrayUnique'] }),
+    ]);
   });
 
   test('does not disclose a household to a non-member creating recurrence', async () => {
@@ -471,7 +654,9 @@ describe('recurring events', () => {
       endTime: `${formatIsoDate(addDays(parseIsoDate(startsOn), 1))}T01:00:00.000Z`,
     });
     expect(exactlyOneDay.statusCode).toBe(201);
-    expect(Date.parse(exactlyOneDay.json().endTime) - Date.parse(exactlyOneDay.json().startTime)).toBe(86_400_000);
+    expect(
+      Date.parse(exactlyOneDay.json().endTime) - Date.parse(exactlyOneDay.json().startTime),
+    ).toBe(86_400_000);
   });
 });
 
@@ -489,7 +674,10 @@ describe('series template isolation', () => {
       recurrence: { freq: 'daily', startsOn, timezone: 'UTC', startTimeLocal: '08:00' },
     });
     expect(created.statusCode).toBe(201);
-    const { recurrenceRuleId, id: firstTaskId } = created.json() as { recurrenceRuleId: string; id: string };
+    const { recurrenceRuleId, id: firstTaskId } = created.json() as {
+      recurrenceRuleId: string;
+      id: string;
+    };
 
     // The earliest surviving instance is exactly the row the materializer used
     // to treat as a mutable template. Edit it as one occurrence ("仅此一次")
@@ -542,7 +730,11 @@ describe('series template isolation', () => {
     expect(state.regenerated.every((row) => row.status === 'pending')).toBe(true);
     expect(state.regenerated.every((row) => row.priority === 'medium')).toBe(true);
     // The single-occurrence edit itself must survive untouched.
-    expect(state.first).toMatchObject({ title: 'Edited once', status: 'completed', priority: 'urgent' });
+    expect(state.first).toMatchObject({
+      title: 'Edited once',
+      status: 'completed',
+      priority: 'urgent',
+    });
   });
 });
 
@@ -560,9 +752,11 @@ describe('deleting a single occurrence', () => {
     });
     expect(created.statusCode).toBe(201);
     const recurrenceRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
-    const ordered = ((await taskApi(owner.accessToken, householdId, 'GET')).json() as {
-      tasks: Array<{ id: string; occurrenceDate: string }>;
-    }).tasks.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
+    const ordered = (
+      (await taskApi(owner.accessToken, householdId, 'GET')).json() as {
+        tasks: Array<{ id: string; occurrenceDate: string }>;
+      }
+    ).tasks.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
     const target = ordered[3]!;
 
     const deleted = await taskItemApi(owner.accessToken, householdId, 'DELETE', `/${target.id}`);
@@ -570,17 +764,24 @@ describe('deleting a single occurrence', () => {
 
     // Rewind the watermark so the walk genuinely re-enumerates the removed
     // occurrence's date — the exact tick that used to bring it back.
-    await withDatabase((client) => client.query(
-      `UPDATE "recurrence_rules" SET "materialized_through" = $2::date - 1 WHERE "id" = $1`,
-      [recurrenceRuleId, target.occurrenceDate],
-    ));
+    await withDatabase((client) =>
+      client.query(
+        `UPDATE "recurrence_rules" SET "materialized_through" = $2::date - 1 WHERE "id" = $1`,
+        [recurrenceRuleId, target.occurrenceDate],
+      ),
+    );
     const materializer = app.get(RecurrenceMaterializerService);
     await materializer.materializeRule(recurrenceRuleId);
 
-    const rows = await withDatabase(async (client) => (await client.query<{ id: string; status: string }>(
-      `SELECT "id", "status" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" = $2::date`,
-      [recurrenceRuleId, target.occurrenceDate],
-    )).rows);
+    const rows = await withDatabase(
+      async (client) =>
+        (
+          await client.query<{ id: string; status: string }>(
+            `SELECT "id", "status" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" = $2::date`,
+            [recurrenceRuleId, target.occurrenceDate],
+          )
+        ).rows,
+    );
     expect(rows).toEqual([{ id: target.id, status: 'cancelled' }]);
   });
 
@@ -596,31 +797,44 @@ describe('deleting a single occurrence', () => {
       startTime: `${startsOn}T01:00:00.000Z`,
       endTime: `${startsOn}T02:30:00.000Z`,
       recurrence: {
-        freq: 'weekly', byWeekday: [2, 4], startsOn, count: 6, timezone: 'Asia/Shanghai',
+        freq: 'weekly',
+        byWeekday: [2, 4],
+        startsOn,
+        count: 6,
+        timezone: 'Asia/Shanghai',
       },
     });
     expect(response.statusCode).toBe(201);
     const recurrenceRuleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
-    const events = ((await eventApi(owner.accessToken, householdId, 'GET')).json() as {
-      events: Array<{ id: string; occurrenceDate: string }>;
-    }).events.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
+    const events = (
+      (await eventApi(owner.accessToken, householdId, 'GET')).json() as {
+        events: Array<{ id: string; occurrenceDate: string }>;
+      }
+    ).events.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
     const target = events[2]!;
 
     const deleted = await eventApi(owner.accessToken, householdId, 'DELETE', `/${target.id}`);
     expect(deleted.statusCode).toBe(204);
 
-    await withDatabase((client) => client.query(
-      `UPDATE "recurrence_rules" SET "materialized_through" = $2::date - 1 WHERE "id" = $1`,
-      [recurrenceRuleId, target.occurrenceDate],
-    ));
+    await withDatabase((client) =>
+      client.query(
+        `UPDATE "recurrence_rules" SET "materialized_through" = $2::date - 1 WHERE "id" = $1`,
+        [recurrenceRuleId, target.occurrenceDate],
+      ),
+    );
     const materializer = app.get(RecurrenceMaterializerService);
     await materializer.materializeRule(recurrenceRuleId);
 
-    const rows = await withDatabase(async (client) => (await client.query<{ id: string; cancelled: boolean }>(
-      `SELECT "id", ("cancelled_at" IS NOT NULL) AS "cancelled" FROM "events"
+    const rows = await withDatabase(
+      async (client) =>
+        (
+          await client.query<{ id: string; cancelled: boolean }>(
+            `SELECT "id", ("cancelled_at" IS NOT NULL) AS "cancelled" FROM "events"
        WHERE "recurrence_rule_id" = $1 AND "occurrence_date" = $2::date`,
-      [recurrenceRuleId, target.occurrenceDate],
-    )).rows);
+            [recurrenceRuleId, target.occurrenceDate],
+          )
+        ).rows,
+    );
     expect(rows).toEqual([{ id: target.id, cancelled: true }]);
   });
 });
@@ -644,7 +858,9 @@ describe('per-instance association edits', () => {
     const listed = (await taskApi(owner.accessToken, householdId, 'GET')).json() as {
       tasks: Array<{ id: string; occurrenceDate: string; assigneeIds: string[] }>;
     };
-    const ordered = listed.tasks.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
+    const ordered = listed.tasks.sort((left, right) =>
+      left.occurrenceDate.localeCompare(right.occurrenceDate),
+    );
     const unassigned = ordered[2]!;
     expect(unassigned.assigneeIds).toEqual([owner.userId]);
 
@@ -675,10 +891,15 @@ describe('per-instance association edits', () => {
     const materializer = app.get(RecurrenceMaterializerService);
     expect((await materializer.materializeRule(recurrenceRuleId)).created).toBeGreaterThan(0);
 
-    const after = await withDatabase(async (client) => (await client.query<{ count: string }>(
-      `SELECT COUNT(*)::text AS "count" FROM "task_assignees" WHERE "task_id" = $1`,
-      [unassigned.id],
-    )).rows[0]!.count);
+    const after = await withDatabase(
+      async (client) =>
+        (
+          await client.query<{ count: string }>(
+            `SELECT COUNT(*)::text AS "count" FROM "task_assignees" WHERE "task_id" = $1`,
+            [unassigned.id],
+          )
+        ).rows[0]!.count,
+    );
     expect(after).toBe('0');
   });
 });
@@ -688,7 +909,10 @@ describe('series scope operations', () => {
     owner: ActorFixture,
     householdId: string,
     title: string,
-  ): Promise<{ recurrenceRuleId: string; tasks: Array<{ id: string; occurrenceDate: string; title: string; status: string }> }> {
+  ): Promise<{
+    recurrenceRuleId: string;
+    tasks: Array<{ id: string; occurrenceDate: string; title: string; status: string }>;
+  }> {
     // Daily's lookahead is 0, so backdate startsOn to today-6 — the
     // count-7 walk (startsOn..today) lands entirely inside the lookahead
     // horizon and all 7 rows generate immediately, as this helper's callers
@@ -708,8 +932,11 @@ describe('series scope operations', () => {
     expect(created.statusCode).toBe(201);
     const recurrenceRuleId = (created.json() as { recurrenceRuleId: string }).recurrenceRuleId;
     const listed = await taskApi(owner.accessToken, householdId, 'GET');
-    const tasks = (listed.json() as { tasks: Array<{ id: string; occurrenceDate: string; title: string; status: string }> }).tasks
-      .sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
+    const tasks = (
+      listed.json() as {
+        tasks: Array<{ id: string; occurrenceDate: string; title: string; status: string }>;
+      }
+    ).tasks.sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
     return { recurrenceRuleId, tasks };
   }
 
@@ -724,9 +951,15 @@ describe('series scope operations', () => {
       title: 'Edited once',
     });
     expect(editResponse.statusCode).toBe(200);
-    const directCancel = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${series.tasks[0]!.id}`, {
-      status: 'cancelled',
-    });
+    const directCancel = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${series.tasks[0]!.id}`,
+      {
+        status: 'cancelled',
+      },
+    );
     expect(directCancel.statusCode).toBe(200);
 
     const cancelResponse = await taskItemApi(
@@ -743,7 +976,11 @@ describe('series scope operations', () => {
       tasks: Array<{ id: string; occurrenceDate: string; title: string; status: string }>;
     };
     expect(after.tasks.find((task) => task.id === edited.id)?.title).toBe('Edited once');
-    expect(after.tasks.filter((task) => task.id !== edited.id).every((task) => task.title === 'Daily original')).toBe(true);
+    expect(
+      after.tasks
+        .filter((task) => task.id !== edited.id)
+        .every((task) => task.title === 'Daily original'),
+    ).toBe(true);
     expect(after.tasks.filter((task) => task.occurrenceDate === cancelled.occurrenceDate)).toEqual([
       expect.objectContaining({ id: cancelled.id, status: 'cancelled' }),
     ]);
@@ -753,21 +990,42 @@ describe('series scope operations', () => {
     const owner = await insertActor('conflict-series-owner');
     const householdId = await createHousehold(owner.accessToken);
     const series = await createDailySeries(owner, householdId, 'Shared series');
-    const first = (await taskItemApi(owner.accessToken, householdId, 'GET', `/${series.tasks[0]!.id}`)).json();
+    const first = (
+      await taskItemApi(owner.accessToken, householdId, 'GET', `/${series.tasks[0]!.id}`)
+    ).json();
     await app.get(RecurrenceMaterializerService).materializeRule(series.recurrenceRuleId);
-    expect((await taskItemApi(owner.accessToken, householdId, 'GET', `/${first.id}`)).json().recurrence.updatedAt).toBe(first.recurrence.updatedAt);
-    const changed = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${series.tasks[1]!.id}`, { title: 'Another occurrence changed' });
+    expect(
+      (await taskItemApi(owner.accessToken, householdId, 'GET', `/${first.id}`)).json().recurrence
+        .updatedAt,
+    ).toBe(first.recurrence.updatedAt);
+    const changed = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${series.tasks[1]!.id}`,
+      { title: 'Another occurrence changed' },
+    );
     expect(changed.statusCode).toBe(200);
     const stale = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${first.id}/series`, {
-      title: 'Must not overwrite', expectedUpdatedAt: first.updatedAt, expectedRuleUpdatedAt: first.recurrence.updatedAt,
+      title: 'Must not overwrite',
+      expectedUpdatedAt: first.updatedAt,
+      expectedRuleUpdatedAt: first.recurrence.updatedAt,
     });
     expect(stale.statusCode).toBe(409);
     expect(stale.json().error.code).toBe('EDIT_CONFLICT');
     const latest = (await taskApi(owner.accessToken, householdId, 'GET')).json();
     expect(latest.tasks).toHaveLength(series.tasks.length);
-    expect(latest.tasks.every((task: { recurrenceRuleId: string }) => task.recurrenceRuleId === series.recurrenceRuleId)).toBe(true);
-    expect(latest.tasks.find((task: { id: string }) => task.id === first.id).title).toBe('Shared series');
-    expect(latest.tasks.find((task: { id: string }) => task.id === series.tasks[1]!.id).title).toBe('Another occurrence changed');
+    expect(
+      latest.tasks.every(
+        (task: { recurrenceRuleId: string }) => task.recurrenceRuleId === series.recurrenceRuleId,
+      ),
+    ).toBe(true);
+    expect(latest.tasks.find((task: { id: string }) => task.id === first.id).title).toBe(
+      'Shared series',
+    );
+    expect(latest.tasks.find((task: { id: string }) => task.id === series.tasks[1]!.id).title).toBe(
+      'Another occurrence changed',
+    );
   });
 
   test('atomically splits this_and_following while preserving historical rows', async () => {
@@ -777,31 +1035,46 @@ describe('series scope operations', () => {
     const member = await insertActor('scope-split-member');
     await addMemberViaDb(householdId, member);
     const split = series.tasks[3]!;
-    const historicalBefore = await withDatabase(async (client) => (
-      await client.query(
-        `SELECT "id", "title", "status", "updated_at" FROM "tasks"
+    const historicalBefore = await withDatabase(
+      async (client) =>
+        (
+          await client.query(
+            `SELECT "id", "title", "status", "updated_at" FROM "tasks"
          WHERE "recurrence_rule_id" = $1 AND "occurrence_date" < $2::date ORDER BY "occurrence_date"`,
-        [series.recurrenceRuleId, split.occurrenceDate],
-      )
-    ).rows);
+            [series.recurrenceRuleId, split.occurrenceDate],
+          )
+        ).rows,
+    );
 
-    const response = await taskItemApi(member.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      title: 'New weekday series',
-      recurrence: {
-        freq: 'weekly',
-        byWeekday: [1, 3, 5],
-        startsOn: split.occurrenceDate,
-        count: 4,
-        timezone: 'UTC',
-        startTimeLocal: '08:00',
+    const response = await taskItemApi(
+      member.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        title: 'New weekday series',
+        recurrence: {
+          freq: 'weekly',
+          byWeekday: [1, 3, 5],
+          startsOn: split.occurrenceDate,
+          count: 4,
+          timezone: 'UTC',
+          startTimeLocal: '08:00',
+        },
       },
-    });
+    );
     expect(response.statusCode).toBe(200);
     const newRuleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
     const state = await withDatabase(async (client) => {
-      const oldRule = await client.query(`SELECT "ends_on"::text AS "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [series.recurrenceRuleId]);
-      const newRule = await client.query(`SELECT "starts_on"::text AS "starts_on", "by_weekday" FROM "recurrence_rules" WHERE "id" = $1`, [newRuleId]);
+      const oldRule = await client.query(
+        `SELECT "ends_on"::text AS "ends_on" FROM "recurrence_rules" WHERE "id" = $1`,
+        [series.recurrenceRuleId],
+      );
+      const newRule = await client.query(
+        `SELECT "starts_on"::text AS "starts_on", "by_weekday" FROM "recurrence_rules" WHERE "id" = $1`,
+        [newRuleId],
+      );
       const oldFuture = await client.query(
         `SELECT "id" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" >= $2::date`,
         [series.recurrenceRuleId, split.occurrenceDate],
@@ -815,7 +1088,13 @@ describe('series scope operations', () => {
          WHERE "recurrence_rule_id" = $1 AND "occurrence_date" < $2::date ORDER BY "occurrence_date"`,
         [series.recurrenceRuleId, split.occurrenceDate],
       );
-      return { oldRule: oldRule.rows[0], newRule: newRule.rows[0], oldFuture: oldFuture.rows, newTasks: newTasks.rows, historicalAfter: historicalAfter.rows };
+      return {
+        oldRule: oldRule.rows[0],
+        newRule: newRule.rows[0],
+        oldFuture: oldFuture.rows,
+        newTasks: newTasks.rows,
+        historicalAfter: historicalAfter.rows,
+      };
     });
     const expectedEnd = new Date(`${split.occurrenceDate}T00:00:00.000Z`);
     expectedEnd.setUTCDate(expectedEnd.getUTCDate() - 1);
@@ -834,25 +1113,35 @@ describe('series scope operations', () => {
     const series = await createDailySeries(owner, householdId, 'Rollback series');
     const split = series.tasks[3]!;
     const before = await withDatabase(async (client) => {
-      const rule = await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [series.recurrenceRuleId]);
+      const rule = await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [
+        series.recurrenceRuleId,
+      ]);
       const future = await client.query(
         `SELECT "id" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" >= $2::date ORDER BY "id"`,
         [series.recurrenceRuleId, split.occurrenceDate],
       );
       return { ends_on: rule.rows[0].ends_on, future: future.rows };
     });
-    const response = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      recurrence: {
-        freq: 'daily',
-        startsOn: split.occurrenceDate,
-        endsOn: '2026-09-01',
-        count: 2,
-        timezone: 'UTC',
+    const response = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        recurrence: {
+          freq: 'daily',
+          startsOn: split.occurrenceDate,
+          endsOn: '2026-09-01',
+          count: 2,
+          timezone: 'UTC',
+        },
       },
-    });
+    );
     expect(response.statusCode).toBe(400);
     const after = await withDatabase(async (client) => {
-      const rule = await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [series.recurrenceRuleId]);
+      const rule = await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [
+        series.recurrenceRuleId,
+      ]);
       const future = await client.query(
         `SELECT "id" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" >= $2::date ORDER BY "id"`,
         [series.recurrenceRuleId, split.occurrenceDate],
@@ -875,35 +1164,48 @@ describe('series scope operations', () => {
     expect(split.title).toBe('Morning series');
 
     const newDueDate = new Date(`${split.occurrenceDate}T15:30:00.000Z`).toISOString();
-    const response = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      dueDate: newDueDate,
-    });
+    const response = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        dueDate: newDueDate,
+      },
+    );
     expect(response.statusCode).toBe(200);
     const newRuleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const rule = await withDatabase(async (client) => (
-      await client.query<{ start_time_local: string }>(
-        `SELECT "start_time_local" FROM "recurrence_rules" WHERE "id" = $1`,
-        [newRuleId],
-      )
-    ).rows[0]!);
+    const rule = await withDatabase(
+      async (client) =>
+        (
+          await client.query<{ start_time_local: string }>(
+            `SELECT "start_time_local" FROM "recurrence_rules" WHERE "id" = $1`,
+            [newRuleId],
+          )
+        ).rows[0]!,
+    );
     expect(rule.start_time_local).toBe('15:30');
 
     // Not just the rule column — a subsequently materialized future
     // occurrence must actually carry the new time, proving generation reads
     // it rather than the split's edited row alone.
     const materializer = app.get(RecurrenceMaterializerService);
-    await withDatabase((client) => client.query(
-      `UPDATE "recurrence_rules" SET "materialized_through" = NULL WHERE "id" = $1`,
-      [newRuleId],
-    ));
+    await withDatabase((client) =>
+      client.query(`UPDATE "recurrence_rules" SET "materialized_through" = NULL WHERE "id" = $1`, [
+        newRuleId,
+      ]),
+    );
     await materializer.materializeRule(newRuleId);
-    const generated = await withDatabase(async (client) => (
-      await client.query<{ due_date: string }>(
-        `SELECT "due_date" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" > $2::date ORDER BY "occurrence_date" LIMIT 1`,
-        [newRuleId, split.occurrenceDate],
-      )
-    ).rows[0]);
+    const generated = await withDatabase(
+      async (client) =>
+        (
+          await client.query<{ due_date: string }>(
+            `SELECT "due_date" FROM "tasks" WHERE "recurrence_rule_id" = $1 AND "occurrence_date" > $2::date ORDER BY "occurrence_date" LIMIT 1`,
+            [newRuleId, split.occurrenceDate],
+          )
+        ).rows[0],
+    );
     expect(generated).toBeDefined();
     expect(new Date(generated!.due_date).getUTCHours()).toBe(15);
     expect(new Date(generated!.due_date).getUTCMinutes()).toBe(30);
@@ -918,36 +1220,61 @@ describe('series scope operations', () => {
     const householdId = await createHousehold(owner.accessToken);
     const series = await createDailySeries(owner, householdId, 'Bad date series');
     const split = series.tasks[3]!;
-    const before = await withDatabase(async (client) => (
-      await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [series.recurrenceRuleId])
-    ).rows[0]);
+    const before = await withDatabase(
+      async (client) =>
+        (
+          await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [
+            series.recurrenceRuleId,
+          ])
+        ).rows[0],
+    );
 
-    const rolledOver = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      recurrence: {
-        freq: 'daily',
-        startsOn: split.occurrenceDate,
-        endsOn: '2026-02-30', // does not exist — must not silently become 2026-03-02
-        timezone: 'UTC',
+    const rolledOver = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        recurrence: {
+          freq: 'daily',
+          startsOn: split.occurrenceDate,
+          endsOn: '2026-02-30', // does not exist — must not silently become 2026-03-02
+          timezone: 'UTC',
+        },
       },
-    });
+    );
     expect(rolledOver.statusCode).toBe(400);
     expect(rolledOver.json().error.code).toBe('VALIDATION_FAILED');
-    expect(rolledOver.json().error.details[0]).toMatchObject({ field: 'recurrence.endsOn', codes: ['invalid_date'] });
-
-    const impossible = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      recurrence: {
-        freq: 'daily',
-        startsOn: split.occurrenceDate,
-        endsOn: '2026-13-45',
-        timezone: 'UTC',
-      },
+    expect(rolledOver.json().error.details[0]).toMatchObject({
+      field: 'recurrence.endsOn',
+      codes: ['invalid_date'],
     });
+
+    const impossible = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        recurrence: {
+          freq: 'daily',
+          startsOn: split.occurrenceDate,
+          endsOn: '2026-13-45',
+          timezone: 'UTC',
+        },
+      },
+    );
     expect(impossible.statusCode).toBe(400);
     expect(impossible.json().error.code).toBe('VALIDATION_FAILED');
 
-    const after = await withDatabase(async (client) => (
-      await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [series.recurrenceRuleId])
-    ).rows[0]);
+    const after = await withDatabase(
+      async (client) =>
+        (
+          await client.query(`SELECT "ends_on" FROM "recurrence_rules" WHERE "id" = $1`, [
+            series.recurrenceRuleId,
+          ])
+        ).rows[0],
+    );
     expect(after.ends_on).toEqual(before.ends_on);
   });
 
@@ -958,7 +1285,10 @@ describe('series scope operations', () => {
       const response = await (app.getHttpAdapter().getInstance() as any).inject({
         method: 'POST',
         url: `/api/v1/households/${householdId}/labels`,
-        headers: { authorization: `Bearer ${owner.accessToken}`, 'content-type': 'application/json' },
+        headers: {
+          authorization: `Bearer ${owner.accessToken}`,
+          'content-type': 'application/json',
+        },
         payload: { name, color: '#FF8A65' },
       });
       expect(response.statusCode).toBe(201);
@@ -976,25 +1306,41 @@ describe('series scope operations', () => {
 
     // A label from outside the household must never be attachable this way.
     // Checked first: a successful split replaces the occurrence row entirely.
-    const rejected = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      labelIds: [randomUUID()],
-    });
+    const rejected = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        labelIds: [randomUUID()],
+      },
+    );
     expect(rejected.statusCode).toBe(400);
     expect(rejected.json().error.details[0].field).toBe('labelIds');
 
-    const response = await taskItemApi(owner.accessToken, householdId, 'PUT', `/${split.id}/series`, {
-      title: 'Labelled series',
-      labelIds: [keptLabelId],
-    });
+    const response = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${split.id}/series`,
+      {
+        title: 'Labelled series',
+        labelIds: [keptLabelId],
+      },
+    );
     expect(response.statusCode).toBe(200);
     const newRuleId = (response.json() as { recurrenceRuleId: string }).recurrenceRuleId;
 
-    const labelIds = await withDatabase(async (client) => (await client.query<{ label_id: string }>(
-      `SELECT DISTINCT tl."label_id" FROM "task_labels" tl
+    const labelIds = await withDatabase(async (client) =>
+      (
+        await client.query<{ label_id: string }>(
+          `SELECT DISTINCT tl."label_id" FROM "task_labels" tl
        JOIN "tasks" t ON t."id" = tl."task_id"
        WHERE t."recurrence_rule_id" = $1`,
-      [newRuleId],
-    )).rows.map((row) => row.label_id));
+          [newRuleId],
+        )
+      ).rows.map((row) => row.label_id),
+    );
     expect(labelIds).toEqual([keptLabelId]);
   });
 
@@ -1022,9 +1368,16 @@ describe('series scope operations', () => {
   test('rejects /series for a one-time task', async () => {
     const owner = await insertActor('scope-ordinary-owner');
     const householdId = await createHousehold(owner.accessToken);
-    const created = await taskApi(owner.accessToken, householdId, 'POST', { title: 'One time only' });
+    const created = await taskApi(owner.accessToken, householdId, 'POST', {
+      title: 'One time only',
+    });
     const taskId = (created.json() as { id: string }).id;
-    const response = await taskItemApi(owner.accessToken, householdId, 'DELETE', `/${taskId}/series?scope=this_only`);
+    const response = await taskItemApi(
+      owner.accessToken,
+      householdId,
+      'DELETE',
+      `/${taskId}/series?scope=this_only`,
+    );
     expect(response.statusCode).toBe(400);
     expect(response.json().error).toMatchObject({ code: 'VALIDATION_FAILED' });
   });

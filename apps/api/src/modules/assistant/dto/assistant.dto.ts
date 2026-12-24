@@ -1,34 +1,71 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsBase64, IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Min } from 'class-validator';
-import { ASSISTANT_AUDIO_TYPES, ASSISTANT_PROTOCOLS, type AssistantProtocol } from '../assistant.types.js';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBase64,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Min,
+} from 'class-validator';
+import {
+  ASSISTANT_AUDIO_TYPES,
+  ASSISTANT_PROTOCOLS,
+  type AssistantProtocol,
+} from '../assistant.types.js';
 
-const protocolDescription = 'qwen-asr transcribes voice input; the other protocols drive conversations. The use is fixed when the configuration is created.';
+const protocolDescription =
+  'qwen-asr transcribes voice input; the other protocols drive conversations. The use is fixed when the configuration is created.';
 
 export class CreateAssistantProviderDto {
   @ApiProperty() @IsString() @Length(1, 80) name!: string;
-  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription }) @IsIn(ASSISTANT_PROTOCOLS) protocol!: AssistantProtocol;
+  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription })
+  @IsIn(ASSISTANT_PROTOCOLS)
+  protocol!: AssistantProtocol;
   @ApiProperty() @IsString() @Length(1, 500) baseUrl!: string;
   @ApiProperty() @IsString() @Length(1, 120) model!: string;
-  @ApiProperty({ enum: ['private', 'household'] }) @IsIn(['private', 'household']) visibility!: 'private' | 'household';
+  @ApiProperty({ enum: ['private', 'household'] }) @IsIn(['private', 'household']) visibility!:
+    | 'private'
+    | 'household';
   @ApiProperty({ writeOnly: true }) @IsString() @Length(1, 4096) apiKey!: string;
 }
 
-export class UpdateAssistantProviderDto extends PartialType(CreateAssistantProviderDto, { skipNullProperties: false }) {
+export class UpdateAssistantProviderDto extends PartialType(CreateAssistantProviderDto, {
+  skipNullProperties: false,
+}) {
   @ApiProperty() @IsDateString() expectedUpdatedAt!: string;
 }
 
 /** Checks unsaved form values. Without apiKey, the owner's saved key for providerId is used. */
 export class CheckAssistantProviderDto {
   @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID('4') providerId?: string;
-  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription }) @IsIn(ASSISTANT_PROTOCOLS) protocol!: AssistantProtocol;
+  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription })
+  @IsIn(ASSISTANT_PROTOCOLS)
+  protocol!: AssistantProtocol;
   @ApiProperty() @IsString() @Length(1, 500) baseUrl!: string;
   @ApiProperty() @IsString() @Length(1, 120) model!: string;
-  @ApiPropertyOptional({ writeOnly: true }) @IsOptional() @IsString() @Length(1, 4096) apiKey?: string;
+  @ApiPropertyOptional({ writeOnly: true })
+  @IsOptional()
+  @IsString()
+  @Length(1, 4096)
+  apiKey?: string;
 }
 
 export class AssistantProviderCheckResponseDto {
-  @ApiProperty({ description: 'The model called the check tool and the service accepted the follow-up request carrying its result, as every assistant step requires. Always false for a transcription configuration.' }) toolCalling!: boolean;
-  @ApiPropertyOptional({ description: 'Present for a transcription configuration: the service accepted one second of silence and returned a transcript.' }) transcription?: boolean;
+  @ApiProperty({
+    description:
+      'The model called the check tool and the service accepted the follow-up request carrying its result, as every assistant step requires. Always false for a transcription configuration.',
+  })
+  toolCalling!: boolean;
+  @ApiPropertyOptional({
+    description:
+      'Present for a transcription configuration: the service accepted one second of silence and returned a transcript.',
+  })
+  transcription?: boolean;
 }
 
 export class AssistantUsageMemberDto {
@@ -50,14 +87,19 @@ export class AssistantProviderUsageDto {
 export class AssistantProviderResponseDto {
   @ApiProperty() id!: string;
   @ApiProperty() name!: string;
-  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription }) protocol!: AssistantProtocol;
+  @ApiProperty({ enum: ASSISTANT_PROTOCOLS, description: protocolDescription })
+  protocol!: AssistantProtocol;
   @ApiProperty() baseUrl!: string;
   @ApiProperty() model!: string;
   @ApiProperty({ enum: ['private', 'household'] }) visibility!: 'private' | 'household';
   @ApiProperty() ownedByMe!: boolean;
   @ApiProperty() hasCredential!: boolean;
   @ApiProperty() updatedAt!: string;
-  @ApiProperty({ type: AssistantProviderUsageDto, nullable: true, description: 'This month\'s usage by member, shown to the configuration owner only.' })
+  @ApiProperty({
+    type: AssistantProviderUsageDto,
+    nullable: true,
+    description: "This month's usage by member, shown to the configuration owner only.",
+  })
   usage!: AssistantProviderUsageDto | null;
 }
 
@@ -79,19 +121,43 @@ export class SendAssistantMessageDto {
 export const MAX_ASSISTANT_AUDIO_BASE64_LENGTH = 880_000;
 
 export class TranscribeAssistantAudioDto {
-  @ApiProperty({ format: 'uuid', description: 'A transcription (qwen-asr) configuration the caller may use.' }) @IsUUID('4') providerId!: string;
-  @ApiProperty({ enum: ASSISTANT_AUDIO_TYPES }) @IsIn(ASSISTANT_AUDIO_TYPES) mimeType!: typeof ASSISTANT_AUDIO_TYPES[number];
-  @ApiProperty({ writeOnly: true, maxLength: MAX_ASSISTANT_AUDIO_BASE64_LENGTH, description: 'Base64 recording without a data: prefix. Held in memory only, never stored or logged.' })
-  @IsString() @Length(4, MAX_ASSISTANT_AUDIO_BASE64_LENGTH) @IsBase64() audio!: string;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'A transcription (qwen-asr) configuration the caller may use.',
+  })
+  @IsUUID('4')
+  providerId!: string;
+  @ApiProperty({ enum: ASSISTANT_AUDIO_TYPES })
+  @IsIn(ASSISTANT_AUDIO_TYPES)
+  mimeType!: (typeof ASSISTANT_AUDIO_TYPES)[number];
+  @ApiProperty({
+    writeOnly: true,
+    maxLength: MAX_ASSISTANT_AUDIO_BASE64_LENGTH,
+    description:
+      'Base64 recording without a data: prefix. Held in memory only, never stored or logged.',
+  })
+  @IsString()
+  @Length(4, MAX_ASSISTANT_AUDIO_BASE64_LENGTH)
+  @IsBase64()
+  audio!: string;
 }
 
 export class AssistantTranscriptionResponseDto {
-  @ApiProperty({ description: 'The recognized text, trimmed; empty when nothing was recognized.' }) text!: string;
+  @ApiProperty({ description: 'The recognized text, trimmed; empty when nothing was recognized.' })
+  text!: string;
 }
 
 export class DecideAssistantActionDto {
-  @ApiProperty({ type: [String], description: 'Pending actions to execute. Every other pending action is declined; an empty list declines them all.' })
-  @IsArray() @ArrayMaxSize(16) @IsString({ each: true }) @Length(1, 200, { each: true }) approvedIds!: string[];
+  @ApiProperty({
+    type: [String],
+    description:
+      'Pending actions to execute. Every other pending action is declined; an empty list declines them all.',
+  })
+  @IsArray()
+  @ArrayMaxSize(16)
+  @IsString({ each: true })
+  @Length(1, 200, { each: true })
+  approvedIds!: string[];
   @ApiProperty() @IsInt() @Min(0) expectedVersion!: number;
 }
 
@@ -113,7 +179,8 @@ export class AssistantConversationSummaryDto {
 }
 
 export class AssistantConversationListResponseDto {
-  @ApiProperty({ type: [AssistantConversationSummaryDto] }) conversations!: AssistantConversationSummaryDto[];
+  @ApiProperty({ type: [AssistantConversationSummaryDto] })
+  conversations!: AssistantConversationSummaryDto[];
 }
 
 export class AssistantConversationResponseDto extends AssistantConversationSummaryDto {
@@ -126,15 +193,18 @@ export class AssistantConversationResponseDto extends AssistantConversationSumma
 
 export class AssistantHouseholdParam {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4') householdId!: string;
+  @IsUUID('4')
+  householdId!: string;
 }
 
 export class AssistantProviderParam extends AssistantHouseholdParam {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4') providerId!: string;
+  @IsUUID('4')
+  providerId!: string;
 }
 
 export class AssistantConversationParam extends AssistantHouseholdParam {
   @ApiProperty({ format: 'uuid' })
-  @IsUUID('4') conversationId!: string;
+  @IsUUID('4')
+  conversationId!: string;
 }

@@ -24,10 +24,14 @@ export function HouseholdDetailField({ householdId }: { householdId: string }) {
   return (
     <DetailField
       label={t('household')}
-      value={<View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] }}>
-        <HouseholdSeal {...mark} size="sm" />
-        <Text variant={desktop ? 'bodySm' : 'body'} color="ink" style={{ flexShrink: 1 }}>{mark.name}</Text>
-      </View>}
+      value={
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] }}>
+          <HouseholdSeal {...mark} size="sm" />
+          <Text variant={desktop ? 'bodySm' : 'body'} color="ink" style={{ flexShrink: 1 }}>
+            {mark.name}
+          </Text>
+        </View>
+      }
     />
   );
 }

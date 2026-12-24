@@ -1,4 +1,8 @@
-import { sessionApiClient, sessionStateStore, sessionTransport } from '../../src/features/auth/session-runtime';
+import {
+  sessionApiClient,
+  sessionStateStore,
+  sessionTransport,
+} from '../../src/features/auth/session-runtime';
 import { AccountScreen } from '../../src/features/households/household-screen';
 import { ProfileForm } from '../../src/features/profile/profile-form';
 import { useTranslation } from '../../src/i18n';
@@ -15,7 +19,11 @@ export default function ProfileRoute() {
     <AccountScreen accessibilityLabel={t('title')}>
       <Stack gap={6}>
         <PageIntro title={t('title')} />
-        <ProfileForm apiClient={sessionApiClient} sessionStateStore={sessionStateStore} sessionTransport={sessionTransport} />
+        <ProfileForm
+          apiClient={sessionApiClient}
+          sessionStateStore={sessionStateStore}
+          sessionTransport={sessionTransport}
+        />
       </Stack>
     </AccountScreen>
   );

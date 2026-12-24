@@ -2,10 +2,7 @@ import type { RecurrenceDto } from '@muchakucha/api-client';
 import { render } from '@testing-library/react-native';
 
 import { MuchakuchaThemeProvider } from '../../../ui/primitives';
-import {
-  formatRecurrenceSummary,
-  RecurrenceNotes,
-} from '../recurrence-summary';
+import { formatRecurrenceSummary, RecurrenceNotes } from '../recurrence-summary';
 
 const baseRule: RecurrenceDto = {
   freq: 'daily',
@@ -39,10 +36,8 @@ describe('recurrence summary formatting', () => {
     'explains monthly clamping for %s',
     (startsOn) => {
       expect(
-        formatRecurrenceSummary(
-          { ...baseRule, freq: 'monthly', startsOn },
-          'Asia/Shanghai',
-        ).clampNote,
+        formatRecurrenceSummary({ ...baseRule, freq: 'monthly', startsOn }, 'Asia/Shanghai')
+          .clampNote,
       ).toBe('有些月份没有这一天，会自动改到当月最后一天。');
     },
   );
@@ -73,9 +68,10 @@ describe('recurrence summary formatting', () => {
 
   test('shows a timezone note only when the rule differs from the device', () => {
     expect(formatRecurrenceSummary(baseRule, 'Asia/Shanghai').timeZoneNote).toBeNull();
-    expect(formatRecurrenceSummary({ ...baseRule, timezone: 'Asia/Tokyo' }, 'Asia/Shanghai').timeZoneNote).toBe(
-      '按 Asia/Tokyo 的日期重复。',
-    );
+    expect(
+      formatRecurrenceSummary({ ...baseRule, timezone: 'Asia/Tokyo' }, 'Asia/Shanghai')
+        .timeZoneNote,
+    ).toBe('按 Asia/Tokyo 的日期重复。');
   });
 
   test('never exposes recurrence implementation vocabulary', () => {

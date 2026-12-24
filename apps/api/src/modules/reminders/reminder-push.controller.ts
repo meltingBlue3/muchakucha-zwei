@@ -1,5 +1,11 @@
 import { Body, Controller, Delete, HttpCode, Put, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import { RegisterReminderPushDto, ReminderPushStatusDto } from './dto/reminder-push.dto.js';
 import { ReminderPushService } from './reminder-push.service.js';
@@ -14,7 +20,10 @@ export class ReminderPushController {
   @Put()
   @ApiOperation({ operationId: 'registerReminderPush' })
   @ApiOkResponse({ type: ReminderPushStatusDto })
-  register(@Req() request: { auth: AccessTokenClaims }, @Body() input: RegisterReminderPushDto): Promise<ReminderPushStatusDto> {
+  register(
+    @Req() request: { auth: AccessTokenClaims },
+    @Body() input: RegisterReminderPushDto,
+  ): Promise<ReminderPushStatusDto> {
     return this.push.register(request.auth.sid, input);
   }
 

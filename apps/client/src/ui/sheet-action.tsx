@@ -17,7 +17,15 @@ export interface SheetAction {
 export const SheetActionSlot = createContext<((action: SheetAction | null) => void) | null>(null);
 
 /** Keeps a hidden form mounted without letting it own the sheet header. */
-export function SuspendSheetAction({ suspended, children }: { suspended: boolean; children: ReactNode }) {
+export function SuspendSheetAction({
+  suspended,
+  children,
+}: {
+  suspended: boolean;
+  children: ReactNode;
+}) {
   const slot = useContext(SheetActionSlot);
-  return <SheetActionSlot.Provider value={suspended ? null : slot}>{children}</SheetActionSlot.Provider>;
+  return (
+    <SheetActionSlot.Provider value={suspended ? null : slot}>{children}</SheetActionSlot.Provider>
+  );
 }

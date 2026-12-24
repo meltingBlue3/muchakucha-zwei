@@ -130,7 +130,9 @@ async function getHouseholdMemberships(
     { headers: { authorization: `Bearer ${accessToken}` } },
   );
   expect(response.status).toBe(200);
-  const body = (await response.json()) as { members: Array<{ membershipId: string; userId: string; role: string }> };
+  const body = (await response.json()) as {
+    members: Array<{ membershipId: string; userId: string; role: string }>;
+  };
   return body.members;
 }
 
@@ -246,10 +248,9 @@ test('completes the full household collaboration journey', async ({ page, reques
   const bobMembership = await getMembershipIdViaDb(aliceHousehold.id, bob.userId);
   expect(bobMembership).toBeDefined();
   await withDatabase(async (database) => {
-    await database.query(
-      `UPDATE "memberships" SET "role" = 'ADMIN' WHERE "id" = $1`,
-      [bobMembership],
-    );
+    await database.query(`UPDATE "memberships" SET "role" = 'ADMIN' WHERE "id" = $1`, [
+      bobMembership,
+    ]);
   });
 
   // Verify role ordering in household roster: OWNER first, ADMIN second.
@@ -481,7 +482,10 @@ test('completes the full household collaboration journey', async ({ page, reques
     { headers: { authorization: `Bearer ${alice.accessToken}` } },
   );
   expect(finalVerify.status()).toBe(200);
-  const finalBody = (await finalVerify.json()) as { ownerMembershipId: string; members: Array<{ role: string }> };
+  const finalBody = (await finalVerify.json()) as {
+    ownerMembershipId: string;
+    members: Array<{ role: string }>;
+  };
   expect(finalBody.ownerMembershipId).toBe(aliceMembership);
   const finalOwners = finalBody.members.filter((m) => m.role === 'OWNER');
   expect(finalOwners.length).toBe(1);

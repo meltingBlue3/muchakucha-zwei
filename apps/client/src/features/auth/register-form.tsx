@@ -18,11 +18,15 @@ import {
 } from '../../ui/primitives';
 
 const registrationFields = z.object({
-  username: z.string().trim().transform((value) => value.normalize('NFC'))
+  username: z
+    .string()
+    .trim()
+    .transform((value) => value.normalize('NFC'))
     .refine((value) => [...value].length >= 3, 'errors.usernameTooShort')
     .refine((value) => [...value].length <= 32, 'errors.usernameTooLong')
     .refine((value) => /^[\p{L}\p{N}._-]+$/u.test(value), 'errors.usernameCharacters'),
-  password: z.string()
+  password: z
+    .string()
     .refine((value) => [...value].length >= 8, 'errors.passwordTooShort')
     .refine((value) => [...value].length <= 128, 'errors.passwordTooLong'),
   confirmPassword: z.string().min(1, 'errors.confirmPasswordRequired'),
@@ -108,7 +112,9 @@ export const RegisterForm = ({
 
   const validateField = (field: keyof RegistrationValues) => {
     const result = registrationSchema.safeParse(getValues());
-    const issue = result.success ? undefined : result.error.issues.find((entry) => entry.path[0] === field);
+    const issue = result.success
+      ? undefined
+      : result.error.issues.find((entry) => entry.path[0] === field);
     if (issue === undefined) clearErrors(field);
     else setError(field, { message: issue.message });
   };
@@ -126,7 +132,9 @@ export const RegisterForm = ({
     clearErrors();
     const parsed = registrationSchema.safeParse(values);
     if (!parsed.success) {
-      const firstField = parsed.error.issues.map((issue) => issue.path[0]).find(isRegistrationField);
+      const firstField = parsed.error.issues
+        .map((issue) => issue.path[0])
+        .find(isRegistrationField);
       const handled = new Set<keyof RegistrationValues>();
       for (const issue of parsed.error.issues) {
         const field = issue.path[0];
@@ -139,7 +147,10 @@ export const RegisterForm = ({
     }
 
     try {
-      const accepted = await apiClient.register({ ...parsed.data, platform }, new AbortController().signal);
+      const accepted = await apiClient.register(
+        { ...parsed.data, platform },
+        new AbortController().signal,
+      );
       const session = await sessionTransport.acceptIssuedSession({
         accessToken: accepted.accessToken ?? '',
         ...(accepted.refreshToken === undefined ? {} : { refreshToken: accepted.refreshToken }),
@@ -147,7 +158,12 @@ export const RegisterForm = ({
       sessionStateStore.enterAuthenticated(session);
       onAuthenticated();
     } catch (error) {
-      if (typeof error === 'object' && error !== null && 'status' in error && error.status === 409) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'status' in error &&
+        error.status === 409
+      ) {
         setError('username', { message: 'errors.usernameTaken' }, { shouldFocus: true });
         return;
       }
@@ -174,14 +190,22 @@ export const RegisterForm = ({
             autoCapitalize="none"
             autoComplete="username"
             autoCorrect={false}
-            {...(errors.username?.message === undefined ? {} : { error: errorText(errors.username.message) })}
+            {...(errors.username?.message === undefined
+              ? {}
+              : { error: errorText(errors.username.message) })}
             label={t('username')}
             hint={t('register.usernameHint')}
             returnKeyType="next"
             submitBehavior="submit"
             onSubmitEditing={() => setFocus('password')}
-            onBlur={() => { onBlur(); validateOnBlur('username'); }}
-            onChangeText={(text) => { onChange(text); revalidateOnChange('username'); }}
+            onBlur={() => {
+              onBlur();
+              validateOnBlur('username');
+            }}
+            onChangeText={(text) => {
+              onChange(text);
+              revalidateOnChange('username');
+            }}
             ref={ref}
             textContentType="username"
             value={value}
@@ -197,7 +221,9 @@ export const RegisterForm = ({
             disabled={isSubmitting}
             autoCapitalize="none"
             autoComplete="new-password"
-            {...(errors.password?.message === undefined ? {} : { error: errorText(errors.password.message) })}
+            {...(errors.password?.message === undefined
+              ? {}
+              : { error: errorText(errors.password.message) })}
             label={t('password')}
             hint={t('register.passwordHint')}
             returnKeyType="next"
@@ -228,10 +254,18 @@ export const RegisterForm = ({
             disabled={isSubmitting}
             autoCapitalize="none"
             autoComplete="new-password"
-            {...(errors.confirmPassword?.message === undefined ? {} : { error: errorText(errors.confirmPassword.message) })}
+            {...(errors.confirmPassword?.message === undefined
+              ? {}
+              : { error: errorText(errors.confirmPassword.message) })}
             label={t('register.confirmPassword')}
-            onBlur={() => { onBlur(); validateOnBlur('confirmPassword'); }}
-            onChangeText={(text) => { onChange(text); revalidateOnChange('confirmPassword'); }}
+            onBlur={() => {
+              onBlur();
+              validateOnBlur('confirmPassword');
+            }}
+            onChangeText={(text) => {
+              onChange(text);
+              revalidateOnChange('confirmPassword');
+            }}
             returnKeyType="go"
             onSubmitEditing={() => void submitRegistration()}
             ref={ref}

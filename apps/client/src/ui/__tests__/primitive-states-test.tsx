@@ -41,9 +41,22 @@ describe('Restyle-owned primitive state contract', () => {
   test('exports the complete Screen, layout, text, control, feedback, brand, and auth-shell surface', () => {
     expect(Object.keys(primitives)).toEqual(
       expect.arrayContaining([
-        'Screen', 'Stack', 'Inline', 'Text', 'Heading', 'Button', 'IconButton',
-        'TextField', 'PasswordField', 'FormMessage', 'Banner', 'Spinner', 'BrandMark',
-        'AuthShell', 'LinkText', 'StatusPanel',
+        'Screen',
+        'Stack',
+        'Inline',
+        'Text',
+        'Heading',
+        'Button',
+        'IconButton',
+        'TextField',
+        'PasswordField',
+        'FormMessage',
+        'Banner',
+        'Spinner',
+        'BrandMark',
+        'AuthShell',
+        'LinkText',
+        'StatusPanel',
       ]),
     );
   });
@@ -63,7 +76,9 @@ describe('Restyle-owned primitive state contract', () => {
   });
 
   test('TextField owns rest, focus, filled, invalid, and disabled states with a persistent associated label', async () => {
-    const view = await renderOwned(<TextField error="请输入有效邮箱" label="邮箱" value="a@example.com" />);
+    const view = await renderOwned(
+      <TextField error="请输入有效邮箱" label="邮箱" value="a@example.com" />,
+    );
     const input = view.getByLabelText('邮箱');
     expect(view.getByText('邮箱')).toBeTruthy();
     expect(input.props.value).toBe('a@example.com');
@@ -110,9 +125,7 @@ describe('Restyle-owned primitive state contract', () => {
   });
 
   test('IconButton exposes a visible or screen-reader label and never uses color as its only state cue', async () => {
-    const view = await renderOwned(
-      <IconButton icon={<Text>?</Text>} label="帮助" visibleLabel />,
-    );
+    const view = await renderOwned(<IconButton icon={<Text>?</Text>} label="帮助" visibleLabel />);
     expect(view.getByLabelText('帮助')).toBeTruthy();
     expect(view.getByText('帮助')).toBeTruthy();
   });
@@ -125,7 +138,9 @@ describe('Restyle-owned primitive state contract', () => {
       </>,
     );
     expect(view.getByText('邮箱格式不正确').parent?.props.accessibilityLiveRegion).toBe('polite');
-    expect(view.getByText('暂时无法提交').parent?.parent?.parent?.props.accessibilityLiveRegion).toBe('assertive');
+    expect(
+      view.getByText('暂时无法提交').parent?.parent?.parent?.props.accessibilityLiveRegion,
+    ).toBe('assertive');
   });
 
   test('StatusPanel announces verified, expired, reset-success, and offline states with icon, heading, copy, and action', async () => {

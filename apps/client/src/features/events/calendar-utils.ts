@@ -21,8 +21,11 @@ export function getDayNames(): readonly string[] {
   return weekHeader();
 }
 
-export function getCalendarMonth(year: number, month: number, todayIso = toDateIso(new Date())): CalendarMonth {
-
+export function getCalendarMonth(
+  year: number,
+  month: number,
+  todayIso = toDateIso(new Date()),
+): CalendarMonth {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
 
@@ -76,7 +79,10 @@ export function toDateRangeIso(year: number, month: number): { start: string; en
 }
 
 /** Monday of the first week through Sunday of the last week displayed in a month grid. */
-export function toCalendarGridRangeIso(year: number, month: number): { start: string; end: string } {
+export function toCalendarGridRangeIso(
+  year: number,
+  month: number,
+): { start: string; end: string } {
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
   const start = new Date(firstDay);
@@ -90,7 +96,12 @@ export function formatMonthLabel(year: number, month: number): string {
   return formatYearMonth(new Date(year, month, 1));
 }
 
-export function calendarDayName(date: string, isToday: boolean, count: number, holiday: string | null = null): string {
+export function calendarDayName(
+  date: string,
+  isToday: boolean,
+  count: number,
+  holiday: string | null = null,
+): string {
   const today = isToday ? i18n.t('events:dayLabelToday') : '';
   const named = holiday === null ? '' : i18n.t('events:dayLabelHoliday', { name: holiday });
   const events = count > 0 ? i18n.t('events:dayLabelEvents', { count }) : '';
@@ -106,12 +117,20 @@ export function formatTime(iso: string): string {
  * "6月20日 09:00 – 10:00", "6月20日 全天", or both dates when the event
  * spans days, so a multi-day timed event never shows only its start date.
  */
-export function formatDateRange(startIso: string, endIso: string, allDay: boolean, options: { weekday?: boolean } = {}): string {
+export function formatDateRange(
+  startIso: string,
+  endIso: string,
+  allDay: boolean,
+  options: { weekday?: boolean } = {},
+): string {
   const start = new Date(startIso);
   const end = new Date(endIso);
   const startDate = formatDate(start, options);
   const sameDay = toDateIso(start) === toDateIso(end);
-  if (allDay) return i18n.t('events:allDayRange', { range: sameDay ? startDate : `${startDate} – ${formatDate(end, options)}` });
+  if (allDay)
+    return i18n.t('events:allDayRange', {
+      range: sameDay ? startDate : `${startDate} – ${formatDate(end, options)}`,
+    });
   return sameDay
     ? `${startDate} ${formatTime(startIso)} – ${formatTime(endIso)}`
     : `${startDate} ${formatTime(startIso)} – ${formatDate(end, options)} ${formatTime(endIso)}`;
@@ -125,7 +144,9 @@ export function formatDateRange(startIso: string, endIso: string, allDay: boolea
 export function formatTimeRange(startIso: string, endIso: string, allDay: boolean): string {
   const sameDay = toDateIso(new Date(startIso)) === toDateIso(new Date(endIso));
   if (allDay) return sameDay ? i18n.t('events:allDay') : formatDateRange(startIso, endIso, true);
-  return sameDay ? `${formatTime(startIso)}–${formatTime(endIso)}` : formatDateRange(startIso, endIso, false);
+  return sameDay
+    ? `${formatTime(startIso)}–${formatTime(endIso)}`
+    : formatDateRange(startIso, endIso, false);
 }
 
 export function today(): Date {

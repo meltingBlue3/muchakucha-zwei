@@ -59,17 +59,21 @@ async function login(
     process.env.WEB_ORIGIN = productionOrigin;
   }
   try {
-    const response = await application.getHttpAdapter().getInstance().inject({
-      method: 'POST',
-      url: '/api/v1/auth/login',
-      headers: {
-        'content-type': 'application/json',
-        ...(options.origin ? { origin: options.origin } : {}),
-      },
-      payload: body,
-      remoteAddress: options.remoteAddress
-        ?? `127.20.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
-    });
+    const response = await application
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'POST',
+        url: '/api/v1/auth/login',
+        headers: {
+          'content-type': 'application/json',
+          ...(options.origin ? { origin: options.origin } : {}),
+        },
+        payload: body,
+        remoteAddress:
+          options.remoteAddress ??
+          `127.20.${Math.floor(requestAddress / 250)}.${(requestAddress++ % 250) + 1}`,
+      });
     return response;
   } finally {
     if (options.production) {
@@ -105,31 +109,50 @@ describe('login API contract', () => {
     const first = await login({ username: 'VERIFIED', password, platform: 'native' });
     const second = await login({ username: 'verified', password, platform: 'native' });
     expect([first.statusCode, second.statusCode]).toEqual([200, 200]);
-    expect(first.json()).toMatchObject({ accessToken: expect.any(String), refreshToken: expect.any(String) });
-    expect(second.json()).toMatchObject({ accessToken: expect.any(String), refreshToken: expect.any(String) });
+    expect(first.json()).toMatchObject({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
+    expect(second.json()).toMatchObject({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String),
+    });
     expect(second.json().refreshToken).not.toBe(first.json().refreshToken);
 
     await withDatabase(async (client) => {
       const sessions = await client.query<{ count: string }>(
-        `SELECT count(*)::text AS count FROM "AuthSession" WHERE "user_id" = $1`, [userId],
+        `SELECT count(*)::text AS count FROM "AuthSession" WHERE "user_id" = $1`,
+        [userId],
       );
       const tokens = await client.query<{ token_hash: string }>(
         `SELECT "token_hash" FROM "RefreshToken" ORDER BY "created_at"`,
       );
       expect(sessions.rows[0]!.count).toBe('2');
       expect(tokens.rows).toHaveLength(2);
-      expect(tokens.rows.map(({ token_hash }) => token_hash.trim())).toEqual(expect.arrayContaining([
-        createHash('sha256').update(first.json().refreshToken).digest('hex'),
-        createHash('sha256').update(second.json().refreshToken).digest('hex'),
-      ]));
-      expect(tokens.rows.map(({ token_hash }) => token_hash)).not.toContain(first.json().refreshToken);
+      expect(tokens.rows.map(({ token_hash }) => token_hash.trim())).toEqual(
+        expect.arrayContaining([
+          createHash('sha256').update(first.json().refreshToken).digest('hex'),
+          createHash('sha256').update(second.json().refreshToken).digest('hex'),
+        ]),
+      );
+      expect(tokens.rows.map(({ token_hash }) => token_hash)).not.toContain(
+        first.json().refreshToken,
+      );
     });
   });
 
   test('uses the same generic invalid-credentials response for unknown username and wrong password', async () => {
     await insertUser('verified');
-    const unknown = await login({ username: 'unknown', password: 'wrong password', platform: 'native' });
-    const wrong = await login({ username: 'verified', password: 'wrong password', platform: 'native' });
+    const unknown = await login({
+      username: 'unknown',
+      password: 'wrong password',
+      platform: 'native',
+    });
+    const wrong = await login({
+      username: 'verified',
+      password: 'wrong password',
+      platform: 'native',
+    });
     expect([unknown.statusCode, wrong.statusCode]).toEqual([401, 401]);
     expect(wrong.json().error).toEqual(unknown.json().error);
     expect(wrong.json().error.code).toBe('INVALID_CREDENTIALS');
@@ -140,7 +163,9 @@ describe('login API contract', () => {
     const response = await login({ username: 'verified', password, platform: 'native' });
     const { accessToken } = response.json() as { accessToken: string };
     const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256' } });
-    const header = JSON.parse(Buffer.from(accessToken.split('.')[0]!, 'base64url').toString('utf8')) as Record<string, unknown>;
+    const header = JSON.parse(
+      Buffer.from(accessToken.split('.')[0]!, 'base64url').toString('utf8'),
+    ) as Record<string, unknown>;
     const claims = jwt.verify<Record<string, unknown>>(accessToken, {
       secret: accessSecret,
       algorithms: ['HS256'],
@@ -150,8 +175,12 @@ describe('login API contract', () => {
     expect(claims.sub).toBe(userId);
     expect(typeof claims.sid).toBe('string');
     expect((claims.exp as number) - (claims.iat as number)).toBe(15 * 60);
-    expect(() => jwt.verify(accessToken, { secret: `${accessSecret}-wrong`, algorithms: ['HS256'] })).toThrow();
-    expect(() => jwt.verify(accessToken, { secret: accessSecret, algorithms: ['HS384'] })).toThrow();
+    expect(() =>
+      jwt.verify(accessToken, { secret: `${accessSecret}-wrong`, algorithms: ['HS256'] }),
+    ).toThrow();
+    expect(() =>
+      jwt.verify(accessToken, { secret: accessSecret, algorithms: ['HS384'] }),
+    ).toThrow();
   });
 
   test('access guard accepts an active signed session and rejects it after targeted revocation', async () => {
@@ -172,7 +201,10 @@ describe('login API contract', () => {
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(request.auth).toMatchObject({ sub: expect.any(String), sid: expect.any(String) });
     await withDatabase(async (client) => {
-      await client.query(`UPDATE "AuthSession" SET "revoked_at" = CURRENT_TIMESTAMP WHERE "id" = $1`, [request.auth!.sid]);
+      await client.query(
+        `UPDATE "AuthSession" SET "revoked_at" = CURRENT_TIMESTAMP WHERE "id" = $1`,
+        [request.auth!.sid],
+      );
     });
     await expect(guard.canActivate(context)).rejects.toMatchObject({ status: 401 });
   });

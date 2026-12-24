@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import {
@@ -33,15 +43,25 @@ export class RemindersController {
   @Put('users/me/reminder-settings')
   @ApiOperation({ operationId: 'updateReminderSettings' })
   @ApiOkResponse({ type: ReminderSettingsDto })
-  updateSettings(@Req() request: AuthenticatedRequest, @Body() body: UpdateReminderSettingsDto): Promise<ReminderSettingsDto> {
+  updateSettings(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: UpdateReminderSettingsDto,
+  ): Promise<ReminderSettingsDto> {
     return this.reminders.updateSettings(request.auth.sub, body);
   }
 
   @Get('users/me/reminders')
   @ApiOperation({ operationId: 'listUpcomingReminders' })
-  @ApiQuery({ name: 'timeZone', required: true, description: 'IANA time zone of the device, e.g. Asia/Shanghai.' })
+  @ApiQuery({
+    name: 'timeZone',
+    required: true,
+    description: 'IANA time zone of the device, e.g. Asia/Shanghai.',
+  })
   @ApiOkResponse({ type: UpcomingReminderListDto })
-  upcoming(@Req() request: AuthenticatedRequest, @Query('timeZone') timeZone?: string): Promise<UpcomingReminderListDto> {
+  upcoming(
+    @Req() request: AuthenticatedRequest,
+    @Query('timeZone') timeZone?: string,
+  ): Promise<UpcomingReminderListDto> {
     return this.reminders.upcoming(request.auth.sub, timeZone);
   }
 

@@ -117,9 +117,7 @@ describe('formatRuleRow — kind label and accessible name', () => {
 
     expect(formatted.kindLabel).toBe('任务');
     expect(formatted.accessibilityLabel.startsWith('任务')).toBe(true);
-    expect(formatted.accessibilityLabel).toBe(
-      '任务重复安排：倒垃圾，每周二、四、六重复，永不结束',
-    );
+    expect(formatted.accessibilityLabel).toBe('任务重复安排：倒垃圾，每周二、四、六重复，永不结束');
   });
 
   test('labels an event rule and leads its accessible name with that word', () => {

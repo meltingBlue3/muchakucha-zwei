@@ -12,7 +12,9 @@ describe('RecurrenceScheduler', () => {
     vi.useFakeTimers();
     vi.stubEnv('NODE_ENV', 'production');
     const materializeAllDue = vi.fn().mockResolvedValue(undefined);
-    const scheduler = new RecurrenceScheduler({ materializeAllDue } as unknown as RecurrenceMaterializerService);
+    const scheduler = new RecurrenceScheduler({
+      materializeAllDue,
+    } as unknown as RecurrenceMaterializerService);
 
     scheduler.onApplicationBootstrap();
     expect(materializeAllDue).toHaveBeenCalledTimes(1);

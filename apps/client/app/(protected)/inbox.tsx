@@ -14,16 +14,33 @@ export default function InboxRoute() {
   const { t } = useTranslation(['inbox', 'profile']);
   const { refreshHouseholds, switchHousehold } = useHouseholdContext();
   const getAccessToken = useCallback(() => sessionTransport.getAccessToken(), []);
-  const onAccepted = useCallback(async (household: GetHouseholdResponseDto) => {
-    await refreshHouseholds();
-    await switchHousehold(household.id);
-    router.replace(`/households/${household.id}`);
-  }, [refreshHouseholds, switchHousehold]);
+  const onAccepted = useCallback(
+    async (household: GetHouseholdResponseDto) => {
+      await refreshHouseholds();
+      await switchHousehold(household.id);
+      router.replace(`/households/${household.id}`);
+    },
+    [refreshHouseholds, switchHousehold],
+  );
   const inbox = useInbox({ api: sessionApiClient, getAccessToken, onAccepted });
-  return <AccountScreen accessibilityLabel={t('profile:links.inbox.label')} showInbox={false} refreshing={inbox.loading} onRefresh={() => { void inbox.reload(); }}>
-    <Stack>
-      <PageIntro title={t('profile:links.inbox.label')} {...(!inbox.loading && inbox.messages.length ? { subtitle: t('pendingCount', { count: inbox.messages.length }) } : {})} />
-      <InboxList {...inbox} />
-    </Stack>
-  </AccountScreen>;
+  return (
+    <AccountScreen
+      accessibilityLabel={t('profile:links.inbox.label')}
+      showInbox={false}
+      refreshing={inbox.loading}
+      onRefresh={() => {
+        void inbox.reload();
+      }}
+    >
+      <Stack>
+        <PageIntro
+          title={t('profile:links.inbox.label')}
+          {...(!inbox.loading && inbox.messages.length
+            ? { subtitle: t('pendingCount', { count: inbox.messages.length }) }
+            : {})}
+        />
+        <InboxList {...inbox} />
+      </Stack>
+    </AccountScreen>
+  );
 }

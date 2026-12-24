@@ -8,7 +8,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 let app: NestFastifyApplication;
 let passwordHash: string;
@@ -58,19 +61,19 @@ async function insertActor(
   };
 }
 
-async function createHouseholdViaApi(
-  accessToken: string,
-  name: string,
-): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-    },
-    payload: { name },
-  });
+async function createHouseholdViaApi(accessToken: string, name: string): Promise<string> {
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+      },
+      payload: { name },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json();
   const household = body as { id: string };
@@ -91,15 +94,15 @@ async function addMemberViaDb(
   });
 }
 
-async function getHousehold(
-  accessToken: string,
-  householdId: string,
-) {
-  return app.getHttpAdapter().getInstance().inject({
-    method: 'GET',
-    url: `/api/v1/households/${encodeURIComponent(householdId)}`,
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+async function getHousehold(accessToken: string, householdId: string) {
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'GET',
+      url: `/api/v1/households/${encodeURIComponent(householdId)}`,
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
 }
 
 beforeAll(async () => {
@@ -175,7 +178,8 @@ describe('household roster API contract', () => {
     const response = await getHousehold(owner.accessToken, householdId);
     expect(response.statusCode).toBe(200);
     const body = response.json();
-    const members: Array<{ role: string; isCurrentUser: boolean; displayName: string }> = body.members;
+    const members: Array<{ role: string; isCurrentUser: boolean; displayName: string }> =
+      body.members;
 
     // Total order: OWNER -> ADMIN -> MEMBER; current user first within role.
     expect(members[0]!.role).toBe('OWNER');
@@ -193,7 +197,8 @@ describe('household roster API contract', () => {
     const response = await getHousehold(admin.accessToken, householdId);
     expect(response.statusCode).toBe(200);
     const body = response.json();
-    const members: Array<{ role: string; isCurrentUser: boolean; displayName: string }> = body.members;
+    const members: Array<{ role: string; isCurrentUser: boolean; displayName: string }> =
+      body.members;
 
     // First should be owner (role takes priority).
     expect(members[0]!.role).toBe('OWNER');
@@ -228,10 +233,9 @@ describe('household roster API contract', () => {
   test('rejects a household with no ownerMembershipId as inconsistent', async () => {
     // Directly nullify the ownerMembershipId to simulate inconsistency.
     await withDatabase(async (client) => {
-      await client.query(
-        `UPDATE "households" SET "owner_membership_id" = NULL WHERE "id" = $1`,
-        [householdId],
-      );
+      await client.query(`UPDATE "households" SET "owner_membership_id" = NULL WHERE "id" = $1`, [
+        householdId,
+      ]);
     });
 
     const response = await getHousehold(owner.accessToken, householdId);
@@ -262,16 +266,24 @@ describe('household roster API contract', () => {
 
   test('requires a valid active access-token session', async () => {
     // No auth header.
-    const missing = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}`,
-    });
+    const missing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}`,
+      });
     // Non-existent subject.
-    const nonexistent = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}`,
-      headers: { authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}` },
-    });
+    const nonexistent = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}`,
+        headers: {
+          authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
+        },
+      });
     expect([missing.statusCode, nonexistent.statusCode]).toEqual([401, 401]);
   });
 });
@@ -296,20 +308,19 @@ describe('household rename API contract', () => {
     await addMemberViaDb(householdId, member, 'MEMBER');
   });
 
-  async function renameHousehold(
-    accessToken: string,
-    id: string,
-    name: string,
-  ) {
-    return app.getHttpAdapter().getInstance().inject({
-      method: 'PATCH',
-      url: `/api/v1/households/${encodeURIComponent(id)}`,
-      headers: {
-        authorization: `Bearer ${accessToken}`,
-        'content-type': 'application/json',
-      },
-      payload: { name },
-    });
+  async function renameHousehold(accessToken: string, id: string, name: string) {
+    return app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'PATCH',
+        url: `/api/v1/households/${encodeURIComponent(id)}`,
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/json',
+        },
+        payload: { name },
+      });
   }
 
   test('allows the owner to rename the household', async () => {
@@ -373,10 +384,9 @@ describe('household rename API contract', () => {
 
   test('rejects rename on a household with null ownerMembershipId', async () => {
     await withDatabase(async (client) => {
-      await client.query(
-        `UPDATE "households" SET "owner_membership_id" = NULL WHERE "id" = $1`,
-        [householdId],
-      );
+      await client.query(`UPDATE "households" SET "owner_membership_id" = NULL WHERE "id" = $1`, [
+        householdId,
+      ]);
     });
 
     // The actor is still a member but ownerMembershipId is null — service returns null.
@@ -386,21 +396,27 @@ describe('household rename API contract', () => {
   });
 
   test('requires a valid active access-token session', async () => {
-    const missing = await app.getHttpAdapter().getInstance().inject({
-      method: 'PATCH',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}`,
-      headers: { 'content-type': 'application/json' },
-      payload: { name: '无权限' },
-    });
-    const nonexistent = await app.getHttpAdapter().getInstance().inject({
-      method: 'PATCH',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}`,
-      headers: {
-        authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
-        'content-type': 'application/json',
-      },
-      payload: { name: '假session' },
-    });
+    const missing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'PATCH',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}`,
+        headers: { 'content-type': 'application/json' },
+        payload: { name: '无权限' },
+      });
+    const nonexistent = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'PATCH',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}`,
+        headers: {
+          authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
+          'content-type': 'application/json',
+        },
+        payload: { name: '假session' },
+      });
     expect([missing.statusCode, nonexistent.statusCode]).toEqual([401, 401]);
   });
 });
@@ -410,7 +426,9 @@ describe('household path ids', () => {
     const owner = await insertActor('path-owner', '家主');
     const householdId = await createHouseholdViaApi(owner.accessToken, '路径检查');
     const successor = { successorMembershipId: randomUUID() };
-    const cases: Array<[method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: unknown]> = [
+    const cases: Array<
+      [method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: unknown]
+    > = [
       ['GET', '/households/not-a-uuid'],
       ['PATCH', '/households/not-a-uuid', { name: '不应保存' }],
       ['POST', '/households/not-a-uuid/invitations', { username: 'someone' }],
@@ -423,15 +441,18 @@ describe('household path ids', () => {
       ['POST', '/households/not-a-uuid/ownership/leave', successor],
     ];
     for (const [method, path, payload] of cases) {
-      const response = await app.getHttpAdapter().getInstance().inject({
-        method,
-        url: `/api/v1${path}`,
-        headers: {
-          authorization: `Bearer ${owner.accessToken}`,
-          ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
-        },
-        ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
-      });
+      const response = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method,
+          url: `/api/v1${path}`,
+          headers: {
+            authorization: `Bearer ${owner.accessToken}`,
+            ...(payload === undefined ? {} : { 'content-type': 'application/json' }),
+          },
+          ...(payload === undefined ? {} : { payload: payload as Record<string, unknown> }),
+        });
       expect({ method, path, status: response.statusCode }).toEqual({ method, path, status: 400 });
     }
     expect((await getHousehold(owner.accessToken, householdId)).json().name).toBe('路径检查');

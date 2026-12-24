@@ -26,22 +26,41 @@ import { ageOn, birthdayDateOf } from './birthday-dates';
 const DAY_MS = 86_400_000;
 
 function daysUntil(nextIso: string, todayIso: string): number {
-  return Math.round((Date.parse(`${nextIso}T12:00:00Z`) - Date.parse(`${todayIso}T12:00:00Z`)) / DAY_MS);
+  return Math.round(
+    (Date.parse(`${nextIso}T12:00:00Z`) - Date.parse(`${todayIso}T12:00:00Z`)) / DAY_MS,
+  );
 }
 
 /** 今天, 明天, or 12 天后. */
 function countdown(days: number): string {
-  return days === 0 ? i18n.t('birthdays:countdown.today') : days === 1 ? i18n.t('birthdays:countdown.tomorrow') : i18n.t('birthdays:countdown.days', { count: days });
+  return days === 0
+    ? i18n.t('birthdays:countdown.today')
+    : days === 1
+      ? i18n.t('birthdays:countdown.tomorrow')
+      : i18n.t('birthdays:countdown.days', { count: days });
 }
 
 /** The wide table's column titles, lined up with the text of the rows below. */
 function BirthdayColumns() {
   const { t } = useTranslation('birthdays');
-  const caption = (label: string, style: { flex: number } | { width: number; textAlign: 'right' }) => (
-    <Text variant="caption" color="inkFaint" style={[style, { fontWeight: '400' }]}>{label}</Text>
+  const caption = (
+    label: string,
+    style: { flex: number } | { width: number; textAlign: 'right' },
+  ) => (
+    <Text variant="caption" color="inkFaint" style={[style, { fontWeight: '400' }]}>
+      {label}
+    </Text>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4], height: theme.layout.desktopControl + theme.spacing[1], paddingHorizontal: theme.spacing[5] }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.spacing[4],
+        height: theme.layout.desktopControl + theme.spacing[1],
+        paddingHorizontal: theme.spacing[5],
+      }}
+    >
       {caption(t('columns.name'), { flex: 1 })}
       {caption(t('columns.birthday'), { flex: 1 })}
       {caption(t('columns.age'), { width: theme.layout.birthdayAgeColumn, textAlign: 'right' })}
@@ -50,7 +69,19 @@ function BirthdayColumns() {
   );
 }
 
-function BirthdayRow({ rule, todayIso, selected, desktop, onPress }: { rule: RecurrenceRuleListItemDto; todayIso: string; selected: boolean; desktop: boolean; onPress(): void }) {
+function BirthdayRow({
+  rule,
+  todayIso,
+  selected,
+  desktop,
+  onPress,
+}: {
+  rule: RecurrenceRuleListItemDto;
+  todayIso: string;
+  selected: boolean;
+  desktop: boolean;
+  onPress(): void;
+}) {
   const { t } = useTranslation('birthdays');
   const next = rule.nextOccurrenceDate!;
   const years = ageOn(rule, next);
@@ -60,17 +91,36 @@ function BirthdayRow({ rule, todayIso, selected, desktop, onPress }: { rule: Rec
   const days = daysUntil(next, todayIso);
   const soon = countdown(days);
   const today = days === 0;
-  const accessibilityLabel = age === null
-    ? t('row', { title: rule.title, date, when, soon })
-    : t('rowWithAge', { title: rule.title, date, when, soon, age });
+  const accessibilityLabel =
+    age === null
+      ? t('row', { title: rule.title, date, when, soon })
+      : t('rowWithAge', { title: rule.title, date, when, soon, age });
   if (desktop) {
     return (
       <ListRow accessibilityLabel={accessibilityLabel} selected={selected} onPress={onPress}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[4] }}>
-          <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flex: 1 }}>{rule.title}</Text>
-          <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>{date}</Text>
-          <Text variant="time" color="inkMuted" numberOfLines={1} style={{ width: theme.layout.birthdayAgeColumn, textAlign: 'right' }}>{age ?? '—'}</Text>
-          <Text variant="time" color={today ? 'accent' : 'inkMuted'} numberOfLines={1} style={{ width: theme.layout.birthdayNextColumn, textAlign: 'right' }}>{today ? soon : `${when} · ${soon}`}</Text>
+          <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flex: 1 }}>
+            {rule.title}
+          </Text>
+          <Text variant="meta" numberOfLines={1} style={{ flex: 1 }}>
+            {date}
+          </Text>
+          <Text
+            variant="time"
+            color="inkMuted"
+            numberOfLines={1}
+            style={{ width: theme.layout.birthdayAgeColumn, textAlign: 'right' }}
+          >
+            {age ?? '—'}
+          </Text>
+          <Text
+            variant="time"
+            color={today ? 'accent' : 'inkMuted'}
+            numberOfLines={1}
+            style={{ width: theme.layout.birthdayNextColumn, textAlign: 'right' }}
+          >
+            {today ? soon : `${when} · ${soon}`}
+          </Text>
         </View>
       </ListRow>
     );
@@ -80,12 +130,18 @@ function BirthdayRow({ rule, todayIso, selected, desktop, onPress }: { rule: Rec
       accessibilityLabel={accessibilityLabel}
       selected={selected}
       onPress={onPress}
-      trailing={<View style={{ alignItems: 'flex-end' }}>
-        <Text variant="bodySm" color={today ? 'accent' : 'ink'}>{soon}</Text>
-        {age === null ? null : <Text variant="meta">{age}</Text>}
-      </View>}
+      trailing={
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text variant="bodySm" color={today ? 'accent' : 'ink'}>
+            {soon}
+          </Text>
+          {age === null ? null : <Text variant="meta">{age}</Text>}
+        </View>
+      }
     >
-      <Text variant="body" numberOfLines={1}>{rule.title}</Text>
+      <Text variant="body" numberOfLines={1}>
+        {rule.title}
+      </Text>
       <Text variant="meta" numberOfLines={1}>{`${date} · ${when}`}</Text>
     </ListRow>
   );
@@ -116,16 +172,26 @@ export default function BirthdayListScreen() {
   const fetchBirthdays = useCallback(async () => {
     if (householdId === undefined || householdId === null || householdId === '') return;
     const request = ++requestGeneration.current;
-    if (loadedHousehold.current !== householdId) { setLoading(true); setBirthdays([]); }
+    if (loadedHousehold.current !== householdId) {
+      setLoading(true);
+      setBirthdays([]);
+    }
     setError(null);
     try {
       const token = await sessionTransport.getAccessToken();
       if (request !== requestGeneration.current) return;
-      if (token === null) { setError('auth:errors.sessionExpired'); return; }
+      if (token === null) {
+        setError('auth:errors.sessionExpired');
+        return;
+      }
       const result = await sessionApiClient.listRecurrenceRules(token, householdId);
       if (request !== requestGeneration.current) return;
       // The server lists rules by their next occurrence; an ended series has none.
-      setBirthdays(result.rules.filter(rule => rule.occasion === 'birthday' && rule.nextOccurrenceDate !== null));
+      setBirthdays(
+        result.rules.filter(
+          (rule) => rule.occasion === 'birthday' && rule.nextOccurrenceDate !== null,
+        ),
+      );
       loadedHousehold.current = householdId;
     } catch {
       if (request === requestGeneration.current) setError('list.loadError');
@@ -134,10 +200,14 @@ export default function BirthdayListScreen() {
     }
   }, [householdId]);
 
-  useFocusEffect(useCallback(() => {
-    void fetchBirthdays();
-    return () => { requestGeneration.current++; };
-  }, [fetchBirthdays]));
+  useFocusEffect(
+    useCallback(() => {
+      void fetchBirthdays();
+      return () => {
+        requestGeneration.current++;
+      };
+    }, [fetchBirthdays]),
+  );
 
   // A birthday's rule saved or ended in the pane beside the list.
   useContentChanges(householdId, fetchBirthdays);
@@ -156,25 +226,52 @@ export default function BirthdayListScreen() {
 
   const loaded = !loading && error === null;
   return (
-    <HouseholdScreen active="birthdays" subpage accessibilityLabel={t('title')} width="reading" refreshing={refreshing} onRefresh={handleRefresh} floatingAction={<FloatingCreateButton label={t('add')} onPress={addBirthday} />}>
+    <HouseholdScreen
+      active="birthdays"
+      subpage
+      accessibilityLabel={t('title')}
+      width="reading"
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      floatingAction={<FloatingCreateButton label={t('add')} onPress={addBirthday} />}
+    >
       <Stack gap={desktop ? 0 : 5}>
-        <PageIntro title={t('title')} subtitle={desktop ? (loaded ? t('list.sortedCount', { count: birthdays.length }) : t('list.sorted')) : t('list.sortedDetail')} />
+        <PageIntro
+          title={t('title')}
+          subtitle={
+            desktop
+              ? loaded
+                ? t('list.sortedCount', { count: birthdays.length })
+                : t('list.sorted')
+              : t('list.sortedDetail')
+          }
+        />
         {loading ? <ListSkeleton label={t('list.loading')} rows={4} trailing /> : null}
-        {error !== null ? <LoadError message={t(error)} onRetry={() => void fetchBirthdays()} retryAccessibilityLabel={t('list.retryLoad')} /> : null}
+        {error !== null ? (
+          <LoadError
+            message={t(error)}
+            onRetry={() => void fetchBirthdays()}
+            retryAccessibilityLabel={t('list.retryLoad')}
+          />
+        ) : null}
         {loaded && birthdays.length === 0 ? (
           <EmptyState title={t('list.emptyTitle')} message={t('list.emptyMessage')} />
         ) : null}
         {birthdays.length ? (
           <ListGroup flush>
             {desktop ? <BirthdayColumns /> : null}
-            {birthdays.map(rule => (
+            {birthdays.map((rule) => (
               <BirthdayRow
                 key={rule.id}
                 rule={rule}
                 todayIso={todayIso}
                 selected={rule.id === openRuleId}
                 desktop={desktop}
-                onPress={() => openResource(`/households/${encodeURIComponent(householdId!)}/recurrence-rules/${encodeURIComponent(rule.id)}`)}
+                onPress={() =>
+                  openResource(
+                    `/households/${encodeURIComponent(householdId!)}/recurrence-rules/${encodeURIComponent(rule.id)}`,
+                  )
+                }
               />
             ))}
           </ListGroup>

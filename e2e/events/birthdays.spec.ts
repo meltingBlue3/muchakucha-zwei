@@ -13,10 +13,18 @@ const password = 'correct horse battery staple 2026';
 const DAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'] as const;
 
 type TestAccount = { username: string; accessToken: string };
-type RuleItem = { title: string; occasion: string | null; lunar: { month: number; day: number } | null; birthYear: number | null; startsOn: string; nextOccurrenceDate: string | null };
+type RuleItem = {
+  title: string;
+  occasion: string | null;
+  lunar: { month: number; day: number } | null;
+  birthYear: number | null;
+  startsOn: string;
+  nextOccurrenceDate: string | null;
+};
 
 const pad = (value: number) => String(value).padStart(2, '0');
-const isoOf = (date: { year: number; month: number; day: number }) => `${date.year}-${pad(date.month)}-${pad(date.day)}`;
+const isoOf = (date: { year: number; month: number; day: number }) =>
+  `${date.year}-${pad(date.month)}-${pad(date.day)}`;
 
 function localToday(): string {
   const now = new Date();
@@ -38,7 +46,7 @@ function nextTenthMonthFifteenth(): { date: string; lunarYear: number } {
 function nextDecemberFourth(): string {
   const today = localToday();
   const year = Number(today.slice(0, 4));
-  return [`${year}-12-04`, `${year + 1}-12-04`].find(date => date >= today)!;
+  return [`${year}-12-04`, `${year + 1}-12-04`].find((date) => date >= today)!;
 }
 
 /** 「11月23日周一」, with the year when it is not this one, as the app formats dates. */
@@ -59,7 +67,10 @@ async function prepareAccount(): Promise<TestAccount> {
       body: JSON.stringify({ username, confirmPassword: password, password, platform: 'web' }),
     });
     expect(registered.status).toBe(202);
-    await database.query(`UPDATE "User" SET "display_name" = $2 WHERE "username_canonical" = lower($1)`, [username, '生日测试']);
+    await database.query(
+      `UPDATE "User" SET "display_name" = $2 WHERE "username_canonical" = lower($1)`,
+      [username, '生日测试'],
+    );
     const login = await fetch(`${API_ORIGIN}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: WEB_ORIGIN },
@@ -72,10 +83,18 @@ async function prepareAccount(): Promise<TestAccount> {
   }
 }
 
-async function api<T>(token: string, method: string, path: string, body?: unknown): Promise<{ status: number; body: T }> {
+async function api<T>(
+  token: string,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; body: T }> {
   const response = await fetch(`${API_ORIGIN}${path}`, {
     method,
-    headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: response.status, body: (await response.json()) as T };
@@ -83,9 +102,16 @@ async function api<T>(token: string, method: string, path: string, body?: unknow
 
 async function startHousehold(page: Page): Promise<{ account: TestAccount; householdId: string }> {
   const account = await prepareAccount();
-  const created = await api<{ id: string }>(account.accessToken, 'POST', '/api/v1/households', { name: '生日测试之家' });
+  const created = await api<{ id: string }>(account.accessToken, 'POST', '/api/v1/households', {
+    name: '生日测试之家',
+  });
   expect(created.status).toBe(201);
-  await loginUsernameFixture(page, account.username, password, `/households/${created.body.id}/birthdays`);
+  await loginUsernameFixture(
+    page,
+    account.username,
+    password,
+    `/households/${created.body.id}/birthdays`,
+  );
   return { account, householdId: created.body.id };
 }
 
@@ -93,7 +119,8 @@ async function startHousehold(page: Page): Promise<{ account: TestAccount; house
 async function addMomsBirthdays(page: Page) {
   await page.getByRole('button', { name: '添加生日' }).click();
   // The form is a side pane on a wide screen and a dialog on a phone; its date step takes the window's place and name.
-  const role = (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' as const : 'dialog' as const;
+  const role =
+    (page.viewportSize()?.width ?? 0) >= 1024 ? ('region' as const) : ('dialog' as const);
   const form = page.getByRole(role, { name: '添加生日' });
   await expect(form).toBeVisible();
   await form.getByLabel('谁的生日').fill('妈妈');
@@ -113,11 +140,16 @@ async function addMomsBirthdays(page: Page) {
   await expect(form).toBeHidden();
 }
 
-for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
   test.describe(`at ${viewport.width}px`, () => {
     test.use({ viewport });
 
-    test('one entry saves a lunar birthday and its Gregorian one, listed by the next date with ages', async ({ page }) => {
+    test('one entry saves a lunar birthday and its Gregorian one, listed by the next date with ages', async ({
+      page,
+    }) => {
       const { account, householdId } = await startHousehold(page);
       await expect(page.getByText('记下家人的生日')).toBeVisible();
       await addMomsBirthdays(page);
@@ -126,8 +158,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       const solar = nextDecemberFourth();
       const lunarAge = lunar.lunarYear - 1968;
       const solarAge = Number(solar.slice(0, 4)) - 1968;
-      const lunarRow = page.getByRole('button', { name: new RegExp(`^妈妈的农历生日，农历十月十五 · ${shortDate(lunar.date)}，.*${lunarAge} 岁$`) });
-      const solarRow = page.getByRole('button', { name: new RegExp(`^妈妈的生日，每年 12月4日 · ${shortDate(solar)}，.*${solarAge} 岁$`) });
+      const lunarRow = page.getByRole('button', {
+        name: new RegExp(
+          `^妈妈的农历生日，农历十月十五 · ${shortDate(lunar.date)}，.*${lunarAge} 岁$`,
+        ),
+      });
+      const solarRow = page.getByRole('button', {
+        name: new RegExp(`^妈妈的生日，每年 12月4日 · ${shortDate(solar)}，.*${solarAge} 岁$`),
+      });
       await expect(lunarRow).toBeVisible();
       await expect(solarRow).toBeVisible();
       // Soonest first.
@@ -136,18 +174,56 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
       expect(lunarTop < solarTop).toBe(lunar.date < solar);
 
       // What the server stored: two yearly birthday series, both tagged with the household's birthday label.
-      const rules = await api<{ rules: RuleItem[] }>(account.accessToken, 'GET', `/api/v1/households/${householdId}/recurrence-rules`);
-      expect(rules.body.rules.map(rule => [rule.title, rule.occasion, rule.lunar, rule.birthYear, rule.nextOccurrenceDate]).sort()).toEqual([
-        ['妈妈的农历生日', 'birthday', { month: 10, day: 15 }, 1968, lunar.date],
-        ['妈妈的生日', 'birthday', null, 1968, solar],
-      ].sort());
+      const rules = await api<{ rules: RuleItem[] }>(
+        account.accessToken,
+        'GET',
+        `/api/v1/households/${householdId}/recurrence-rules`,
+      );
+      expect(
+        rules.body.rules
+          .map((rule) => [
+            rule.title,
+            rule.occasion,
+            rule.lunar,
+            rule.birthYear,
+            rule.nextOccurrenceDate,
+          ])
+          .sort(),
+      ).toEqual(
+        [
+          ['妈妈的农历生日', 'birthday', { month: 10, day: 15 }, 1968, lunar.date],
+          ['妈妈的生日', 'birthday', null, 1968, solar],
+        ].sort(),
+      );
 
       const [lunarEvents, solarEvents] = await Promise.all([
-        api<{ events: Array<{ title: string; labels: Array<{ name: string; systemKey: string | null }> }> }>(account.accessToken, 'GET', `/api/v1/households/${householdId}/events?expandRecurring=true&startDate=${lunar.date}&endDate=${lunar.date}`),
-        api<{ events: Array<{ title: string; labels: Array<{ name: string; systemKey: string | null }> }> }>(account.accessToken, 'GET', `/api/v1/households/${householdId}/events?expandRecurring=true&startDate=${solar}&endDate=${solar}`),
+        api<{
+          events: Array<{
+            title: string;
+            labels: Array<{ name: string; systemKey: string | null }>;
+          }>;
+        }>(
+          account.accessToken,
+          'GET',
+          `/api/v1/households/${householdId}/events?expandRecurring=true&startDate=${lunar.date}&endDate=${lunar.date}`,
+        ),
+        api<{
+          events: Array<{
+            title: string;
+            labels: Array<{ name: string; systemKey: string | null }>;
+          }>;
+        }>(
+          account.accessToken,
+          'GET',
+          `/api/v1/households/${householdId}/events?expandRecurring=true&startDate=${solar}&endDate=${solar}`,
+        ),
       ]);
-      expect(lunarEvents.body.events.find(event => event.title === '妈妈的农历生日')?.labels).toEqual([expect.objectContaining({ name: '生日', systemKey: 'birthday' })]);
-      expect(solarEvents.body.events.find(event => event.title === '妈妈的生日')?.labels).toEqual([expect.objectContaining({ name: '生日', systemKey: 'birthday' })]);
+      expect(
+        lunarEvents.body.events.find((event) => event.title === '妈妈的农历生日')?.labels,
+      ).toEqual([expect.objectContaining({ name: '生日', systemKey: 'birthday' })]);
+      expect(solarEvents.body.events.find((event) => event.title === '妈妈的生日')?.labels).toEqual(
+        [expect.objectContaining({ name: '生日', systemKey: 'birthday' })],
+      );
     });
   });
 }
@@ -155,7 +231,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 test.describe('in the calendar', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test('shows lunar dates until they are turned off, and a birthday with its lunar date and age', async ({ page }) => {
+  test('shows lunar dates until they are turned off, and a birthday with its lunar date and age', async ({
+    page,
+  }) => {
     const { householdId } = await startHousehold(page);
     await addMomsBirthdays(page);
     const lunar = nextTenthMonthFifteenth();
@@ -172,19 +250,35 @@ test.describe('in the calendar', () => {
 
     // Open the month of the lunar birthday and its day.
     const target = new Date(`${lunar.date}T12:00:00`);
-    while (!(await page.getByText(`${target.getFullYear()}年${target.getMonth() + 1}月`, { exact: true }).isVisible())) {
+    while (
+      !(await page
+        .getByText(`${target.getFullYear()}年${target.getMonth() + 1}月`, { exact: true })
+        .isVisible())
+    ) {
       await page.getByRole('button', { name: '下一个月' }).click();
     }
-    await grid.getByRole('button', { name: new RegExp(`^${target.getFullYear()}年${target.getMonth() + 1}月${target.getDate()}日`) }).click();
-    await expect(pane.getByRole('button', { name: '日程：妈妈的农历生日', exact: true })).toBeVisible();
-    await expect(pane.getByText(`全天 · 农历十月十五 · ${lunar.lunarYear - 1968} 岁 · 生日`)).toBeVisible();
+    await grid
+      .getByRole('button', {
+        name: new RegExp(
+          `^${target.getFullYear()}年${target.getMonth() + 1}月${target.getDate()}日`,
+        ),
+      })
+      .click();
+    await expect(
+      pane.getByRole('button', { name: '日程：妈妈的农历生日', exact: true }),
+    ).toBeVisible();
+    await expect(
+      pane.getByText(`全天 · 农历十月十五 · ${lunar.lunarYear - 1968} 岁 · 生日`),
+    ).toBeVisible();
 
     // 设置 › 显示农历 turns the lunar dates off on this device.
     await page.goto('/settings');
     await page.getByRole('switch', { name: '显示农历' }).click();
     await page.goto(`/households/${householdId}/events`);
     await expect(page.getByTestId('desktop-month-grid')).toBeVisible();
-    await expect(page.getByTestId('calendar-agenda-pane').getByText(new RegExp(`^${todayLabel}`))).toHaveCount(0);
+    await expect(
+      page.getByTestId('calendar-agenda-pane').getByText(new RegExp(`^${todayLabel}`)),
+    ).toHaveCount(0);
     await expect(lunarDays(page.getByTestId('desktop-month-grid'))).toHaveCount(0);
   });
 });

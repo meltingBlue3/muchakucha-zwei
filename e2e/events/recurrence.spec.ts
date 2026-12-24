@@ -4,7 +4,8 @@ import { Client } from 'pg';
 import { loginUsernameFixture } from '../support/auth';
 
 /** Event windows and their steps are named regions in the wide side pane and dialogs on a phone. */
-const windowRole = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' as const : 'dialog' as const;
+const windowRole = (page: Page) =>
+  (page.viewportSize()?.width ?? 0) >= 1024 ? ('region' as const) : ('dialog' as const);
 
 /** The calendar grid names a day as "2030年6月20日". */
 const dayLabel = (iso: string): string => {
@@ -46,7 +47,10 @@ async function pickDate(page: Page, name: string, value: string) {
 
 async function pickTime(page: Page, name: string, value: string) {
   await page.getByRole('button', { name: new RegExp(`^${name}，`) }).click();
-  await page.getByRole('dialog', { name: '选择时间' }).getByRole('button', { name: `选择 ${value}`, exact: true }).click();
+  await page
+    .getByRole('dialog', { name: '选择时间' })
+    .getByRole('button', { name: `选择 ${value}`, exact: true })
+    .click();
 }
 
 async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> {
@@ -142,7 +146,9 @@ async function listTasks(accessToken: string, householdId: string) {
 }
 
 test.describe('recurring event and task journeys', () => {
-  test('browsing a future month shows daily occurrences and opens their real details', async ({ page }) => {
+  test('browsing a future month shows daily occurrences and opens their real details', async ({
+    page,
+  }) => {
     const account = await prepareAccount('future');
     const householdId = await createHousehold(account.accessToken, '未来日历之家');
     const today = new Date();
@@ -150,27 +156,43 @@ test.describe('recurring event and task journeys', () => {
     const future = dateAt(today.getFullYear(), today.getMonth() + 2, 15);
     const futureDate = toIsoDate(future);
     const title = `未来每日安排-${Date.now()}`;
-    const result = await apiCall(account.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title, startTime: `${startsOn}T09:00:00Z`, endTime: `${startsOn}T10:00:00Z`,
-      recurrence: { freq: 'daily', startsOn, timezone: 'UTC' },
-    });
+    const result = await apiCall(
+      account.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title,
+        startTime: `${startsOn}T09:00:00Z`,
+        endTime: `${startsOn}T10:00:00Z`,
+        recurrence: { freq: 'daily', startsOn, timezone: 'UTC' },
+      },
+    );
     expect(result.status).toBe(201);
     await loginFixture(page, account.username);
     await page.getByRole('tab', { name: '日历', exact: true }).click();
     for (let i = 0; i < 2; i += 1) {
-      const loaded = page.waitForResponse((response) => response.url().includes('/events?') && response.url().includes('expandRecurring=true'));
+      const loaded = page.waitForResponse(
+        (response) =>
+          response.url().includes('/events?') && response.url().includes('expandRecurring=true'),
+      );
       await page.getByRole('button', { name: '下一个月', exact: true }).click();
       expect((await loaded).status()).toBe(200);
     }
-    await page.getByRole('button', { name: `${dayLabel(futureDate)}，1个日程`, exact: true }).click();
+    await page
+      .getByRole('button', { name: `${dayLabel(futureDate)}，1个日程`, exact: true })
+      .click();
     await page.getByRole('button', { name: new RegExp(`^日程：${title}`) }).click();
     await expect(page.getByRole(windowRole(page), { name: '日程详情' })).toBeVisible();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     const persisted = await listEvents(account.accessToken, householdId, futureDate, futureDate);
-    expect(persisted.some((event) => event.occurrenceDate === futureDate && event.title === title)).toBe(true);
+    expect(
+      persisted.some((event) => event.occurrenceDate === futureDate && event.title === title),
+    ).toBe(true);
   });
 
-  test('creates a weekly event in the Web form and presents every generated occurrence', async ({ page }) => {
+  test('creates a weekly event in the Web form and presents every generated occurrence', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const account = await prepareAccount('create');
     const householdId = await createHousehold(account.accessToken, '重复事件之家');
@@ -194,19 +216,30 @@ test.describe('recurring event and task journeys', () => {
     const repeat = page.getByRole('button', { name: /^日程重复设置/ });
     await expect(repeat).toHaveAccessibleName('日程重复设置，不重复');
     await repeat.click();
-    await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '每天' }).click();
+    await page
+      .getByRole('dialog', { name: '重复', exact: true })
+      .getByRole('radio', { name: '每天' })
+      .click();
     await expect(repeat).toHaveAccessibleName('日程重复设置，每天重复');
     await repeat.click();
-    await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '自定义…' }).click();
+    await page
+      .getByRole('dialog', { name: '重复', exact: true })
+      .getByRole('radio', { name: '自定义…' })
+      .click();
     const custom = page.getByRole('dialog', { name: '自定义重复', exact: true });
     await custom.getByRole('radio', { name: '周', exact: true }).click();
-    const defaultWeekday = await page.evaluate((value) => new Date(`${value}T12:00:00`).getDay(), startDate);
-    const selectedWeekdays = [defaultWeekday, (defaultWeekday + 1) % 7, (defaultWeekday + 2) % 7];
-    const checkedWeekdays = await custom.getByRole('checkbox').evaluateAll((checkboxes) =>
-      checkboxes
-        .filter((checkbox) => checkbox.getAttribute('aria-checked') === 'true')
-        .map((checkbox) => checkbox.getAttribute('aria-label')),
+    const defaultWeekday = await page.evaluate(
+      (value) => new Date(`${value}T12:00:00`).getDay(),
+      startDate,
     );
+    const selectedWeekdays = [defaultWeekday, (defaultWeekday + 1) % 7, (defaultWeekday + 2) % 7];
+    const checkedWeekdays = await custom
+      .getByRole('checkbox')
+      .evaluateAll((checkboxes) =>
+        checkboxes
+          .filter((checkbox) => checkbox.getAttribute('aria-checked') === 'true')
+          .map((checkbox) => checkbox.getAttribute('aria-label')),
+      );
     expect(checkedWeekdays).toEqual([weekdayLabel(selectedWeekdays[0]!)]);
     await custom.getByLabel(weekdayLabel(selectedWeekdays[1]!)).click();
     await custom.getByLabel(weekdayLabel(selectedWeekdays[2]!)).click();
@@ -218,18 +251,25 @@ test.describe('recurring event and task journeys', () => {
     await page.getByLabel('创建', { exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/households/${householdId}/events$`));
 
-    const occurrences = (await listEvents(account.accessToken, householdId, monthStart, monthEnd))
-      .filter((event) => event.title === title);
+    const occurrences = (
+      await listEvents(account.accessToken, householdId, monthStart, monthEnd)
+    ).filter((event) => event.title === title);
     expect(occurrences).toHaveLength(4);
     await page.getByRole('button', { name: '展开月历', exact: true }).click();
     for (const occurrence of occurrences) {
       const day = Number(String(occurrence.occurrenceDate).slice(-2));
-      await page.getByLabel(new RegExp(`^\\d{4}年\\d{1,2}月${day}日(?:，今天)?，\\d+个日程$`)).click();
+      await page
+        .getByLabel(new RegExp(`^\\d{4}年\\d{1,2}月${day}日(?:，今天)?，\\d+个日程$`))
+        .click();
       await expect(page.getByLabel(`日程：${title}，重复`)).toBeVisible();
     }
 
     const detailOccurrence = occurrences[2]!;
-    await page.getByLabel(new RegExp(`^${dayLabel(String(detailOccurrence.occurrenceDate))}(?:，今天)?，\\d+个日程$`)).click();
+    await page
+      .getByLabel(
+        new RegExp(`^${dayLabel(String(detailOccurrence.occurrenceDate))}(?:，今天)?，\\d+个日程$`),
+      )
+      .click();
     await page.getByLabel(`日程：${title}，重复`).click();
     // The wide sidebar also links to 重复安排, so read the field inside the window.
     const detail = page.getByRole(windowRole(page), { name: '日程详情' });
@@ -238,7 +278,9 @@ test.describe('recurring event and task journeys', () => {
     await expect(detail.getByText(/每周.*重复，共 4 次/)).toBeVisible();
   });
 
-  test('splits an event only after scope selection and cancels one task occurrence', async ({ page }) => {
+  test('splits an event only after scope selection and cancels one task occurrence', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const account = await prepareAccount('scope');
     const householdId = await createHousehold(account.accessToken, '范围选择之家');
@@ -247,22 +289,31 @@ test.describe('recurring event and task journeys', () => {
     const startsOn = toIsoDate(seriesStart);
     const rangeStart = toIsoDate(dateAt(now.getFullYear(), now.getMonth(), 1));
     const rangeEnd = toIsoDate(dateAt(now.getFullYear(), now.getMonth() + 2, 0));
-    const byWeekday = [seriesStart.getDay(), (seriesStart.getDay() + 1) % 7, (seriesStart.getDay() + 2) % 7].sort();
+    const byWeekday = [
+      seriesStart.getDay(),
+      (seriesStart.getDay() + 1) % 7,
+      (seriesStart.getDay() + 2) % 7,
+    ].sort();
     const eventTitle = `拆分事件-${Date.now()}`;
 
-    const eventCreate = await apiCall<any>(account.accessToken, 'POST', `/api/v1/households/${householdId}/events`, {
-      title: eventTitle,
-      startTime: `${startsOn}T09:00:00.000Z`,
-      endTime: `${startsOn}T10:00:00.000Z`,
-      recurrence: {
-        freq: 'weekly',
-        interval: 1,
-        byWeekday,
-        startsOn,
-        count: 6,
-        timezone: 'UTC',
+    const eventCreate = await apiCall<any>(
+      account.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/events`,
+      {
+        title: eventTitle,
+        startTime: `${startsOn}T09:00:00.000Z`,
+        endTime: `${startsOn}T10:00:00.000Z`,
+        recurrence: {
+          freq: 'weekly',
+          interval: 1,
+          byWeekday,
+          startsOn,
+          count: 6,
+          timezone: 'UTC',
+        },
       },
-    });
+    );
     expect(eventCreate.status).toBe(201);
     const originalRuleId = eventCreate.body.recurrenceRuleId as string;
     expect(originalRuleId).toBeTruthy();
@@ -271,12 +322,18 @@ test.describe('recurring event and task journeys', () => {
       .sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
     expect(before).toHaveLength(6);
     const selected = before[2]!;
-    const removedWeekday = byWeekday.find((weekday) => weekday !== new Date(`${selected.occurrenceDate}T00:00:00Z`).getUTCDay())!;
+    const removedWeekday = byWeekday.find(
+      (weekday) => weekday !== new Date(`${selected.occurrenceDate}T00:00:00Z`).getUTCDay(),
+    )!;
 
     await loginFixture(page, account.username);
     await page.getByRole('tab', { name: '日历', exact: true }).click();
     await page.getByRole('button', { name: '展开月历', exact: true }).click();
-    await page.getByLabel(new RegExp(`^${dayLabel(String(selected.occurrenceDate))}(?:，今天)?，\\d+个日程$`)).click();
+    await page
+      .getByLabel(
+        new RegExp(`^${dayLabel(String(selected.occurrenceDate))}(?:，今天)?，\\d+个日程$`),
+      )
+      .click();
     await page.getByLabel(`日程：${eventTitle}，重复`).click();
     await page.getByLabel('编辑日程').click();
     const edit = page.getByRole(windowRole(page), { name: '编辑日程' });
@@ -284,7 +341,10 @@ test.describe('recurring event and task journeys', () => {
     // Weekdays live on the custom repeat page, reached through the repeat row.
     const openCustomRepeat = async () => {
       await page.getByRole('button', { name: /^日程重复设置/ }).click();
-      await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '自定义…' }).click();
+      await page
+        .getByRole('dialog', { name: '重复', exact: true })
+        .getByRole('radio', { name: '自定义…' })
+        .click();
       return page.getByRole('dialog', { name: '自定义重复', exact: true });
     };
     let custom = await openCustomRepeat();
@@ -309,11 +369,14 @@ test.describe('recurring event and task journeys', () => {
     await expect(dialog.getByRole('radio', { name: '此后所有' })).toBeChecked();
     await dialog.getByRole('button', { name: '保存', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/households/${householdId}/events`));
-    await expect.poll(async () => {
-      const events = (await listEvents(account.accessToken, householdId, rangeStart, rangeEnd))
-        .filter((event) => event.title === eventTitle);
-      return events.some((event) => event.recurrenceRuleId !== originalRuleId);
-    }).toBe(true);
+    await expect
+      .poll(async () => {
+        const events = (
+          await listEvents(account.accessToken, householdId, rangeStart, rangeEnd)
+        ).filter((event) => event.title === eventTitle);
+        return events.some((event) => event.recurrenceRuleId !== originalRuleId);
+      })
+      .toBe(true);
     const after = (await listEvents(account.accessToken, householdId, rangeStart, rangeEnd))
       .filter((event) => event.title === eventTitle)
       .sort((left, right) => left.occurrenceDate.localeCompare(right.occurrenceDate));
@@ -348,17 +411,22 @@ test.describe('recurring event and task journeys', () => {
     };
     const today = localIsoDate(0);
     const taskTitle = `取消单次-${Date.now()}`;
-    const taskCreate = await apiCall<any>(account.accessToken, 'POST', `/api/v1/households/${taskHouseholdId}/tasks`, {
-      title: taskTitle,
-      recurrence: {
-        freq: 'weekly',
-        interval: 1,
-        byWeekday: [0, 1, 2, 3].map(localWeekday).sort((left, right) => left - right),
-        startsOn: today,
-        count: 4,
-        timezone: localTimezone,
+    const taskCreate = await apiCall<any>(
+      account.accessToken,
+      'POST',
+      `/api/v1/households/${taskHouseholdId}/tasks`,
+      {
+        title: taskTitle,
+        recurrence: {
+          freq: 'weekly',
+          interval: 1,
+          byWeekday: [0, 1, 2, 3].map(localWeekday).sort((left, right) => left - right),
+          startsOn: today,
+          count: 4,
+          timezone: localTimezone,
+        },
       },
-    });
+    );
     expect(taskCreate.status).toBe(201);
     const taskOccurrences = (await listTasks(account.accessToken, taskHouseholdId))
       .filter((task) => task.title === taskTitle)
@@ -381,7 +449,10 @@ test.describe('recurring event and task journeys', () => {
     // Reach the occurrence from the Today view. The overdue section is empty and
     // today's groups precede the upcoming section, so this resolves to today's
     // occurrence even though every occurrence in the series shares one title.
-    await page.getByRole('button', { name: `更多操作：任务：${taskTitle}`, exact: true }).first().click();
+    await page
+      .getByRole('button', { name: `更多操作：任务：${taskTitle}`, exact: true })
+      .first()
+      .click();
     await page.getByRole('menuitem', { name: `删除任务：${taskTitle}`, exact: true }).click();
     const deleteDialog = page.getByRole('dialog', { name: '删除任务' });
     await expect(deleteDialog).toBeVisible();
@@ -390,10 +461,15 @@ test.describe('recurring event and task journeys', () => {
     await deleteDialog.getByRole('button', { name: '删除任务', exact: true }).click();
     await expect(deleteDialog).toHaveCount(0);
 
-    const afterCancel = (await listTasks(account.accessToken, taskHouseholdId))
-      .filter((task) => task.title === taskTitle);
+    const afterCancel = (await listTasks(account.accessToken, taskHouseholdId)).filter(
+      (task) => task.title === taskTitle,
+    );
     expect(afterCancel.find((task) => task.id === taskToCancel.id)?.status).toBe('cancelled');
-    expect(afterCancel.filter((task) => task.id !== taskToCancel.id).every((task) => task.status === 'pending')).toBe(true);
+    expect(
+      afterCancel
+        .filter((task) => task.id !== taskToCancel.id)
+        .every((task) => task.status === 'pending'),
+    ).toBe(true);
 
     await page.goto(`/households/${taskHouseholdId}`);
     await page.getByRole('tab', { name: '任务', exact: true }).click();

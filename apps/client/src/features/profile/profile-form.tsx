@@ -14,14 +14,14 @@ import { theme } from '../../ui/theme';
 import { useDesktop } from '../../ui/use-desktop';
 
 // The messages are keys of the profile catalog's form section.
-const nicknameSchema = z
-  .string()
-  .trim()
-  .min(1, 'nicknameRequired')
-  .max(80, 'nicknameTooLong');
+const nicknameSchema = z.string().trim().min(1, 'nicknameRequired').max(80, 'nicknameTooLong');
 
-function nicknameIssue(message: string | undefined): 'nicknameRequired' | 'nicknameTooLong' | 'checkNickname' {
-  return message === 'nicknameRequired' || message === 'nicknameTooLong' ? message : 'checkNickname';
+function nicknameIssue(
+  message: string | undefined,
+): 'nicknameRequired' | 'nicknameTooLong' | 'checkNickname' {
+  return message === 'nicknameRequired' || message === 'nicknameTooLong'
+    ? message
+    : 'checkNickname';
 }
 
 type ProfileValues = { displayName: string };
@@ -53,7 +53,12 @@ function isDisplayNameFailure(error: unknown): boolean {
 }
 
 /** The nickname editor inside the 个人资料 window, opened from the account menu or 个人中心. */
-export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, onBusyChange }: ProfileFormProps) => {
+export const ProfileForm = ({
+  apiClient,
+  sessionStateStore,
+  sessionTransport,
+  onBusyChange,
+}: ProfileFormProps) => {
   const [reload, setReload] = useState(0);
   const [savedName, setSavedName] = useState('');
   const [userId, setUserId] = useState<string | null>(null);
@@ -79,7 +84,9 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
     setError,
   } = useForm<ProfileValues>({ defaultValues: { displayName: '' } });
 
-  useEffect(() => { onBusyChange?.(isSubmitting); }, [isSubmitting, onBusyChange]);
+  useEffect(() => {
+    onBusyChange?.(isSubmitting);
+  }, [isSubmitting, onBusyChange]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reload is an explicit retry trigger
   useEffect(() => {
@@ -103,7 +110,9 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
       .catch((error: unknown) => {
         if (!(error instanceof Error && error.name === 'AbortError')) setLoadError(genericError);
       })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
     return () => controller.abort();
   }, [apiClient, genericError, reset, sessionTransport, reload]);
 
@@ -113,7 +122,9 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
       clearErrors('displayName');
       return true;
     }
-    setError('displayName', { message: t(`form.${nicknameIssue(parsed.error.issues[0]?.message)}`) });
+    setError('displayName', {
+      message: t(`form.${nicknameIssue(parsed.error.issues[0]?.message)}`),
+    });
     return false;
   };
 
@@ -122,7 +133,9 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
     clearErrors();
     const parsed = nicknameSchema.safeParse(values.displayName);
     if (!parsed.success) {
-      setError('displayName', { message: t(`form.${nicknameIssue(parsed.error.issues[0]?.message)}`) });
+      setError('displayName', {
+        message: t(`form.${nicknameIssue(parsed.error.issues[0]?.message)}`),
+      });
       return;
     }
     const accessToken = sessionTransport.getAccessToken();
@@ -137,8 +150,8 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
         new AbortController().signal,
       );
       reset({ displayName: user.displayName });
-        setSavedName(user.displayName);
-        setUserId(user.id);
+      setSavedName(user.displayName);
+      setUserId(user.id);
       sessionStateStore.enterAuthenticated({ accessToken, currentUser: user });
       setSuccess(t('form.nicknameUpdated'));
       setEditing(false);
@@ -176,64 +189,175 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
 
   if (desktop) {
     // One fact per row, as on 家庭设置's 基本信息: the label in its column, then the value.
-    const row = (label: string, value: ReactNode, trailing?: ReactNode, alignTop = false) => <View style={{ flexDirection: 'row', alignItems: alignTop ? 'flex-start' : 'center', gap: theme.spacing[3], minHeight: theme.layout.desktopRowHeight, paddingVertical: alignTop ? theme.spacing[1] : 0, borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator }}>
-      <Text variant="meta" color="inkFaint" style={{ width: theme.layout.fieldLabelColumn, ...(alignTop ? { paddingTop: (theme.layout.desktopField - theme.typography.meta.lineHeight) / 2 } : {}) }}>{label}</Text>
-      <View style={{ flex: 1, minWidth: 0 }}>{value}</View>
-      {trailing}
-    </View>;
-    const nicknameField = <Controller
-      control={control}
-      name="displayName"
-      render={({ field: { onBlur, onChange, ref, value } }) => (
-        <TextField
-          hideLabel
-          autoFocus
-          autoCapitalize="words"
-          autoComplete="name"
-          disabled={isSubmitting}
-          {...(errors.displayName?.message === undefined ? {} : { error: errors.displayName.message })}
-          label={t('nickname')}
-          submitAttempt={submitCount}
-          returnKeyType="done"
-          onSubmitEditing={() => { if (isDirty && !isSubmitting) void submit(); }}
-          onKeyPress={(event) => { if (Platform.OS === 'web' && event.nativeEvent.key === 'Escape' && !isSubmitting) cancelEditing(); }}
-          onBlur={onBlur}
-          onChangeText={(next) => {
-            setSuccess(undefined);
-            onChange(next);
-            if (getFieldState('displayName').error !== undefined) validateNickname();
+    const row = (label: string, value: ReactNode, trailing?: ReactNode, alignTop = false) => (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: alignTop ? 'flex-start' : 'center',
+          gap: theme.spacing[3],
+          minHeight: theme.layout.desktopRowHeight,
+          paddingVertical: alignTop ? theme.spacing[1] : 0,
+          borderTopWidth: theme.borderWidths.default,
+          borderTopColor: theme.colors.separator,
+        }}
+      >
+        <Text
+          variant="meta"
+          color="inkFaint"
+          style={{
+            width: theme.layout.fieldLabelColumn,
+            ...(alignTop
+              ? { paddingTop: (theme.layout.desktopField - theme.typography.meta.lineHeight) / 2 }
+              : {}),
           }}
-          ref={ref}
-          textContentType="name"
-          value={value}
-        />
-      )}
-    />;
+        >
+          {label}
+        </Text>
+        <View style={{ flex: 1, minWidth: 0 }}>{value}</View>
+        {trailing}
+      </View>
+    );
+    const nicknameField = (
+      <Controller
+        control={control}
+        name="displayName"
+        render={({ field: { onBlur, onChange, ref, value } }) => (
+          <TextField
+            hideLabel
+            autoFocus
+            autoCapitalize="words"
+            autoComplete="name"
+            disabled={isSubmitting}
+            {...(errors.displayName?.message === undefined
+              ? {}
+              : { error: errors.displayName.message })}
+            label={t('nickname')}
+            submitAttempt={submitCount}
+            returnKeyType="done"
+            onSubmitEditing={() => {
+              if (isDirty && !isSubmitting) void submit();
+            }}
+            onKeyPress={(event) => {
+              if (Platform.OS === 'web' && event.nativeEvent.key === 'Escape' && !isSubmitting)
+                cancelEditing();
+            }}
+            onBlur={onBlur}
+            onChangeText={(next) => {
+              setSuccess(undefined);
+              onChange(next);
+              if (getFieldState('displayName').error !== undefined) validateNickname();
+            }}
+            ref={ref}
+            textContentType="name"
+            value={value}
+          />
+        )}
+      />
+    );
     return (
       <Stack gap={3}>
         {loadError ? (
-          <LoadError title={t('form.loadFailedTitle')} message={loadError} retryLabel={t('form.reload')} onRetry={() => setReload((value) => value + 1)} />
+          <LoadError
+            title={t('form.loadFailedTitle')}
+            message={loadError}
+            retryLabel={t('form.reload')}
+            onRetry={() => setReload((value) => value + 1)}
+          />
         ) : errors.root?.server?.message ? (
           <Banner title={t('form.saveFailedTitle')}>{errors.root.server.message}</Banner>
         ) : null}
         <SettingsSection title={t('form.basics')} icon={null}>
           <View style={{ marginTop: theme.spacing[1] }}>
             {editing
-              ? row(t('nickname'), nicknameField, <View style={{ flexDirection: 'row', gap: theme.spacing[2], marginTop: (theme.layout.desktopField - theme.layout.desktopControl) / 2 }}>
-                <Button label={t('common:cancel')} tone="secondary" size="compact" disabled={isSubmitting} onPress={cancelEditing} />
-                <Button label={t('common:save')} size="compact" loading={isSubmitting} disabled={isSubmitting || !isDirty} onPress={() => void submit()} />
-              </View>, true)
-              : row(t('nickname'), <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] }}>
-                {userId ? <MemberAvatar id={userId} name={savedName || t('form.me')} size="sm" /> : null}
-                <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{savedName}</Text>
-              </View>, <Button ref={editTrigger} label={t('common:edit')} accessibilityLabel={t('form.editNickname')} tone="secondary" size="compact" disabled={loadError !== undefined} style={{ minHeight: theme.spacing[6] + 2, paddingHorizontal: theme.spacing[3] }} onPress={() => { setSuccess(undefined); setEditing(true); }} />)}
-            {username ? row(t('username'), <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: theme.spacing[3] }}>
-              <Text variant="bodySm" color="ink">{username}</Text>
-              <Text variant="meta" color="inkFaint">{t('usernameNote')}</Text>
-            </View>) : null}
+              ? row(
+                  t('nickname'),
+                  nicknameField,
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      gap: theme.spacing[2],
+                      marginTop: (theme.layout.desktopField - theme.layout.desktopControl) / 2,
+                    }}
+                  >
+                    <Button
+                      label={t('common:cancel')}
+                      tone="secondary"
+                      size="compact"
+                      disabled={isSubmitting}
+                      onPress={cancelEditing}
+                    />
+                    <Button
+                      label={t('common:save')}
+                      size="compact"
+                      loading={isSubmitting}
+                      disabled={isSubmitting || !isDirty}
+                      onPress={() => void submit()}
+                    />
+                  </View>,
+                  true,
+                )
+              : row(
+                  t('nickname'),
+                  <View
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] }}
+                  >
+                    {userId ? (
+                      <MemberAvatar id={userId} name={savedName || t('form.me')} size="sm" />
+                    ) : null}
+                    <Text
+                      variant="bodySm"
+                      color="ink"
+                      numberOfLines={1}
+                      style={{ flexShrink: 1, fontWeight: '600' }}
+                    >
+                      {savedName}
+                    </Text>
+                  </View>,
+                  <Button
+                    ref={editTrigger}
+                    label={t('common:edit')}
+                    accessibilityLabel={t('form.editNickname')}
+                    tone="secondary"
+                    size="compact"
+                    disabled={loadError !== undefined}
+                    style={{ minHeight: theme.spacing[6] + 2, paddingHorizontal: theme.spacing[3] }}
+                    onPress={() => {
+                      setSuccess(undefined);
+                      setEditing(true);
+                    }}
+                  />,
+                )}
+            {username
+              ? row(
+                  t('username'),
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      alignItems: 'baseline',
+                      columnGap: theme.spacing[3],
+                    }}
+                  >
+                    <Text variant="bodySm" color="ink">
+                      {username}
+                    </Text>
+                    <Text variant="meta" color="inkFaint">
+                      {t('usernameNote')}
+                    </Text>
+                  </View>,
+                )
+              : null}
           </View>
         </SettingsSection>
-        {success ? <Text variant="meta" accessibilityLiveRegion="polite" accessibilityRole={'status' as never}>{success}</Text> : null}
+        {success ? (
+          <Text
+            variant="meta"
+            accessibilityLiveRegion="polite"
+            accessibilityRole={'status' as never}
+          >
+            {success}
+          </Text>
+        ) : null}
       </Stack>
     );
   }
@@ -242,7 +366,12 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
     <Stack gap={6}>
       {userId ? <MemberAvatar id={userId} name={savedName || t('form.me')} size="lg" /> : null}
       {loadError ? (
-        <LoadError title={t('form.loadFailedTitle')} message={loadError} retryLabel={t('form.reload')} onRetry={() => setReload((value) => value + 1)} />
+        <LoadError
+          title={t('form.loadFailedTitle')}
+          message={loadError}
+          retryLabel={t('form.reload')}
+          onRetry={() => setReload((value) => value + 1)}
+        />
       ) : errors.root?.server?.message ? (
         <Banner title={t('form.saveFailedTitle')}>{errors.root.server.message}</Banner>
       ) : null}
@@ -272,11 +401,17 @@ export const ProfileForm = ({ apiClient, sessionStateStore, sessionTransport, on
             label={t('nickname')}
             submitAttempt={submitCount}
             returnKeyType="done"
-            onSubmitEditing={() => { if (isDirty && !isSubmitting) void submit(); }}
+            onSubmitEditing={() => {
+              if (isDirty && !isSubmitting) void submit();
+            }}
             onBlur={() => {
               onBlur();
               // An empty nickname is reported only on submit.
-              if (getValues('displayName').trim() !== '' || getFieldState('displayName').error !== undefined) validateNickname();
+              if (
+                getValues('displayName').trim() !== '' ||
+                getFieldState('displayName').error !== undefined
+              )
+                validateNickname();
             }}
             onChangeText={(value) => {
               setSuccess(undefined);

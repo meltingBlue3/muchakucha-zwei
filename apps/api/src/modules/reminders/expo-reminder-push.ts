@@ -14,7 +14,8 @@ export function reminderPushMessage(
   const language = device.language === 'ja' ? 'ja' : 'zh';
   const date = new Intl.DateTimeFormat(language, {
     timeZone: device.timeZone,
-    month: 'numeric', day: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
     ...(reminder.dateOnly ? {} : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
   }).format(new Date(reminder.at));
   const household = `/households/${reminder.householdId}`;
@@ -29,7 +30,10 @@ export function reminderPushMessage(
     expiration: Math.floor(expiresAt / 1_000),
     data: {
       reminderPush: true,
-      url: reminder.itemId === null ? `${household}/today` : `${household}/${section}/${reminder.itemId}`,
+      url:
+        reminder.itemId === null
+          ? `${household}/today`
+          : `${household}/${section}/${reminder.itemId}`,
     },
   };
 }
@@ -60,8 +64,9 @@ export class ExpoReminderPush {
       await response.body?.cancel();
       return response.status === 429 || response.status >= 500 ? 'retry' : 'failed';
     }
-    const { data } = await response.json() as { data?: ExpoResult };
-    if (data?.status === 'ok' && typeof data.id === 'string' && data.id.length <= 100) return { receiptId: data.id };
+    const { data } = (await response.json()) as { data?: ExpoResult };
+    if (data?.status === 'ok' && typeof data.id === 'string' && data.id.length <= 100)
+      return { receiptId: data.id };
     if (data?.status === 'error') {
       if (data.details?.error === 'DeviceNotRegistered') return 'invalid';
       if (data.details?.error === 'MessageRateExceeded') return 'retry';
@@ -75,7 +80,7 @@ export class ExpoReminderPush {
       await response.body?.cancel();
       throw new Error('Expo receipt request failed');
     }
-    const { data } = await response.json() as { data?: Record<string, ExpoResult | undefined> };
+    const { data } = (await response.json()) as { data?: Record<string, ExpoResult | undefined> };
     return data ?? {};
   }
 }

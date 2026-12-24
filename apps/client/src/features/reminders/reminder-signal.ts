@@ -4,11 +4,25 @@
  * membership. The assistant's approved actions may be any of these.
  */
 export const REMINDER_INPUT_CALLS: ReadonlySet<string> = new Set([
-  'createTask', 'updateTask', 'deleteTask', 'updateTaskSeries', 'deleteTaskSeries',
-  'createEvent', 'updateEvent', 'deleteEvent', 'updateEventSeries', 'deleteEventSeries',
-  'updateRecurrenceRule', 'endRecurrenceRule',
-  'setTaskReminder', 'setEventReminder', 'updateReminderSettings',
-  'createHousehold', 'acceptInvitation', 'leaveHousehold', 'leaveHouseholdMembership',
+  'createTask',
+  'updateTask',
+  'deleteTask',
+  'updateTaskSeries',
+  'deleteTaskSeries',
+  'createEvent',
+  'updateEvent',
+  'deleteEvent',
+  'updateEventSeries',
+  'deleteEventSeries',
+  'updateRecurrenceRule',
+  'endRecurrenceRule',
+  'setTaskReminder',
+  'setEventReminder',
+  'updateReminderSettings',
+  'createHousehold',
+  'acceptInvitation',
+  'leaveHousehold',
+  'leaveHouseholdMembership',
   'decideAssistantAction',
 ]);
 
@@ -20,5 +34,7 @@ export function remindersMayHaveChanged(): void {
 
 export function onRemindersMayHaveChanged(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }

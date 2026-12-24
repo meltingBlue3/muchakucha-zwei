@@ -34,7 +34,7 @@ function fold(text: string): string {
   return text
     .normalize('NFKC')
     .toLowerCase()
-    .replace(KATAKANA, kana => String.fromCharCode(kana.charCodeAt(0) - KANA_OFFSET))
+    .replace(KATAKANA, (kana) => String.fromCharCode(kana.charCodeAt(0) - KANA_OFFSET))
     .replace(DASHES, '-')
     .replace(WAVE_DASH, '~');
 }
@@ -73,7 +73,8 @@ function foldWithOrigins(text: string): { folded: string; starts: number[]; ends
   let index = 0;
   for (const character of text) {
     const last = units[units.length - 1];
-    if (last !== undefined && JOINS_PREVIOUS.test(character.normalize('NFKC'))) last.end += character.length;
+    if (last !== undefined && JOINS_PREVIOUS.test(character.normalize('NFKC')))
+      last.end += character.length;
     else units.push({ start: index, end: index + character.length });
     index += character.length;
   }
@@ -84,7 +85,10 @@ function foldWithOrigins(text: string): { folded: string; starts: number[]; ends
     for (const character of fold(text.slice(start, end))) {
       if (SEPARATOR.test(character)) continue;
       folded += character;
-      for (let unit = 0; unit < character.length; unit++) { starts.push(start); ends.push(end); }
+      for (let unit = 0; unit < character.length; unit++) {
+        starts.push(start);
+        ends.push(end);
+      }
     }
   }
   return { folded, starts, ends };
@@ -99,13 +103,17 @@ function foldWithOrigins(text: string): { folded: string; starts: number[]; ends
  * fields, so `牛乳 買い物` finds 牛乳を買い物.
  */
 export function parseSearchQuery(query: string): SearchQuery {
-  const words = fold(query).split(SEPARATORS).filter(word => word !== '');
+  const words = fold(query)
+    .split(SEPARATORS)
+    .filter((word) => word !== '');
   return {
     blank: words.length === 0,
     matches(...fields) {
       if (words.length === 0) return true;
-      const texts = fields.flatMap(field => (field ? [fold(field).split(SEPARATORS).join('')] : []));
-      return words.every(word => texts.some(text => text.includes(word)));
+      const texts = fields.flatMap((field) =>
+        field ? [fold(field).split(SEPARATORS).join('')] : [],
+      );
+      return words.every((word) => texts.some((text) => text.includes(word)));
     },
     locate(text) {
       if (words.length === 0 || text === '') return null;
@@ -115,7 +123,12 @@ export function parseSearchQuery(query: string): SearchQuery {
         const at = folded.indexOf(word);
         if (at < 0) continue;
         const range = { start: starts[at]!, end: ends[at + word.length - 1]! };
-        if (found === null || range.start < found.start || (range.start === found.start && range.end > found.end)) found = range;
+        if (
+          found === null ||
+          range.start < found.start ||
+          (range.start === found.start && range.end > found.end)
+        )
+          found = range;
       }
       return found;
     },

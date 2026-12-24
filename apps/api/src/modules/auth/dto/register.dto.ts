@@ -5,8 +5,15 @@ import { IsIn, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 export type RegistrationPlatform = 'native' | 'web';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'family_member', minLength: 3, maxLength: 32, description: 'Use username and confirmPassword for immediate registration.' })
-  @Transform(({ value }: { value: unknown }) => typeof value === 'string' ? value.trim().normalize('NFC') : value)
+  @ApiProperty({
+    example: 'family_member',
+    minLength: 3,
+    maxLength: 32,
+    description: 'Use username and confirmPassword for immediate registration.',
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().normalize('NFC') : value,
+  )
   @IsString()
   @MinLength(3)
   @MaxLength(32)
@@ -17,7 +24,12 @@ export class RegisterDto {
   @IsString()
   password!: string;
 
-  @ApiProperty({ minLength: 8, maxLength: 128, writeOnly: true, description: 'Required and must match password for username registration.' })
+  @ApiProperty({
+    minLength: 8,
+    maxLength: 128,
+    writeOnly: true,
+    description: 'Required and must match password for username registration.',
+  })
   @IsString()
   @MaxLength(128)
   confirmPassword!: string;

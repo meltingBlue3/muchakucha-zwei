@@ -1,4 +1,11 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, type AssistantConversation } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { assistantCopy, runFailures, type AssistantLanguage } from './assistant-language.js';
@@ -9,12 +16,22 @@ import { AssistantSettingsService } from './assistant-settings.service.js';
 import { AssistantToolsService } from './assistant-tools.service.js';
 import { AssistantTranscriber, silentWav } from './assistant-transcription.js';
 import {
-  isTranscriptionProtocol, type AssistantActor, type AssistantCompletion, type AssistantMessage, type AssistantToolActor, type AssistantToolCall,
+  isTranscriptionProtocol,
+  type AssistantActor,
+  type AssistantCompletion,
+  type AssistantMessage,
+  type AssistantToolActor,
+  type AssistantToolCall,
   type AssistantToolDefinition,
 } from './assistant.types.js';
 import type {
-  AssistantConversationResponseDto, AssistantProviderCheckResponseDto, AssistantTranscriptionResponseDto, CheckAssistantProviderDto,
-  DecideAssistantActionDto, SendAssistantMessageDto, TranscribeAssistantAudioDto,
+  AssistantConversationResponseDto,
+  AssistantProviderCheckResponseDto,
+  AssistantTranscriptionResponseDto,
+  CheckAssistantProviderDto,
+  DecideAssistantActionDto,
+  SendAssistantMessageDto,
+  TranscribeAssistantAudioDto,
 } from './dto/assistant.dto.js';
 
 /** Serialized size of what the model receives; earlier turns are shortened by modelContext. */
@@ -48,48 +65,85 @@ function pendingOf(row: AssistantConversation): AssistantToolCall[] {
 function toolFailure(error: unknown, fallback = 'TOOL_FAILED'): string {
   if (error instanceof HttpException) {
     const body = error.getResponse();
-    if (typeof body === 'object' && 'code' in body && typeof body.code === 'string' && /^[A-Z_]{1,80}$/.test(body.code)) return body.code;
+    if (
+      typeof body === 'object' &&
+      'code' in body &&
+      typeof body.code === 'string' &&
+      /^[A-Z_]{1,80}$/.test(body.code)
+    )
+      return body.code;
   }
   return fallback;
 }
 
 const CONNECTION_CHECK_TOOL: AssistantToolDefinition = {
-  name: 'connection_check', description: 'Confirms that tool calls work. Takes no arguments.',
-  parameters: { type: 'object', properties: {}, additionalProperties: false }, mutates: false,
+  name: 'connection_check',
+  description: 'Confirms that tool calls work. Takes no arguments.',
+  parameters: { type: 'object', properties: {}, additionalProperties: false },
+  mutates: false,
 };
-const CONNECTION_CHECK_PROMPT = 'This is a connection check. Call the connection_check tool once, then reply with the single word OK.';
+const CONNECTION_CHECK_PROMPT =
+  'This is a connection check. Call the connection_check tool once, then reply with the single word OK.';
 
 /** The assistant message a completion becomes, with whatever the provider needs back on later requests. */
 function reply(completion: AssistantCompletion, content = completion.content): AssistantMessage {
-  return { role: 'assistant', content, ...(completion.toolCalls.length ? { toolCalls: completion.toolCalls } : {}), ...(completion.replay ? { replay: completion.replay } : {}) };
+  return {
+    role: 'assistant',
+    content,
+    ...(completion.toolCalls.length ? { toolCalls: completion.toolCalls } : {}),
+    ...(completion.replay ? { replay: completion.replay } : {}),
+  };
 }
 
 function isProviderRejection(error: unknown): error is AssistantProviderFailure {
-  return error instanceof AssistantProviderFailure && toolFailure(error) === 'ASSISTANT_PROVIDER_REJECTED';
+  return (
+    error instanceof AssistantProviderFailure &&
+    toolFailure(error) === 'ASSISTANT_PROVIDER_REJECTED'
+  );
 }
 
 /** A rejection after the model already called a tool rules out the model name and tool support:
  * the service refused the request that brought the results back. */
 function followUpRejection(error: AssistantProviderFailure): AssistantProviderFailure {
-  return new AssistantProviderFailure('ASSISTANT_PROVIDER_FOLLOW_UP_REJECTED', 'The model provider rejected the request that returned tool results.', error.diagnostic);
+  return new AssistantProviderFailure(
+    'ASSISTANT_PROVIDER_FOLLOW_UP_REJECTED',
+    'The model provider rejected the request that returned tool results.',
+    error.diagnostic,
+  );
 }
 
 /** An unexpected error's message can quote upstream text or a credential, so only its type and frames are logged. */
 function errorFrames(error: unknown): string {
   if (!(error instanceof Error)) return typeof error;
-  return [error.name, ...(error.stack ?? '').split('\n').filter(line => /^\s+at /.test(line)).slice(0, 10)].join('\n');
+  return [
+    error.name,
+    ...(error.stack ?? '')
+      .split('\n')
+      .filter((line) => /^\s+at /.test(line))
+      .slice(0, 10),
+  ].join('\n');
 }
 
-function contextChars(messages: AssistantMessage[], timeZone: string, language: AssistantLanguage): number {
+function contextChars(
+  messages: AssistantMessage[],
+  timeZone: string,
+  language: AssistantLanguage,
+): number {
   return JSON.stringify(modelContext(messages, timeZone, language)).length;
 }
 
 function finishUnansweredCalls(messages: AssistantMessage[], reason: string): void {
-  const answered = new Set(messages.filter(message => message.role === 'tool').map(message => message.toolCallId));
+  const answered = new Set(
+    messages.filter((message) => message.role === 'tool').map((message) => message.toolCallId),
+  );
   for (const message of [...messages]) {
     for (const call of message.toolCalls ?? []) {
       if (!answered.has(call.id)) {
-        messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: false, code: reason }) });
+        messages.push({
+          role: 'tool',
+          toolCallId: call.id,
+          content: JSON.stringify({ ok: false, code: reason }),
+        });
         answered.add(call.id);
       }
     }
@@ -100,38 +154,97 @@ function finishUnansweredCalls(messages: AssistantMessage[], reason: string): vo
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
 
-  constructor(private readonly prisma: PrismaService, private readonly settings: AssistantSettingsService,
-    private readonly provider: AssistantProvider, private readonly tools: AssistantToolsService, private readonly transcriber: AssistantTranscriber) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: AssistantSettingsService,
+    private readonly provider: AssistantProvider,
+    private readonly tools: AssistantToolsService,
+    private readonly transcriber: AssistantTranscriber,
+  ) {}
 
   async list(actor: AssistantActor) {
     await this.settings.requireMember(actor);
-    return { conversations: await this.prisma.assistantConversation.findMany({ where: { householdId: actor.householdId, userId: actor.userId },
-      select: { id: true, title: true, version: true, updatedAt: true }, orderBy: { updatedAt: 'desc' }, take: 100 }).then(rows => rows.map(({ id, title, version, updatedAt }) => ({ id, title: version === 0 ? null : title, updatedAt: updatedAt.toISOString() }))) };
+    return {
+      conversations: await this.prisma.assistantConversation
+        .findMany({
+          where: { householdId: actor.householdId, userId: actor.userId },
+          select: { id: true, title: true, version: true, updatedAt: true },
+          orderBy: { updatedAt: 'desc' },
+          take: 100,
+        })
+        .then((rows) =>
+          rows.map(({ id, title, version, updatedAt }) => ({
+            id,
+            title: version === 0 ? null : title,
+            updatedAt: updatedAt.toISOString(),
+          })),
+        ),
+    };
   }
 
   async create(actor: AssistantActor, providerId: string) {
     const provider = await this.settings.requireProvider(actor, providerId);
     this.settings.requirePurpose(provider, 'chat');
     // A conversation nobody wrote in holds nothing; starting another one replaces it instead of piling up in the history.
-    await this.prisma.assistantConversation.deleteMany({ where: { householdId: actor.householdId, userId: actor.userId, state: 'idle', messages: { equals: [] } } });
-    if (await this.prisma.assistantConversation.count({ where: { householdId: actor.householdId, userId: actor.userId } }) >= 100) {
-      throw new BadRequestException({ code: 'ASSISTANT_CONVERSATION_LIMIT_REACHED', message: 'Delete an old conversation before starting another.' });
+    await this.prisma.assistantConversation.deleteMany({
+      where: {
+        householdId: actor.householdId,
+        userId: actor.userId,
+        state: 'idle',
+        messages: { equals: [] },
+      },
+    });
+    if (
+      (await this.prisma.assistantConversation.count({
+        where: { householdId: actor.householdId, userId: actor.userId },
+      })) >= 100
+    ) {
+      throw new BadRequestException({
+        code: 'ASSISTANT_CONVERSATION_LIMIT_REACHED',
+        message: 'Delete an old conversation before starting another.',
+      });
     }
-    return this.response(await this.prisma.assistantConversation.create({ data: { householdId: actor.householdId, userId: actor.userId, providerId, providerVersion: provider.destinationUpdatedAt } }));
+    return this.response(
+      await this.prisma.assistantConversation.create({
+        data: {
+          householdId: actor.householdId,
+          userId: actor.userId,
+          providerId,
+          providerVersion: provider.destinationUpdatedAt,
+        },
+      }),
+    );
   }
 
   private async find(actor: AssistantActor, id: string): Promise<AssistantConversation> {
     await this.settings.requireMember(actor);
-    const row = await this.prisma.assistantConversation.findFirst({ where: { id, householdId: actor.householdId, userId: actor.userId } });
-    if (!row) throw new NotFoundException({ code: 'ASSISTANT_CONVERSATION_NOT_FOUND', message: 'Conversation not found.' });
+    const row = await this.prisma.assistantConversation.findFirst({
+      where: { id, householdId: actor.householdId, userId: actor.userId },
+    });
+    if (!row)
+      throw new NotFoundException({
+        code: 'ASSISTANT_CONVERSATION_NOT_FOUND',
+        message: 'Conversation not found.',
+      });
     return row;
   }
 
   private response(row: AssistantConversation): AssistantConversationResponseDto {
     const pending = pendingOf(row);
-    return { id: row.id, title: row.version === 0 ? null : row.title, providerId: row.providerId, version: row.version, state: row.state as 'idle' | 'running',
+    return {
+      id: row.id,
+      title: row.version === 0 ? null : row.title,
+      providerId: row.providerId,
+      version: row.version,
+      state: row.state as 'idle' | 'running',
       messages: messagesOf(row).map(({ role, content }) => ({ role, content })),
-      pendingActions: pending.map(({ id, name, arguments: args }) => ({ id, name, arguments: args })), updatedAt: row.updatedAt.toISOString() };
+      pendingActions: pending.map(({ id, name, arguments: args }) => ({
+        id,
+        name,
+        arguments: args,
+      })),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
 
   async get(actor: AssistantActor, id: string, language: AssistantLanguage = 'zh') {
@@ -140,8 +253,15 @@ export class AssistantService {
       const messages = messagesOf(row);
       finishUnansweredCalls(messages, 'RUN_INTERRUPTED');
       messages.push({ role: 'assistant', content: assistantCopy.interrupted[language] });
-      await this.prisma.assistantConversation.updateMany({ where: { id, version: row.version, state: 'running', updatedAt: row.updatedAt },
-        data: { state: 'idle', pendingAction: Prisma.DbNull, messages: json(messages), version: { increment: 1 } } });
+      await this.prisma.assistantConversation.updateMany({
+        where: { id, version: row.version, state: 'running', updatedAt: row.updatedAt },
+        data: {
+          state: 'idle',
+          pendingAction: Prisma.DbNull,
+          messages: json(messages),
+          version: { increment: 1 },
+        },
+      });
       return this.response(await this.find(actor, id));
     }
     return this.response(row);
@@ -149,7 +269,10 @@ export class AssistantService {
 
   /** One step of a real run with a single harmless tool: the model calls it, then the result goes back in a
    * second request. Proves the endpoint, key, tool calling and the follow-up without touching household data. */
-  async check(actor: AssistantActor, input: CheckAssistantProviderDto): Promise<AssistantProviderCheckResponseDto> {
+  async check(
+    actor: AssistantActor,
+    input: CheckAssistantProviderDto,
+  ): Promise<AssistantProviderCheckResponseDto> {
     const config = await this.settings.checkable(actor, input);
     const request: AssistantMessage[] = [{ role: 'user', content: 'connection check' }];
     try {
@@ -157,94 +280,235 @@ export class AssistantService {
         await this.transcriber.transcribe(config, silentWav());
         return { toolCalling: false, transcription: true };
       }
-      const first = await this.provider.complete(config, CONNECTION_CHECK_PROMPT, request, [CONNECTION_CHECK_TOOL]);
-      if (!first.toolCalls.some(call => call.name === CONNECTION_CHECK_TOOL.name)) return { toolCalling: false };
-      const results = first.toolCalls.map(call => ({ role: 'tool' as const, toolCallId: call.id, content: JSON.stringify({ ok: true, tool: call.name, data: { connected: true } }) }));
-      try { await this.provider.complete(config, CONNECTION_CHECK_PROMPT, [...request, reply(first), ...results], [CONNECTION_CHECK_TOOL]); }
-      catch (error) { throw isProviderRejection(error) ? followUpRejection(error) : error; }
+      const first = await this.provider.complete(config, CONNECTION_CHECK_PROMPT, request, [
+        CONNECTION_CHECK_TOOL,
+      ]);
+      if (!first.toolCalls.some((call) => call.name === CONNECTION_CHECK_TOOL.name))
+        return { toolCalling: false };
+      const results = first.toolCalls.map((call) => ({
+        role: 'tool' as const,
+        toolCallId: call.id,
+        content: JSON.stringify({ ok: true, tool: call.name, data: { connected: true } }),
+      }));
+      try {
+        await this.provider.complete(
+          config,
+          CONNECTION_CHECK_PROMPT,
+          [...request, reply(first), ...results],
+          [CONNECTION_CHECK_TOOL],
+        );
+      } catch (error) {
+        throw isProviderRejection(error) ? followUpRejection(error) : error;
+      }
       return { toolCalling: true };
     } catch (error) {
-      this.logger.warn(`provider check failed: ${toolFailure(error, 'CHECK_FAILED')}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`);
+      this.logger.warn(
+        `provider check failed: ${toolFailure(error, 'CHECK_FAILED')}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`,
+      );
       throw error;
     }
   }
 
   /** Voice input: the recording goes to the chosen transcription service and the text comes back for the
    * user to review. Nothing is stored except the usage count; neither the audio nor the text is logged. */
-  async transcribe(actor: AssistantActor, input: TranscribeAssistantAudioDto, language: AssistantLanguage): Promise<AssistantTranscriptionResponseDto> {
+  async transcribe(
+    actor: AssistantActor,
+    input: TranscribeAssistantAudioDto,
+    language: AssistantLanguage,
+  ): Promise<AssistantTranscriptionResponseDto> {
     const config = await this.settings.resolveTranscription(actor, input.providerId);
     try {
-      const result = await this.transcriber.transcribe(config, { data: input.audio, mimeType: input.mimeType }, language);
+      const result = await this.transcriber.transcribe(
+        config,
+        { data: input.audio, mimeType: input.mimeType },
+        language,
+      );
       await this.settings.recordUsage(input.providerId, actor.userId, result.usage);
       return { text: result.text };
     } catch (error) {
-      this.logger.warn(`transcription failed: ${toolFailure(error, 'TRANSCRIPTION_FAILED')}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`);
+      this.logger.warn(
+        `transcription failed: ${toolFailure(error, 'TRANSCRIPTION_FAILED')}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`,
+      );
       throw error;
     }
   }
 
   async delete(actor: AssistantActor, id: string): Promise<void> {
     await this.find(actor, id);
-    const deleted = await this.prisma.assistantConversation.deleteMany({ where: { id, householdId: actor.householdId, userId: actor.userId, state: 'idle' } });
-    if (!deleted.count) throw new ConflictException({ code: 'ASSISTANT_BUSY', message: 'Wait for the current response before deleting.' });
+    const deleted = await this.prisma.assistantConversation.deleteMany({
+      where: { id, householdId: actor.householdId, userId: actor.userId, state: 'idle' },
+    });
+    if (!deleted.count)
+      throw new ConflictException({
+        code: 'ASSISTANT_BUSY',
+        message: 'Wait for the current response before deleting.',
+      });
   }
 
-  private async claim(actor: AssistantActor, row: AssistantConversation, expectedVersion: number): Promise<number> {
+  private async claim(
+    actor: AssistantActor,
+    row: AssistantConversation,
+    expectedVersion: number,
+  ): Promise<number> {
     await this.settings.requireMember(actor);
-    if (row.version !== expectedVersion) throw new ConflictException({ code: 'EDIT_CONFLICT', message: 'Reload the conversation before continuing.' });
-    if (row.state !== 'idle') throw new ConflictException({ code: 'ASSISTANT_BUSY', message: 'The assistant is already processing this conversation.' });
-    const updated = await this.prisma.assistantConversation.updateMany({ where: { id: row.id, userId: actor.userId, householdId: actor.householdId, version: expectedVersion, state: 'idle' },
-      data: { state: 'running', version: { increment: 1 }, pendingAction: Prisma.DbNull } });
-    if (updated.count !== 1) throw new ConflictException({ code: 'EDIT_CONFLICT', message: 'Reload the conversation before continuing.' });
+    if (row.version !== expectedVersion)
+      throw new ConflictException({
+        code: 'EDIT_CONFLICT',
+        message: 'Reload the conversation before continuing.',
+      });
+    if (row.state !== 'idle')
+      throw new ConflictException({
+        code: 'ASSISTANT_BUSY',
+        message: 'The assistant is already processing this conversation.',
+      });
+    const updated = await this.prisma.assistantConversation.updateMany({
+      where: {
+        id: row.id,
+        userId: actor.userId,
+        householdId: actor.householdId,
+        version: expectedVersion,
+        state: 'idle',
+      },
+      data: { state: 'running', version: { increment: 1 }, pendingAction: Prisma.DbNull },
+    });
+    if (updated.count !== 1)
+      throw new ConflictException({
+        code: 'EDIT_CONFLICT',
+        message: 'Reload the conversation before continuing.',
+      });
     return expectedVersion + 1;
   }
 
-  private async save(id: string, version: number, messages: AssistantMessage[], pending: AssistantToolCall[], state: 'idle' | 'running') {
-    const saved = await this.prisma.assistantConversation.updateMany({ where: { id, version, state: 'running' },
-      data: { messages: json(messages), pendingAction: pending.length ? json(pending) : Prisma.DbNull, state } });
-    if (!saved.count) throw new ConflictException({ code: 'EDIT_CONFLICT', message: 'The conversation changed while processing.' });
+  private async save(
+    id: string,
+    version: number,
+    messages: AssistantMessage[],
+    pending: AssistantToolCall[],
+    state: 'idle' | 'running',
+  ) {
+    const saved = await this.prisma.assistantConversation.updateMany({
+      where: { id, version, state: 'running' },
+      data: {
+        messages: json(messages),
+        pendingAction: pending.length ? json(pending) : Prisma.DbNull,
+        state,
+      },
+    });
+    if (!saved.count)
+      throw new ConflictException({
+        code: 'EDIT_CONFLICT',
+        message: 'The conversation changed while processing.',
+      });
   }
 
-  async send(actor: AssistantActor, id: string, input: SendAssistantMessageDto, language: AssistantLanguage = 'zh') {
+  async send(
+    actor: AssistantActor,
+    id: string,
+    input: SendAssistantMessageDto,
+    language: AssistantLanguage = 'zh',
+  ) {
     const row = await this.find(actor, id);
-    if (pendingOf(row).length) throw new ConflictException({ code: 'ASSISTANT_CONFIRMATION_REQUIRED', message: 'Approve or cancel the proposed actions first.' });
-    if (!input.message.trim()) throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'A message is required.' });
-    try { new Intl.DateTimeFormat('zh-CN', { timeZone: input.timeZone }).format(); }
-    catch { throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'Use a valid IANA time zone.' }); }
-    if (!row.providerId) throw new NotFoundException({ code: 'ASSISTANT_PROVIDER_NOT_FOUND', message: 'Start a conversation with an available model.' });
+    if (pendingOf(row).length)
+      throw new ConflictException({
+        code: 'ASSISTANT_CONFIRMATION_REQUIRED',
+        message: 'Approve or cancel the proposed actions first.',
+      });
+    if (!input.message.trim())
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'A message is required.',
+      });
+    try {
+      new Intl.DateTimeFormat('zh-CN', { timeZone: input.timeZone }).format();
+    } catch {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Use a valid IANA time zone.',
+      });
+    }
+    if (!row.providerId)
+      throw new NotFoundException({
+        code: 'ASSISTANT_PROVIDER_NOT_FOUND',
+        message: 'Start a conversation with an available model.',
+      });
     await this.settings.resolve(actor, row.providerId, row.providerVersion);
-    const messages = [...messagesOf(row), { role: 'user' as const, content: input.message.trim(), sentAt: new Date().toISOString() }];
-    if (contextChars(messages, input.timeZone, language) > MAX_CONTEXT_CHARS || JSON.stringify(messages).length > MAX_STORED_CHARS || messages.length > MAX_MESSAGES) {
-      throw new BadRequestException({ code: 'ASSISTANT_CONVERSATION_FULL', message: 'Start a new conversation to continue.' });
+    const messages = [
+      ...messagesOf(row),
+      { role: 'user' as const, content: input.message.trim(), sentAt: new Date().toISOString() },
+    ];
+    if (
+      contextChars(messages, input.timeZone, language) > MAX_CONTEXT_CHARS ||
+      JSON.stringify(messages).length > MAX_STORED_CHARS ||
+      messages.length > MAX_MESSAGES
+    ) {
+      throw new BadRequestException({
+        code: 'ASSISTANT_CONVERSATION_FULL',
+        message: 'Start a new conversation to continue.',
+      });
     }
     const version = await this.claim(actor, row, input.expectedVersion);
-    await this.prisma.assistantConversation.updateMany({ where: { id, version, state: 'running' }, data: {
-      messages: json(messages), timeZone: input.timeZone, ...(messages.length === 1 ? { title: input.message.trim().slice(0, 80) } : {}),
-    } });
+    await this.prisma.assistantConversation.updateMany({
+      where: { id, version, state: 'running' },
+      data: {
+        messages: json(messages),
+        timeZone: input.timeZone,
+        ...(messages.length === 1 ? { title: input.message.trim().slice(0, 80) } : {}),
+      },
+    });
     return this.run(actor, { ...row, timeZone: input.timeZone }, version, messages, language);
   }
 
   /** Executes the approved proposals in the order they were made and declines every other one. */
-  async decide(actor: AssistantActor, id: string, input: DecideAssistantActionDto, language: AssistantLanguage = 'zh') {
+  async decide(
+    actor: AssistantActor,
+    id: string,
+    input: DecideAssistantActionDto,
+    language: AssistantLanguage = 'zh',
+  ) {
     const row = await this.find(actor, id);
     const pending = pendingOf(row);
-    if (!pending.length) throw new ConflictException({ code: 'EDIT_CONFLICT', message: 'These actions have already been handled.' });
+    if (!pending.length)
+      throw new ConflictException({
+        code: 'EDIT_CONFLICT',
+        message: 'These actions have already been handled.',
+      });
     const chosen = new Set(input.approvedIds);
-    if (chosen.size !== input.approvedIds.length || input.approvedIds.some(callId => !pending.some(call => call.id === callId))) {
-      throw new BadRequestException({ code: 'VALIDATION_FAILED', message: 'Approve only the pending actions, each once.', details: [{ field: 'approvedIds', codes: ['isIn'] }] });
+    if (
+      chosen.size !== input.approvedIds.length ||
+      input.approvedIds.some((callId) => !pending.some((call) => call.id === callId))
+    ) {
+      throw new BadRequestException({
+        code: 'VALIDATION_FAILED',
+        message: 'Approve only the pending actions, each once.',
+        details: [{ field: 'approvedIds', codes: ['isIn'] }],
+      });
     }
-    const approved = pending.filter(call => chosen.has(call.id));
+    const approved = pending.filter((call) => chosen.has(call.id));
     if (approved.length) {
-      if (!row.providerId) throw new NotFoundException({ code: 'ASSISTANT_PROVIDER_NOT_FOUND', message: 'The model configuration was removed.' });
+      if (!row.providerId)
+        throw new NotFoundException({
+          code: 'ASSISTANT_PROVIDER_NOT_FOUND',
+          message: 'The model configuration was removed.',
+        });
       await this.settings.resolve(actor, row.providerId, row.providerVersion);
     }
     const version = await this.claim(actor, row, input.expectedVersion);
     const messages = messagesOf(row);
-    for (const call of pending.filter(item => !chosen.has(item.id))) {
-      messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: false, tool: call.name, code: 'USER_DECLINED' }) });
+    for (const call of pending.filter((item) => !chosen.has(item.id))) {
+      messages.push({
+        role: 'tool',
+        toolCallId: call.id,
+        content: JSON.stringify({ ok: false, tool: call.name, code: 'USER_DECLINED' }),
+      });
     }
     if (!approved.length) {
-      messages.push({ role: 'assistant', content: pending.length > 1 ? assistantCopy.cancelledMany[language] : assistantCopy.cancelledOne[language] });
+      messages.push({
+        role: 'assistant',
+        content:
+          pending.length > 1
+            ? assistantCopy.cancelledMany[language]
+            : assistantCopy.cancelledOne[language],
+      });
       await this.save(id, version, messages, [], 'idle');
       return this.get(actor, id, language);
     }
@@ -252,7 +516,12 @@ export class AssistantService {
     return this.run(actor, row, version, messages, language, approved);
   }
 
-  private systemPrompt(actor: AssistantActor, timeZone: string, language: AssistantLanguage, userText: string): string {
+  private systemPrompt(
+    actor: AssistantActor,
+    timeZone: string,
+    language: AssistantLanguage,
+    userText: string,
+  ): string {
     const fallback = language === 'ja' ? '日语' : '简体中文';
     // A date prefix or an earlier turn must not supply a language for an emoji-only message.
     const replyLanguage = /\p{L}/u.test(userText)
@@ -277,18 +546,42 @@ export class AssistantService {
 工具失败时说明失败原因和可行的下一步；不要猜测成功。不要请求、输出或保存 API 密钥。`;
   }
 
-  private async observe(actor: AssistantToolActor, call: AssistantToolCall, messages: AssistantMessage[]) {
+  private async observe(
+    actor: AssistantToolActor,
+    call: AssistantToolCall,
+    messages: AssistantMessage[],
+  ) {
     try {
       const data = await this.tools.execute(actor, call);
-      messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: true, tool: call.name, data }) });
+      messages.push({
+        role: 'tool',
+        toolCallId: call.id,
+        content: JSON.stringify({ ok: true, tool: call.name, data }),
+      });
     } catch (error) {
-      messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: false, tool: call.name, code: toolFailure(error) }) });
+      messages.push({
+        role: 'tool',
+        toolCallId: call.id,
+        content: JSON.stringify({ ok: false, tool: call.name, code: toolFailure(error) }),
+      });
     }
   }
 
-  private async run(actor: AssistantActor, row: AssistantConversation, version: number, messages: AssistantMessage[], language: AssistantLanguage, approved: AssistantToolCall[] = []) {
+  private async run(
+    actor: AssistantActor,
+    row: AssistantConversation,
+    version: number,
+    messages: AssistantMessage[],
+    language: AssistantLanguage,
+    approved: AssistantToolCall[] = [],
+  ) {
     const deadline = Date.now() + RUN_BUDGET_MS;
-    const systemPrompt = this.systemPrompt(actor, row.timeZone, language, messages.findLast(message => message.role === 'user')?.content ?? '');
+    const systemPrompt = this.systemPrompt(
+      actor,
+      row.timeZone,
+      language,
+      messages.findLast((message) => message.role === 'user')?.content ?? '',
+    );
     const toolActor: AssistantToolActor = { ...actor, timeZone: row.timeZone, language };
     const pending: AssistantToolCall[] = [];
     let calls = 0;
@@ -306,31 +599,67 @@ export class AssistantService {
       for (let step = 0; step < MAX_MODEL_STEPS; step++) {
         if (Date.now() >= deadline || calls >= MAX_TOOL_CALLS) break;
         const context = modelContext(messages, row.timeZone, language);
-        if (JSON.stringify(context).length > MAX_CONTEXT_CHARS || JSON.stringify(messages).length > MAX_STORED_CHARS) { stop = 'context'; break; }
+        if (
+          JSON.stringify(context).length > MAX_CONTEXT_CHARS ||
+          JSON.stringify(messages).length > MAX_STORED_CHARS
+        ) {
+          stop = 'context';
+          break;
+        }
         const config = await this.settings.resolve(actor, row.providerId, row.providerVersion);
-        const completion = await this.provider.complete(config, systemPrompt, context, this.tools.definitions());
+        const completion = await this.provider.complete(
+          config,
+          systemPrompt,
+          context,
+          this.tools.definitions(),
+        );
         await this.settings.recordUsage(row.providerId, actor.userId, completion.usage);
-        const priorIds = new Set(messages.flatMap(message => (message.toolCalls ?? []).map(call => call.id)));
-        if (completion.toolCalls.some(call => priorIds.has(call.id)) || new Set(completion.toolCalls.map(call => call.id)).size !== completion.toolCalls.length) throw new Error('Duplicate tool call');
+        const priorIds = new Set(
+          messages.flatMap((message) => (message.toolCalls ?? []).map((call) => call.id)),
+        );
+        if (
+          completion.toolCalls.some((call) => priorIds.has(call.id)) ||
+          new Set(completion.toolCalls.map((call) => call.id)).size !== completion.toolCalls.length
+        )
+          throw new Error('Duplicate tool call');
         if (completion.toolCalls.length === 0) {
           const answer = completion.content || assistantCopy.emptyAnswer[language];
-          messages.push(reply(completion, completion.truncated ? `${answer}\n\n${assistantCopy.truncatedAnswer[language]}` : answer));
+          messages.push(
+            reply(
+              completion,
+              completion.truncated
+                ? `${answer}\n\n${assistantCopy.truncatedAnswer[language]}`
+                : answer,
+            ),
+          );
           await this.save(row.id, version, messages, [], 'idle');
           return this.get(actor, row.id, language);
         }
         messages.push(reply(completion));
         for (const call of completion.toolCalls) {
           // Reads in a batch run at once; every valid write in it becomes a proposal for the user to confirm.
-          const mutates = this.tools.definitions().find(tool => tool.name === call.name)?.mutates === true;
+          const mutates =
+            this.tools.definitions().find((tool) => tool.name === call.name)?.mutates === true;
           if (calls >= MAX_TOOL_CALLS || Date.now() >= deadline) {
-            messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: false, code: 'RUN_LIMIT_REACHED' }) });
+            messages.push({
+              role: 'tool',
+              toolCallId: call.id,
+              content: JSON.stringify({ ok: false, code: 'RUN_LIMIT_REACHED' }),
+            });
             continue;
           }
           calls++;
           await this.settings.resolve(actor, row.providerId, row.providerVersion);
           if (mutates) {
-            try { pending.push(await this.tools.prepare(toolActor, call)); }
-            catch (error) { messages.push({ role: 'tool', toolCallId: call.id, content: JSON.stringify({ ok: false, tool: call.name, code: toolFailure(error) }) }); }
+            try {
+              pending.push(await this.tools.prepare(toolActor, call));
+            } catch (error) {
+              messages.push({
+                role: 'tool',
+                toolCallId: call.id,
+                content: JSON.stringify({ ok: false, tool: call.name, code: toolFailure(error) }),
+              });
+            }
           } else {
             await this.observe(toolActor, call, messages);
           }
@@ -342,21 +671,36 @@ export class AssistantService {
         }
       }
       finishUnansweredCalls(messages, 'RUN_LIMIT_REACHED');
-      messages.push({ role: 'assistant', content: stop === 'context'
-        ? assistantCopy.contextLimit[language]
-        : assistantCopy.runLimit[language] });
+      messages.push({
+        role: 'assistant',
+        content:
+          stop === 'context'
+            ? assistantCopy.contextLimit[language]
+            : assistantCopy.runLimit[language],
+      });
     } catch (caught) {
-      const turn = messages.slice(messages.findLastIndex(message => message.role === 'user'));
-      const error = isProviderRejection(caught) && turn.some(message => message.toolCalls?.length) ? followUpRejection(caught) : caught;
+      const turn = messages.slice(messages.findLastIndex((message) => message.role === 'user'));
+      const error =
+        isProviderRejection(caught) && turn.some((message) => message.toolCalls?.length)
+          ? followUpRejection(caught)
+          : caught;
       const code = toolFailure(error, 'RUN_FAILED');
       // Logs carry IDs and stable codes only: no URL, credential, prompt or upstream text.
       if (error instanceof HttpException) {
-        this.logger.warn(`run stopped: conversation ${row.id}, provider ${row.providerId ?? 'none'}, ${code}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`);
+        this.logger.warn(
+          `run stopped: conversation ${row.id}, provider ${row.providerId ?? 'none'}, ${code}${error instanceof AssistantProviderFailure ? ` (${error.diagnostic})` : ''}`,
+        );
       } else {
-        this.logger.error(`run failed: conversation ${row.id}, provider ${row.providerId ?? 'none'}`, errorFrames(error));
+        this.logger.error(
+          `run failed: conversation ${row.id}, provider ${row.providerId ?? 'none'}`,
+          errorFrames(error),
+        );
       }
       finishUnansweredCalls(messages, 'RUN_INTERRUPTED');
-      messages.push({ role: 'assistant', content: `${runFailures[code]?.[language] ?? assistantCopy.runFailed[language]}${assistantCopy.checkResults[language]}` });
+      messages.push({
+        role: 'assistant',
+        content: `${runFailures[code]?.[language] ?? assistantCopy.runFailed[language]}${assistantCopy.checkResults[language]}`,
+      });
     }
     await this.save(row.id, version, messages, [], 'idle');
     return this.get(actor, row.id, language);

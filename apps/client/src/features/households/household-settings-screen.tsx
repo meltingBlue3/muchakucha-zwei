@@ -10,7 +10,8 @@ import { HouseholdSettings } from '../households/household-settings';
 export default function HouseholdSettingsRoute() {
   const { t } = useTranslation(['households', 'navigation']);
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { viewState, households, currentHouseholdId, enterAccessChanged, applyHouseholdName } = useHouseholdContext();
+  const { viewState, households, currentHouseholdId, enterAccessChanged, applyHouseholdName } =
+    useHouseholdContext();
 
   const householdId = id ?? currentHouseholdId ?? '';
   const householdName = households.find((h) => h.id === householdId)?.name ?? '';
@@ -23,13 +24,24 @@ export default function HouseholdSettingsRoute() {
     [],
   );
 
-  const handleAccessChanged = useCallback((lostHouseholdName: string) => {
-    enterAccessChanged(lostHouseholdName, householdId || undefined);
-  }, [enterAccessChanged, householdId]);
+  const handleAccessChanged = useCallback(
+    (lostHouseholdName: string) => {
+      enterAccessChanged(lostHouseholdName, householdId || undefined);
+    },
+    [enterAccessChanged, householdId],
+  );
 
   // The frame shows the access-changed and not-found states; settings never load for them.
   if (viewState === 'accessChanged' || householdId === '') {
-    return <HouseholdScreen active="settings" subpage accessibilityLabel={t('navigation:pages.settings')}>{null}</HouseholdScreen>;
+    return (
+      <HouseholdScreen
+        active="settings"
+        subpage
+        accessibilityLabel={t('navigation:pages.settings')}
+      >
+        {null}
+      </HouseholdScreen>
+    );
   }
 
   return (
@@ -43,7 +55,9 @@ export default function HouseholdSettingsRoute() {
       onInviteAccessChanged={handleAccessChanged}
       showInvite
       frame={(accessibilityLabel, content) => (
-        <HouseholdScreen active="settings" subpage accessibilityLabel={accessibilityLabel}>{content}</HouseholdScreen>
+        <HouseholdScreen active="settings" subpage accessibilityLabel={accessibilityLabel}>
+          {content}
+        </HouseholdScreen>
       )}
     />
   );

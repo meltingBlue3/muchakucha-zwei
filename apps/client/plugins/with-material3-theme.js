@@ -7,7 +7,9 @@ const MATERIAL3_THEME = 'Theme.Material3.DayNight.NoActionBar';
 
 module.exports = function withMaterial3Theme(config) {
   return withAndroidStyles(config, (config) => {
-    const appTheme = (config.modResults.resources.style ?? []).find((style) => style.$.name === 'AppTheme');
+    const appTheme = (config.modResults.resources.style ?? []).find(
+      (style) => style.$.name === 'AppTheme',
+    );
     if (appTheme) appTheme.$.parent = MATERIAL3_THEME;
     return config;
   });

@@ -1,6 +1,19 @@
 import type { ApiClient, ListMyHouseholdsItemDto } from '@muchakucha/api-client';
 
-export type HouseholdApi = Pick<ApiClient, 'listMyHouseholds' | 'getHousehold' | 'updateHousehold' | 'sendHouseholdInvitation' | 'listInvitations' | 'resendInvitation' | 'revokeInvitation' | 'changeMemberRole' | 'removeMember' | 'transferOwnership' | 'updateOverviewHouseholds'>;
+export type HouseholdApi = Pick<
+  ApiClient,
+  | 'listMyHouseholds'
+  | 'getHousehold'
+  | 'updateHousehold'
+  | 'sendHouseholdInvitation'
+  | 'listInvitations'
+  | 'resendInvitation'
+  | 'revokeInvitation'
+  | 'changeMemberRole'
+  | 'removeMember'
+  | 'transferOwnership'
+  | 'updateOverviewHouseholds'
+>;
 
 export interface HouseholdListResult {
   items: ListMyHouseholdsItemDto[];
@@ -23,4 +36,3 @@ function withOverviewFields(item: ListMyHouseholdsItemDto): ListMyHouseholdsItem
   const { inOverview, joinedAt } = item as Partial<ListMyHouseholdsItemDto>;
   return { ...item, inOverview: inOverview ?? true, joinedAt: joinedAt ?? '' };
 }
-

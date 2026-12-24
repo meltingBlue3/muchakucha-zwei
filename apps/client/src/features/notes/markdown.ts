@@ -6,12 +6,18 @@ import { applyChecklistTick, checklists, inlineText, type ChecklistTick } from '
 // images stay literal, a single newline is a line break, and checklists follow
 // checklists.ts. No HTML from a note is ever rendered as markup.
 const parser = new MarkdownIt({ html: false, breaks: true }).disable('image').use(checklists);
-export interface MarkdownNode { token: Token; children: MarkdownNode[] }
+export interface MarkdownNode {
+  token: Token;
+  children: MarkdownNode[];
+}
 export function parseMarkdown(source: string): MarkdownNode[] {
   const roots: MarkdownNode[] = [];
   const stack = [roots];
   for (const token of parser.parse(source, {})) {
-    if (token.nesting === -1) { stack.pop(); continue; }
+    if (token.nesting === -1) {
+      stack.pop();
+      continue;
+    }
     const node: MarkdownNode = { token, children: [] };
     stack[stack.length - 1]!.push(node);
     if (token.nesting === 1) stack.push(node.children);
@@ -19,15 +25,22 @@ export function parseMarkdown(source: string): MarkdownNode[] {
   return roots;
 }
 export function markdownExcerpt(source: string): string {
-  const text = (nodes: MarkdownNode[]): string => nodes.map(({ token, children }) => {
-    if (token.type === 'inline') return inlineText(token);
-    return children.length ? text(children) : token.content;
-  }).join(' ');
+  const text = (nodes: MarkdownNode[]): string =>
+    nodes
+      .map(({ token, children }) => {
+        if (token.type === 'inline') return inlineText(token);
+        return children.length ? text(children) : token.content;
+      })
+      .join(' ');
   return text(parseMarkdown(source)).replace(/\s+/g, ' ').trim();
 }
 export function safeLink(value: string): boolean {
-  try { const url = new URL(value); return ['https:', 'http:', 'mailto:'].includes(url.protocol); }
-  catch { return false; }
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:', 'mailto:'].includes(url.protocol);
+  } catch {
+    return false;
+  }
 }
 
 /** The API's limit, in UTF-16 units as it counts them. */
@@ -48,8 +61,16 @@ export function noteTitle(title: string, body: string): string | null {
   const own = title.replace(/\s+/g, ' ').trim();
   if (own) return clip(own, TITLE_MAX);
   for (const token of parser.parse(body, {})) {
-    const source = token.type === 'inline' ? inlineText(token, '\n') : token.type === 'fence' || token.type === 'code_block' ? token.content : '';
-    const line = source.split('\n').map(part => part.replace(/\s+/g, ' ').trim()).find(Boolean);
+    const source =
+      token.type === 'inline'
+        ? inlineText(token, '\n')
+        : token.type === 'fence' || token.type === 'code_block'
+          ? token.content
+          : '';
+    const line = source
+      .split('\n')
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .find(Boolean);
     if (line) return clip(line, TITLE_MAX);
   }
   return null;
@@ -64,7 +85,10 @@ export function setChecklistItem(markdown: string, tick: ChecklistTick): string 
   return applyChecklistTick(markdown, parser.parse(markdown, {}), tick);
 }
 
-export interface ChecklistProgress { done: number; total: number }
+export interface ChecklistProgress {
+  done: number;
+  total: number;
+}
 
 /**
  * How much of a note's checklists is ticked, counting every item wherever it

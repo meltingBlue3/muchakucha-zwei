@@ -4,10 +4,7 @@ import {
   type GeneratedSessionClient,
   type SessionApiClient,
 } from '../../api/api-client';
-import {
-  createRefreshCoordinator,
-  createWebRefreshLock,
-} from '../../api/refresh-coordinator';
+import { createRefreshCoordinator, createWebRefreshLock } from '../../api/refresh-coordinator';
 
 import {
   type AccessSession,
@@ -20,25 +17,17 @@ import {
 
 const REFRESH_LOCK_NAME = 'muchakucha-session-refresh';
 
-const refreshCoordinator = createRefreshCoordinator(
-  createWebRefreshLock(REFRESH_LOCK_NAME),
-);
+const refreshCoordinator = createRefreshCoordinator(createWebRefreshLock(REFRESH_LOCK_NAME));
 
 type WebSessionSource = GeneratedSessionClient | WebSessionRequest;
 
-export function createWebSessionTransport(
-  source: WebSessionSource,
-): SessionTransport {
+export function createWebSessionTransport(source: WebSessionSource): SessionTransport {
   let accessToken: string | null = null;
   let generation = 0;
   const sessionApi: SessionApiClient | null =
-    typeof source === 'function'
-      ? null
-      : createSessionApiClient(source, () => accessToken);
+    typeof source === 'function' ? null : createSessionApiClient(source, () => accessToken);
   const requestSession: WebSessionRequest =
-    typeof source === 'function'
-      ? source
-      : async () => sessionApi!.refreshWeb();
+    typeof source === 'function' ? source : async () => sessionApi!.refreshWeb();
 
   const clear = async (): Promise<void> => {
     generation++;
@@ -49,7 +38,8 @@ export function createWebSessionTransport(
     session: IssuedSession,
     expectedGeneration = ++generation,
   ): Promise<AccessSession> => {
-    if (expectedGeneration !== generation) throw new SessionRestoreError({ kind: 'unauthenticated' });
+    if (expectedGeneration !== generation)
+      throw new SessionRestoreError({ kind: 'unauthenticated' });
     if (!session.accessToken || session.refreshToken !== undefined) {
       await clear();
       throw new Error('Web sessions must contain only an access token.');
@@ -68,10 +58,7 @@ export function createWebSessionTransport(
       if (request !== generation) return { kind: 'unauthenticated' };
       return {
         kind: 'authenticated',
-        session:
-          sessionApi === null
-            ? accepted
-            : { ...accepted, currentUser: currentUser! },
+        session: sessionApi === null ? accepted : { ...accepted, currentUser: currentUser! },
       };
     } catch (error) {
       if (request !== generation) return { kind: 'unauthenticated' };
@@ -98,7 +85,8 @@ export function createWebSessionTransport(
     const request = ++generation;
     try {
       const accepted = await acceptIssuedSession(
-        await sessionApi.login(credentials, 'web'), request,
+        await sessionApi.login(credentials, 'web'),
+        request,
       );
       const currentUser = await sessionApi.getCurrentUser();
       if (request !== generation) return { kind: 'unauthenticated' };

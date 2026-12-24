@@ -3,7 +3,11 @@ import i18next from 'i18next';
 import { useSyncExternalStore } from 'react';
 import { initReactI18next } from 'react-i18next';
 
-import { announceLanguage, readLanguageChoice, writeLanguageChoice } from '../platform/preferences/language';
+import {
+  announceLanguage,
+  readLanguageChoice,
+  writeLanguageChoice,
+} from '../platform/preferences/language';
 import { ja } from './locales/ja';
 import { zh, type Catalog } from './locales/zh';
 
@@ -16,7 +20,7 @@ declare module 'i18next' {
 
 /** The languages the interface is written in. Chinese is the source and the fallback. */
 export const LANGUAGES = ['zh', 'ja'] as const;
-export type Language = typeof LANGUAGES[number];
+export type Language = (typeof LANGUAGES)[number];
 /** What a device is set to: one language, or whatever the system prefers. */
 export type LanguageChoice = Language | 'system';
 
@@ -65,7 +69,12 @@ export function currentLanguage(): Language {
 /** This device's language setting, for the control that changes it. */
 export function useLanguageChoice(): LanguageChoice {
   return useSyncExternalStore(
-    (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     () => choice,
     () => choice,
   );
@@ -78,7 +87,7 @@ export function setLanguageChoice(next: LanguageChoice): void {
   const language = languageFor(next);
   announceLanguage(LANGUAGE_TAGS[language]);
   void i18n.changeLanguage(language);
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
 }
 
 /**

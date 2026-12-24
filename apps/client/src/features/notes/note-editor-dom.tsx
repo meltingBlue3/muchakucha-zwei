@@ -15,7 +15,11 @@ import StarterKit from '@tiptap/starter-kit';
 import HardBreak from '@tiptap/extension-hard-break';
 import { TaskItem, TaskList, type TaskItemOptions } from '@tiptap/extension-list';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
-import Suggestion, { exitSuggestion, type SuggestionKeyDownProps, type SuggestionProps } from '@tiptap/suggestion';
+import Suggestion, {
+  exitSuggestion,
+  type SuggestionKeyDownProps,
+  type SuggestionProps,
+} from '@tiptap/suggestion';
 import { flip, size, type Middleware } from '@floating-ui/dom';
 import { Markdown } from 'tiptap-markdown';
 import { createPortal } from 'react-dom';
@@ -27,10 +31,16 @@ type Call = DOMImperativeFactory[string];
 export interface NoteEditorHandle extends DOMImperativeFactory {
   /** Replaces the document without reporting a change. */
   load: Call;
-  toggleTaskList: Call; toggleBulletList: Call; toggleOrderedList: Call; setHeading: Call; toggleBold: Call;
-  setLink: Call; insertTable: Call;
+  toggleTaskList: Call;
+  toggleBulletList: Call;
+  toggleOrderedList: Call;
+  setHeading: Call;
+  toggleBold: Call;
+  setLink: Call;
+  insertTable: Call;
   /** `'title'`, `'start'` (of the body), `'end'`, or anything else for where the caret was. */
-  focus: Call; blur: Call;
+  focus: Call;
+  blur: Call;
 }
 
 export interface NoteEditorChange {
@@ -42,14 +52,28 @@ export interface NoteEditorChange {
 }
 
 export interface NoteEditorFormat {
-  taskList: boolean; bulletList: boolean; orderedList: boolean; heading: number; bold: boolean; link: boolean;
+  taskList: boolean;
+  bulletList: boolean;
+  orderedList: boolean;
+  heading: number;
+  bold: boolean;
+  link: boolean;
   /** The caret is in the title line, where formatting does not apply. */
   inTitle: boolean;
   /** The selected text, for a link's label. */
   selection: string;
 }
 
-export type SlashCommand = 'taskList' | 'bulletList' | 'orderedList' | 'heading' | 'blockquote' | 'horizontalRule' | 'table' | 'codeBlock' | 'link';
+export type SlashCommand =
+  | 'taskList'
+  | 'bulletList'
+  | 'orderedList'
+  | 'heading'
+  | 'blockquote'
+  | 'horizontalRule'
+  | 'table'
+  | 'codeBlock'
+  | 'link';
 const SLASH_COMMANDS: ReadonlyArray<{ key: SlashCommand; syntax: string }> = [
   { key: 'taskList', syntax: '- [ ]' },
   { key: 'bulletList', syntax: '-' },
@@ -78,8 +102,16 @@ export interface NoteEditorLabels {
 }
 
 export interface NoteEditorColors {
-  ink: string; inkMuted: string; inkFaint: string; border: string; outline: string; separator: string;
-  surface: string; surfaceMuted: string; surfaceSelected: string; link: string;
+  ink: string;
+  inkMuted: string;
+  inkFaint: string;
+  border: string;
+  outline: string;
+  separator: string;
+  surface: string;
+  surfaceMuted: string;
+  surfaceSelected: string;
+  link: string;
 }
 
 /** Sizes from theme.ts, chosen by the page for a wide reading pane or a phone. */
@@ -92,11 +124,20 @@ export interface NoteEditorMetrics {
   /** Spacing steps 0, 1, 2, 3, 4, 6, 12 from theme.spacing. */
   space: [number, number, number, number, number, number, number];
   /** Left and right padding of the page, and its widest text column (0 for none). */
-  gutter: number; readingWidth: number;
-  radius: number; menuRadius: number; line: number; thick: number;
-  box: number; boxRadius: number; touchTarget: number;
-  menuWidth: number; menuLayer: number; shadow: string;
-  fontFamily: string; monoFamily: string;
+  gutter: number;
+  readingWidth: number;
+  radius: number;
+  menuRadius: number;
+  line: number;
+  thick: number;
+  box: number;
+  boxRadius: number;
+  touchTarget: number;
+  menuWidth: number;
+  menuLayer: number;
+  shadow: string;
+  fontFamily: string;
+  monoFamily: string;
 }
 
 interface Props {
@@ -139,11 +180,16 @@ const Dialect = Extension.create<{ initialTitle: string }>({
   name: 'noteDialect',
   addOptions: () => ({ initialTitle: '' }),
   // Before tiptap-markdown parses the first content (its priority is lower).
-  onBeforeCreate() { pendingTitles.set(this.editor, this.options.initialTitle); },
+  onBeforeCreate() {
+    pendingTitles.set(this.editor, this.options.initialTitle);
+  },
   addStorage: () => ({
     markdown: {
       parse: {
-        setup(md: never) { (md as { disable(rule: string): void }).disable('image'); checklists(md); },
+        setup(md: never) {
+          (md as { disable(rule: string): void }).disable('image');
+          checklists(md);
+        },
         updateDOM(this: { editor: Editor }, element: HTMLElement) {
           const pending = pendingTitles.get(this.editor);
           if (pending === undefined) return;
@@ -163,11 +209,21 @@ const NoteTaskList = TaskList.extend({
   addStorage: () => ({ markdown: { parse: {} } }),
   addGlobalAttributes() {
     // tiptap-markdown keeps only bullet and ordered lists tight; a checklist needs the same or it is saved loose.
-    return [{ types: ['taskList'], attributes: { tight: {
-      default: true,
-      parseHTML: (element: HTMLElement) => element.getAttribute('data-tight') === 'true' || !element.querySelector('p'),
-      renderHTML: (attributes: { tight?: boolean }) => ({ 'data-tight': attributes.tight ? 'true' : null }),
-    } } }];
+    return [
+      {
+        types: ['taskList'],
+        attributes: {
+          tight: {
+            default: true,
+            parseHTML: (element: HTMLElement) =>
+              element.getAttribute('data-tight') === 'true' || !element.querySelector('p'),
+            renderHTML: (attributes: { tight?: boolean }) => ({
+              'data-tight': attributes.tight ? 'true' : null,
+            }),
+          },
+        },
+      },
+    ];
   },
 });
 
@@ -175,9 +231,17 @@ const NoteTaskList = TaskList.extend({
 const PlainHardBreak = HardBreak.extend({
   addStorage: () => ({
     markdown: {
-      serialize(state: { inTable?: boolean; write(text: string): void }, node: ProseMirrorNode, parent: ProseMirrorNode, index: number) {
+      serialize(
+        state: { inTable?: boolean; write(text: string): void },
+        node: ProseMirrorNode,
+        parent: ProseMirrorNode,
+        index: number,
+      ) {
         for (let i = index + 1; i < parent.childCount; i++) {
-          if (parent.child(i).type !== node.type) { state.write(state.inTable ? ' ' : '\n'); return; }
+          if (parent.child(i).type !== node.type) {
+            state.write(state.inTable ? ' ' : '\n');
+            return;
+          }
         }
       },
       parse: {},
@@ -188,8 +252,11 @@ const PlainHardBreak = HardBreak.extend({
 interface SerializerState {
   inTable?: boolean;
   options: { escapeExtraCharacters?: RegExp | undefined };
-  write(text?: string): void; text(text: string, escape?: boolean): void; ensureNewLine(): void;
-  renderInline(node: ProseMirrorNode): void; closeBlock(node: ProseMirrorNode): void;
+  write(text?: string): void;
+  text(text: string, escape?: boolean): void;
+  ensureNewLine(): void;
+  renderInline(node: ProseMirrorNode): void;
+  closeBlock(node: ProseMirrorNode): void;
 }
 
 // HTML is off, so < and > need no escaping; only an & that would start an entity does, and | inside a table.
@@ -198,7 +265,9 @@ const TextNode = Node.create({ name: 'text', group: 'inline' }).extend({
     markdown: {
       serialize(state: SerializerState, node: ProseMirrorNode) {
         const previous = state.options.escapeExtraCharacters;
-        state.options.escapeExtraCharacters = state.inTable ? /&(?=#?[0-9a-z]+;)|\|/gi : /&(?=#?[0-9a-z]+;)/gi;
+        state.options.escapeExtraCharacters = state.inTable
+          ? /&(?=#?[0-9a-z]+;)|\|/gi
+          : /&(?=#?[0-9a-z]+;)/gi;
         state.text(node.text ?? '');
         state.options.escapeExtraCharacters = previous;
       },
@@ -212,11 +281,20 @@ const alignment = {
   align: {
     default: null,
     parseHTML: (element: HTMLElement) => element.style.textAlign || null,
-    renderHTML: (attributes: { align?: string | null }) => attributes.align ? { style: `text-align: ${attributes.align}` } : {},
+    renderHTML: (attributes: { align?: string | null }) =>
+      attributes.align ? { style: `text-align: ${attributes.align}` } : {},
   },
 };
-const AlignedCell = TableCell.extend({ addAttributes() { return { ...this.parent?.(), ...alignment }; } });
-const AlignedHeader = TableHeader.extend({ addAttributes() { return { ...this.parent?.(), ...alignment }; } });
+const AlignedCell = TableCell.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...alignment };
+  },
+});
+const AlignedHeader = TableHeader.extend({
+  addAttributes() {
+    return { ...this.parent?.(), ...alignment };
+  },
+});
 const DELIMITER: Record<string, string> = { left: ':--', center: ':-:', right: '--:' };
 const MarkdownTable = Table.extend({
   addStorage: () => ({
@@ -230,14 +308,17 @@ const MarkdownTable = Table.extend({
             if (column) state.write(' | ');
             cell.forEach((block, _blockOffset, k) => {
               if (k) state.write(' ');
-              if (block.isTextblock) state.renderInline(block); else state.text(block.textContent);
+              if (block.isTextblock) state.renderInline(block);
+              else state.text(block.textContent);
             });
           });
           state.write(' |');
           state.ensureNewLine();
           if (index === 0) {
             const columns: string[] = [];
-            row.forEach(cell => { columns.push(DELIMITER[String(cell.attrs.align)] ?? '---'); });
+            row.forEach((cell) => {
+              columns.push(DELIMITER[String(cell.attrs.align)] ?? '---');
+            });
             state.write(`| ${columns.join(' | ')} |`);
             state.ensureNewLine();
           }
@@ -255,16 +336,22 @@ const MarkdownTable = Table.extend({
 
 const NoteDocument = Node.create({ name: 'doc', topNode: true, content: 'title block+' });
 
-function bodyStart(doc: ProseMirrorNode): number { return doc.firstChild?.nodeSize ?? 0; }
+function bodyStart(doc: ProseMirrorNode): number {
+  return doc.firstChild?.nodeSize ?? 0;
+}
 
 const inTitle = (editor: Editor) => editor.state.selection.$from.parent.type.name === 'title';
 
 /** Enter in the title goes to the start of the body; it does not split the title. */
 function leaveTitle(editor: Editor): boolean {
-  return editor.chain().command(({ tr }) => {
-    tr.setSelection(TextSelection.near(tr.doc.resolve(bodyStart(tr.doc) + 1)));
-    return true;
-  }).scrollIntoView().run();
+  return editor
+    .chain()
+    .command(({ tr }) => {
+      tr.setSelection(TextSelection.near(tr.doc.resolve(bodyStart(tr.doc) + 1)));
+      return true;
+    })
+    .scrollIntoView()
+    .run();
 }
 
 const Title = Node.create({
@@ -273,25 +360,35 @@ const Title = Node.create({
   marks: '',
   defining: true,
   parseHTML: () => [{ tag: 'h1[data-note-title]', priority: 60 }],
-  renderHTML: ({ HTMLAttributes }) => ['h1', mergeAttributes(HTMLAttributes, { 'data-note-title': '', class: 'note-title' }), 0],
+  renderHTML: ({ HTMLAttributes }) => [
+    'h1',
+    mergeAttributes(HTMLAttributes, { 'data-note-title': '', class: 'note-title' }),
+    0,
+  ],
   addProseMirrorPlugins() {
     const { editor } = this;
-    return [new Plugin({
-      key: new PluginKey('noteTitleEnter'),
-      props: {
-        handleDOMEvents: {
-          // Chrome on Android sends Enter past ProseMirror's keymap and splits the
-          // line itself, unless the break it is about to insert is refused here.
-          beforeinput: (_view, event) => {
-            const { inputType } = event as InputEvent;
-            if ((inputType !== 'insertParagraph' && inputType !== 'insertLineBreak') || !inTitle(editor)) return false;
-            event.preventDefault();
-            leaveTitle(editor);
-            return true;
+    return [
+      new Plugin({
+        key: new PluginKey('noteTitleEnter'),
+        props: {
+          handleDOMEvents: {
+            // Chrome on Android sends Enter past ProseMirror's keymap and splits the
+            // line itself, unless the break it is about to insert is refused here.
+            beforeinput: (_view, event) => {
+              const { inputType } = event as InputEvent;
+              if (
+                (inputType !== 'insertParagraph' && inputType !== 'insertLineBreak') ||
+                !inTitle(editor)
+              )
+                return false;
+              event.preventDefault();
+              leaveTitle(editor);
+              return true;
+            },
           },
         },
-      },
-    })];
+      }),
+    ];
   },
   addKeyboardShortcuts() {
     return {
@@ -299,19 +396,38 @@ const Title = Node.create({
       // At the very start of the body, Backspace goes back to the title instead of merging into it.
       Backspace: ({ editor }) => {
         const { selection, doc } = editor.state;
-        if (!selection.empty || selection.$from.depth !== 1 || selection.$from.parentOffset !== 0 || selection.$from.before() !== bodyStart(doc)) return false;
+        if (
+          !selection.empty ||
+          selection.$from.depth !== 1 ||
+          selection.$from.parentOffset !== 0 ||
+          selection.$from.before() !== bodyStart(doc)
+        )
+          return false;
         const first = doc.child(1);
-        return editor.chain().command(({ tr }) => {
-          if (first.content.size === 0 && doc.childCount > 2) tr.delete(bodyStart(doc), bodyStart(doc) + first.nodeSize);
-          tr.setSelection(TextSelection.create(tr.doc, bodyStart(tr.doc) - 1));
-          return true;
-        }).run();
+        return editor
+          .chain()
+          .command(({ tr }) => {
+            if (first.content.size === 0 && doc.childCount > 2)
+              tr.delete(bodyStart(doc), bodyStart(doc) + first.nodeSize);
+            tr.setSelection(TextSelection.create(tr.doc, bodyStart(tr.doc) - 1));
+            return true;
+          })
+          .run();
       },
       Delete: ({ editor }) => {
         const { selection, doc } = editor.state;
-        if (!selection.empty || selection.$from.parent.type.name !== 'title' || selection.$from.parentOffset !== selection.$from.parent.content.size) return false;
+        if (
+          !selection.empty ||
+          selection.$from.parent.type.name !== 'title' ||
+          selection.$from.parentOffset !== selection.$from.parent.content.size
+        )
+          return false;
         const first = doc.child(1);
-        if (first.isTextblock && first.content.size === 0 && doc.childCount > 2) editor.commands.deleteRange({ from: bodyStart(doc), to: bodyStart(doc) + first.nodeSize });
+        if (first.isTextblock && first.content.size === 0 && doc.childCount > 2)
+          editor.commands.deleteRange({
+            from: bodyStart(doc),
+            to: bodyStart(doc) + first.nodeSize,
+          });
         return true;
       },
     };
@@ -321,22 +437,38 @@ const Title = Node.create({
 /** Placeholder text on an empty title, and on the body while it is one empty line. */
 const Placeholders = Extension.create<{ labels: () => NoteEditorLabels }>({
   name: 'notePlaceholders',
-  addOptions: () => ({ labels: () => ({ titlePlaceholder: '', bodyPlaceholder: '' }) as NoteEditorLabels }),
+  addOptions: () => ({
+    labels: () => ({ titlePlaceholder: '', bodyPlaceholder: '' }) as NoteEditorLabels,
+  }),
   addProseMirrorPlugins() {
     const { labels } = this.options;
-    return [new Plugin({
-      key: new PluginKey('notePlaceholders'),
-      props: {
-        decorations: ({ doc }) => {
-          const marks: Decoration[] = [];
-          const title = doc.firstChild;
-          if (title?.content.size === 0) marks.push(Decoration.node(0, title.nodeSize, { class: 'is-empty', 'data-placeholder': labels().titlePlaceholder }));
-          const body = doc.childCount === 2 ? doc.child(1) : null;
-          if (title && body?.type.name === 'paragraph' && body.content.size === 0) marks.push(Decoration.node(title.nodeSize, title.nodeSize + body.nodeSize, { class: 'is-empty', 'data-placeholder': labels().bodyPlaceholder }));
-          return DecorationSet.create(doc, marks);
+    return [
+      new Plugin({
+        key: new PluginKey('notePlaceholders'),
+        props: {
+          decorations: ({ doc }) => {
+            const marks: Decoration[] = [];
+            const title = doc.firstChild;
+            if (title?.content.size === 0)
+              marks.push(
+                Decoration.node(0, title.nodeSize, {
+                  class: 'is-empty',
+                  'data-placeholder': labels().titlePlaceholder,
+                }),
+              );
+            const body = doc.childCount === 2 ? doc.child(1) : null;
+            if (title && body?.type.name === 'paragraph' && body.content.size === 0)
+              marks.push(
+                Decoration.node(title.nodeSize, title.nodeSize + body.nodeSize, {
+                  class: 'is-empty',
+                  'data-placeholder': labels().bodyPlaceholder,
+                }),
+              );
+            return DecorationSet.create(doc, marks);
+          },
         },
-      },
-    })];
+      }),
+    ];
   },
 });
 
@@ -350,12 +482,16 @@ function itemText(node: ProseMirrorNode): string {
 
 function tickOf(doc: ProseMirrorNode, position: number, checked: boolean): ChecklistTick {
   let index = 0;
-  doc.nodesBetween(0, position, (node, at) => { if (node.type.name === 'taskItem' && at < position) index++; });
+  doc.nodesBetween(0, position, (node, at) => {
+    if (node.type.name === 'taskItem' && at < position) index++;
+  });
   return { index, text: itemText(doc.nodeAt(position)!), checked };
 }
 
 const NoteTaskItem = TaskItem.extend<TaskItemOptions & { labels: () => NoteEditorLabels }>({
-  addOptions() { return { ...this.parent!(), nested: true, labels: () => ({}) as NoteEditorLabels }; },
+  addOptions() {
+    return { ...this.parent!(), nested: true, labels: () => ({}) as NoteEditorLabels };
+  },
   addStorage: () => ({ markdown: { parse: {} } }),
   addNodeView() {
     return ({ node, getPos, editor }) => {
@@ -365,7 +501,10 @@ const NoteTaskItem = TaskItem.extend<TaskItemOptions & { labels: () => NoteEdito
       const content = document.createElement('div');
       const name = (current: ProseMirrorNode) => {
         const words = this.options.labels();
-        return (current.attrs.checked ? words.checked : words.unchecked).replace('{{text}}', itemText(current) || words.emptyItem);
+        return (current.attrs.checked ? words.checked : words.unchecked).replace(
+          '{{text}}',
+          itemText(current) || words.emptyItem,
+        );
       };
       const show = (current: ProseMirrorNode) => {
         item.dataset.checked = String(current.attrs.checked);
@@ -376,14 +515,18 @@ const NoteTaskItem = TaskItem.extend<TaskItemOptions & { labels: () => NoteEdito
       label.contentEditable = 'false';
       box.type = 'checkbox';
       // Keep focus where it is: ticking does not move the caret or open the keyboard.
-      box.addEventListener('mousedown', event => event.preventDefault());
+      box.addEventListener('mousedown', (event) => event.preventDefault());
       box.addEventListener('change', () => {
         const position = getPos();
         if (typeof position !== 'number') return;
         const { state } = editor.view;
         const current = state.doc.nodeAt(position);
         if (!current) return;
-        editor.view.dispatch(state.tr.setNodeMarkup(position, undefined, { ...current.attrs, checked: box.checked }).setMeta('noteTick', tickOf(state.doc, position, box.checked)));
+        editor.view.dispatch(
+          state.tr
+            .setNodeMarkup(position, undefined, { ...current.attrs, checked: box.checked })
+            .setMeta('noteTick', tickOf(state.doc, position, box.checked)),
+        );
       });
       label.append(box);
       item.append(label, content);
@@ -392,9 +535,10 @@ const NoteTaskItem = TaskItem.extend<TaskItemOptions & { labels: () => NoteEdito
         dom: item,
         contentDOM: content,
         // The box is ours; ProseMirror must not treat a tap on it as a click in the text.
-        stopEvent: event => label.contains(event.target as globalThis.Node),
-        ignoreMutation: mutation => mutation.type !== 'selection' && !content.contains(mutation.target),
-        update: updated => {
+        stopEvent: (event) => label.contains(event.target as globalThis.Node),
+        ignoreMutation: (mutation) =>
+          mutation.type !== 'selection' && !content.contains(mutation.target),
+        update: (updated) => {
           if (updated.type !== node.type) return false;
           show(updated);
           return true;
@@ -407,7 +551,11 @@ const NoteTaskItem = TaskItem.extend<TaskItemOptions & { labels: () => NoteEdito
 // ---------------------------------------------------------------------------
 // The `/` menu.
 
-interface SlashState { items: SlashCommand[]; active: number; command: (key: SlashCommand) => void }
+interface SlashState {
+  items: SlashCommand[];
+  active: number;
+  command: (key: SlashCommand) => void;
+}
 const slashKey = new PluginKey('noteSlash');
 
 /**
@@ -424,20 +572,39 @@ function slashMenuPlacement(padding: number, tallest: number): Middleware[] {
       const list = elements.floating.firstElementChild;
       if (!(list instanceof HTMLElement)) return {};
       const height = Math.min(tallest, list.scrollHeight + list.offsetHeight - list.clientHeight);
-      return height > rects.floating.height ? { reset: { rects: { reference: rects.reference, floating: { ...rects.floating, height } } } } : {};
+      return height > rects.floating.height
+        ? {
+            reset: {
+              rects: { reference: rects.reference, floating: { ...rects.floating, height } },
+            },
+          }
+        : {};
     },
   };
-  return [fullHeight, flip({ padding }), size({
-    padding,
-    apply: ({ availableHeight, elements }) => { elements.floating.style.setProperty('--note-slash-room', `${Math.max(0, Math.floor(availableHeight))}px`); },
-  })];
+  return [
+    fullHeight,
+    flip({ padding }),
+    size({
+      padding,
+      apply: ({ availableHeight, elements }) => {
+        elements.floating.style.setProperty(
+          '--note-slash-room',
+          `${Math.max(0, Math.floor(availableHeight))}px`,
+        );
+      },
+    }),
+  ];
 }
 
 function bodyOf(editor: Editor): { title: string; body: string } {
   const { doc } = editor.state;
   const title = doc.firstChild?.type.name === 'title' ? doc.firstChild.textContent : '';
   const rest = doc.type.create(null, doc.content.cut(bodyStart(doc)));
-  const serializer = (editor.storage as unknown as { markdown: { serializer: { serialize(node: ProseMirrorNode): string } } }).markdown.serializer;
+  const serializer = (
+    editor.storage as unknown as {
+      markdown: { serializer: { serialize(node: ProseMirrorNode): string } };
+    }
+  ).markdown.serializer;
   // A table ends its last row with a newline; trailing newlines mean nothing at the end of a note.
   return { title, body: serializer.serialize(rest).replace(/\n+$/, '') };
 }
@@ -448,7 +615,7 @@ function formatOf(editor: Editor): NoteEditorFormat {
     taskList: editor.isActive('taskList'),
     bulletList: editor.isActive('bulletList'),
     orderedList: editor.isActive('orderedList'),
-    heading: [1, 2, 3, 4, 5, 6].find(level => editor.isActive('heading', { level })) ?? 0,
+    heading: [1, 2, 3, 4, 5, 6].find((level) => editor.isActive('heading', { level })) ?? 0,
     bold: editor.isActive('bold'),
     link: editor.isActive('link'),
     inTitle: $from.parent.type.name === 'title',
@@ -503,7 +670,21 @@ function css(c: NoteEditorColors, m: NoteEditorMetrics): string {
   `;
 }
 
-export default function NoteEditor({ ref, initialTitle, initialBody, colors, metrics, labels, onReady, onChange, onFormat, onFocusChange, onComposing, onRequest, onSave }: Props) {
+export default function NoteEditor({
+  ref,
+  initialTitle,
+  initialBody,
+  colors,
+  metrics,
+  labels,
+  onReady,
+  onChange,
+  onFormat,
+  onFocusChange,
+  onComposing,
+  onRequest,
+  onSave,
+}: Props) {
   const words = useRef(labels);
   words.current = labels;
   const sizes = useRef(metrics);
@@ -532,7 +713,11 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     const key = JSON.stringify(content);
     if (key === reported.current) return;
     reported.current = key;
-    void callbacks.current.onChange({ ...content, kind: tick ? 'tick' : 'edit', ...(tick ? { tick } : {}) });
+    void callbacks.current.onChange({
+      ...content,
+      kind: tick ? 'tick' : 'edit',
+      ...(tick ? { tick } : {}),
+    });
   }, []);
   const reportFormat = (editor: Editor) => {
     const format = formatOf(editor);
@@ -542,114 +727,190 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     void callbacks.current.onFormat(format);
   };
 
-  const slashExtension = useMemo(() => Extension.create({
-    name: 'noteSlashMenu',
-    addProseMirrorPlugins() {
-      return [Suggestion<SlashCommand, SlashCommand>({
-        editor: this.editor,
-        pluginKey: slashKey,
-        char: '/',
-        flip: false,
-        floatingUi: { middleware: slashMenuPlacement(sizes.current.space[2], sizes.current.menuWidth) },
-        // Only at the start of a line or after a space, and never in the title or in code.
-        allow: ({ state, range }) => {
-          const $from = state.doc.resolve(range.from);
-          if ($from.parent.type.name === 'title' || $from.parent.type.spec.code) return false;
-          const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
-          return before === '' || /\s$/.test(before);
+  const slashExtension = useMemo(
+    () =>
+      Extension.create({
+        name: 'noteSlashMenu',
+        addProseMirrorPlugins() {
+          return [
+            Suggestion<SlashCommand, SlashCommand>({
+              editor: this.editor,
+              pluginKey: slashKey,
+              char: '/',
+              flip: false,
+              floatingUi: {
+                middleware: slashMenuPlacement(sizes.current.space[2], sizes.current.menuWidth),
+              },
+              // Only at the start of a line or after a space, and never in the title or in code.
+              allow: ({ state, range }) => {
+                const $from = state.doc.resolve(range.from);
+                if ($from.parent.type.name === 'title' || $from.parent.type.spec.code) return false;
+                const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
+                return before === '' || /\s$/.test(before);
+              },
+              items: ({ query }) => {
+                const wanted = query.trim().toLowerCase();
+                return SLASH_COMMANDS.filter(
+                  ({ key, syntax }) =>
+                    !wanted ||
+                    words.current.commands[key].toLowerCase().includes(wanted) ||
+                    key.toLowerCase().startsWith(wanted) ||
+                    syntax.startsWith(wanted),
+                ).map(({ key }) => key);
+              },
+              command: ({ editor, range, props: key }) => {
+                const chain = editor.chain().focus().deleteRange(range);
+                if (key === 'taskList') chain.toggleTaskList();
+                else if (key === 'bulletList') chain.toggleBulletList();
+                else if (key === 'orderedList') chain.toggleOrderedList();
+                else if (key === 'heading') chain.setHeading({ level: 2 });
+                else if (key === 'blockquote') chain.toggleBlockquote();
+                else if (key === 'horizontalRule') chain.setHorizontalRule();
+                else if (key === 'codeBlock') chain.toggleCodeBlock();
+                chain.run();
+                if (key === 'table' || key === 'link') void callbacks.current.onRequest(key, '');
+              },
+              render: () => {
+                let unmount: (() => void) | null = null;
+                const open = (props: SuggestionProps<SlashCommand, SlashCommand>) => {
+                  setSlash((current) => ({
+                    items: props.items,
+                    active:
+                      current && current.items.join() === props.items.join() ? current.active : 0,
+                    command: props.command,
+                  }));
+                };
+                return {
+                  onStart: (props) => {
+                    open(props);
+                    if (!menu) return;
+                    // On Web a phone's note window is a modal dialog over the page: the menu joins
+                    // that dialog, as the app's other menus do, instead of sinking under it.
+                    (props.editor.view.dom.closest('[aria-modal="true"]') ?? document.body).append(
+                      menu,
+                    );
+                    unmount = props.mount(menu);
+                  },
+                  onUpdate: open,
+                  onExit: () => {
+                    unmount?.();
+                    unmount = null;
+                    menu?.remove();
+                    setSlash(null);
+                  },
+                  onKeyDown: ({ event }: SuggestionKeyDownProps) => {
+                    const current = slashRef.current;
+                    if (!current) return false;
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                      const step = event.key === 'ArrowDown' ? 1 : -1;
+                      setSlash({
+                        ...current,
+                        active:
+                          (current.active + step + current.items.length) %
+                          Math.max(1, current.items.length),
+                      });
+                      return true;
+                    }
+                    if (event.key === 'Enter') {
+                      const key = current.items[current.active];
+                      if (key) current.command(key);
+                      return Boolean(key);
+                    }
+                    return false;
+                  },
+                };
+              },
+            }),
+          ];
         },
-        items: ({ query }) => {
-          const wanted = query.trim().toLowerCase();
-          return SLASH_COMMANDS.filter(({ key, syntax }) => !wanted || words.current.commands[key].toLowerCase().includes(wanted) || key.toLowerCase().startsWith(wanted) || syntax.startsWith(wanted)).map(({ key }) => key);
-        },
-        command: ({ editor, range, props: key }) => {
-          const chain = editor.chain().focus().deleteRange(range);
-          if (key === 'taskList') chain.toggleTaskList();
-          else if (key === 'bulletList') chain.toggleBulletList();
-          else if (key === 'orderedList') chain.toggleOrderedList();
-          else if (key === 'heading') chain.setHeading({ level: 2 });
-          else if (key === 'blockquote') chain.toggleBlockquote();
-          else if (key === 'horizontalRule') chain.setHorizontalRule();
-          else if (key === 'codeBlock') chain.toggleCodeBlock();
-          chain.run();
-          if (key === 'table' || key === 'link') void callbacks.current.onRequest(key, '');
-        },
-        render: () => {
-          let unmount: (() => void) | null = null;
-          const open = (props: SuggestionProps<SlashCommand, SlashCommand>) => {
-            setSlash(current => ({ items: props.items, active: current && current.items.join() === props.items.join() ? current.active : 0, command: props.command }));
-          };
-          return {
-            onStart: props => {
-              open(props);
-              if (!menu) return;
-              // On Web a phone's note window is a modal dialog over the page: the menu joins
-              // that dialog, as the app's other menus do, instead of sinking under it.
-              (props.editor.view.dom.closest('[aria-modal="true"]') ?? document.body).append(menu);
-              unmount = props.mount(menu);
-            },
-            onUpdate: open,
-            onExit: () => { unmount?.(); unmount = null; menu?.remove(); setSlash(null); },
-            onKeyDown: ({ event }: SuggestionKeyDownProps) => {
-              const current = slashRef.current;
-              if (!current) return false;
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                const step = event.key === 'ArrowDown' ? 1 : -1;
-                setSlash({ ...current, active: (current.active + step + current.items.length) % Math.max(1, current.items.length) });
-                return true;
-              }
-              if (event.key === 'Enter') {
-                const key = current.items[current.active];
-                if (key) current.command(key);
-                return Boolean(key);
-              }
-              return false;
-            },
-          };
-        },
-      })];
-    },
-  }), [menu]);
+      }),
+    [menu],
+  );
 
-  const shortcuts = useMemo(() => Extension.create({
-    name: 'noteShortcuts',
-    addKeyboardShortcuts: () => ({ 'Mod-Enter': () => { void callbacks.current.onSave(); return true; } }),
-  }), []);
+  const shortcuts = useMemo(
+    () =>
+      Extension.create({
+        name: 'noteShortcuts',
+        addKeyboardShortcuts: () => ({
+          'Mod-Enter': () => {
+            void callbacks.current.onSave();
+            return true;
+          },
+        }),
+      }),
+    [],
+  );
 
   const editor = useEditor({
     immediatelyRender: true,
     shouldRerenderOnTransaction: false,
     extensions: [
       StarterKit.configure({
-        document: false, hardBreak: false, underline: false, text: false,
-        link: { openOnClick: false, autolink: false, linkOnPaste: true, protocols: ['http', 'https', 'mailto'], isAllowedUri: url => /^(https?:|mailto:)/i.test(url), HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: null } },
+        document: false,
+        hardBreak: false,
+        underline: false,
+        text: false,
+        link: {
+          openOnClick: false,
+          autolink: false,
+          linkOnPaste: true,
+          protocols: ['http', 'https', 'mailto'],
+          isAllowedUri: (url) => /^(https?:|mailto:)/i.test(url),
+          HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: null },
+        },
       }),
-      NoteDocument, Title, TextNode, PlainHardBreak,
-      NoteTaskList, NoteTaskItem.configure({ labels: () => words.current }),
-      MarkdownTable.configure({ resizable: false }), TableRow, AlignedHeader, AlignedCell,
+      NoteDocument,
+      Title,
+      TextNode,
+      PlainHardBreak,
+      NoteTaskList,
+      NoteTaskItem.configure({ labels: () => words.current }),
+      MarkdownTable.configure({ resizable: false }),
+      TableRow,
+      AlignedHeader,
+      AlignedCell,
       Dialect.configure({ initialTitle }),
       Placeholders.configure({ labels: () => words.current }),
-      Markdown.configure({ html: false, tightLists: true, bulletListMarker: '-', linkify: false, breaks: true, transformPastedText: true, transformCopiedText: true }),
-      slashExtension, shortcuts,
+      Markdown.configure({
+        html: false,
+        tightLists: true,
+        bulletListMarker: '-',
+        linkify: false,
+        breaks: true,
+        transformPastedText: true,
+        transformCopiedText: true,
+      }),
+      slashExtension,
+      shortcuts,
     ],
     content: initialBody,
     editorProps: {
       attributes: { 'aria-label': labels.body, 'aria-multiline': 'true', role: 'textbox' },
       // A copied title pastes as an ordinary heading.
-      transformPastedHTML: html => html.replace(/data-note-title/g, 'data-pasted-title'),
+      transformPastedHTML: (html) => html.replace(/data-note-title/g, 'data-pasted-title'),
     },
     onCreate: ({ editor: created }) => {
       reported.current = JSON.stringify(bodyOf(created));
       // onCreate can run during the first render; report after it.
-      setTimeout(() => { reportFormat(created); void onReady(); }, 0);
+      setTimeout(() => {
+        reportFormat(created);
+        void onReady();
+      }, 0);
     },
-    onUpdate: ({ editor: updated, transaction }) => report(updated, transaction.getMeta('noteTick') as ChecklistTick | undefined),
+    onUpdate: ({ editor: updated, transaction }) =>
+      report(updated, transaction.getMeta('noteTick') as ChecklistTick | undefined),
     onSelectionUpdate: ({ editor: current }) => reportFormat(current),
     onTransaction: ({ editor: current }) => reportFormat(current),
-    onFocus: () => { void callbacks.current.onFocusChange(true); },
+    onFocus: () => {
+      void callbacks.current.onFocusChange(true);
+    },
     onBlur: ({ editor: current }) => {
       // A composition that never ended must not hold back the last words.
-      if (composing.current) { composing.current = false; void callbacks.current.onComposing(false); report(current); }
+      if (composing.current) {
+        composing.current = false;
+        void callbacks.current.onComposing(false);
+        report(current);
+      }
       void callbacks.current.onFocusChange(false);
     },
   });
@@ -659,16 +920,27 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     if (!editor) return undefined;
     const dom = editor.view.dom;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const start = () => { composing.current = true; clearTimeout(timer); void callbacks.current.onComposing(true); };
+    const start = () => {
+      composing.current = true;
+      clearTimeout(timer);
+      void callbacks.current.onComposing(true);
+    };
     // ProseMirror applies the chosen words shortly after compositionend.
     const end = () => {
       composing.current = false;
       clearTimeout(timer);
-      timer = setTimeout(() => { if (!editor.isDestroyed) report(editor); void callbacks.current.onComposing(false); }, 50);
+      timer = setTimeout(() => {
+        if (!editor.isDestroyed) report(editor);
+        void callbacks.current.onComposing(false);
+      }, 50);
     };
     dom.addEventListener('compositionstart', start);
     dom.addEventListener('compositionend', end);
-    return () => { clearTimeout(timer); dom.removeEventListener('compositionstart', start); dom.removeEventListener('compositionend', end); };
+    return () => {
+      clearTimeout(timer);
+      dom.removeEventListener('compositionstart', start);
+      dom.removeEventListener('compositionend', end);
+    };
     // report reads only refs and stays stable across renders.
   }, [editor, report]);
 
@@ -681,96 +953,206 @@ export default function NoteEditor({ ref, initialTitle, initialBody, colors, met
     let frame = 0;
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => { if (!editor.isDestroyed && editor.isFocused) editor.commands.scrollIntoView(); });
+      frame = requestAnimationFrame(() => {
+        if (!editor.isDestroyed && editor.isFocused) editor.commands.scrollIntoView();
+      });
     });
     observer.observe(node);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [editor]);
 
   // On Web the page's toolbar is in the same document: pressing it must not take focus from the text.
   // Escape closes an open `/` menu before the pane around the editor sees it.
   useEffect(() => {
     if (!editor || IS_DOM) return undefined;
-    const keep = (event: MouseEvent) => { if ((event.target as Element | null)?.closest?.('#note-toolbar')) event.preventDefault(); };
+    const keep = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('#note-toolbar')) event.preventDefault();
+    };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !slashRef.current || !editor.view.dom.contains(event.target as globalThis.Node)) return;
+      if (
+        event.key !== 'Escape' ||
+        !slashRef.current ||
+        !editor.view.dom.contains(event.target as globalThis.Node)
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
       exitSuggestion(editor.view, slashKey);
     };
     document.addEventListener('mousedown', keep, true);
     window.addEventListener('keydown', escape, true);
-    return () => { document.removeEventListener('mousedown', keep, true); window.removeEventListener('keydown', escape, true); };
+    return () => {
+      document.removeEventListener('mousedown', keep, true);
+      window.removeEventListener('keydown', escape, true);
+    };
   }, [editor]);
 
-  useDOMImperativeHandle(ref as Ref<NoteEditorHandle>, () => ({
-    load(body, title) {
-      if (!editor || editor.isDestroyed) return;
-      pendingTitles.set(editor, String(title ?? ''));
-      editor.chain().command(({ tr }) => { tr.setMeta('addToHistory', false); return true; }).setContent(String(body ?? ''), { emitUpdate: false }).run();
-      reported.current = JSON.stringify(bodyOf(editor));
-    },
-    toggleTaskList() { editor?.chain().focus().toggleTaskList().run(); },
-    toggleBulletList() { editor?.chain().focus().toggleBulletList().run(); },
-    toggleOrderedList() { editor?.chain().focus().toggleOrderedList().run(); },
-    setHeading(level) {
-      const value = Number(level);
-      if (value >= 1 && value <= 6) editor?.chain().focus().toggleHeading({ level: value as 1 | 2 | 3 | 4 | 5 | 6 }).run();
-      else editor?.chain().focus().setParagraph().run();
-    },
-    toggleBold() { editor?.chain().focus().toggleBold().run(); },
-    setLink(href, label) {
-      const url = String(href);
-      if (!editor || !/^(https?:|mailto:)/i.test(url)) return;
-      const text = String(label ?? '').trim() || editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, ' ') || url;
-      editor.chain().focus().insertContent({ type: 'text', text, marks: [{ type: 'link', attrs: { href: url } }] }).run();
-    },
-    insertTable(columns, rows, headings) {
-      if (!editor) return;
-      // Named columns, so the header row is never empty; the first name is selected to type over.
-      const names = Array.isArray(headings) ? headings.map(String) : [];
-      const cell = (type: 'tableHeader' | 'tableCell', text: string) => ({ type, content: [{ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) }] });
-      const from = editor.state.selection.from;
-      editor.chain().focus().insertContent({ type: 'table', content: [
-        { type: 'tableRow', content: Array.from({ length: Number(columns) }, (_, column) => cell('tableHeader', names[column] ?? '')) },
-        ...Array.from({ length: Number(rows) }, () => ({ type: 'tableRow', content: Array.from({ length: Number(columns) }, () => cell('tableCell', '')) })),
-      ] }).run();
-      let first: { from: number; to: number } | null = null;
-      editor.state.doc.nodesBetween(Math.max(0, from - 1), editor.state.doc.content.size, (node, position) => {
-        if (first || node.type.name !== 'tableHeader') return !first;
-        first = { from: position + 2, to: position + node.nodeSize - 2 };
-        return false;
-      });
-      if (first) editor.commands.setTextSelection(first);
-    },
-    focus(where) {
-      if (!editor) return;
-      if (where === 'title') editor.commands.focus(1);
-      else if (where === 'start') editor.commands.focus(bodyStart(editor.state.doc) + 1);
-      else if (where === 'end') editor.commands.focus('end');
-      // Anything else returns to where the caret was, as after a link or table step.
-      else editor.commands.focus();
-    },
-    blur() { editor?.commands.blur(); },
-  }), [editor]);
+  useDOMImperativeHandle(
+    ref as Ref<NoteEditorHandle>,
+    () => ({
+      load(body, title) {
+        if (!editor || editor.isDestroyed) return;
+        pendingTitles.set(editor, String(title ?? ''));
+        editor
+          .chain()
+          .command(({ tr }) => {
+            tr.setMeta('addToHistory', false);
+            return true;
+          })
+          .setContent(String(body ?? ''), { emitUpdate: false })
+          .run();
+        reported.current = JSON.stringify(bodyOf(editor));
+      },
+      toggleTaskList() {
+        editor?.chain().focus().toggleTaskList().run();
+      },
+      toggleBulletList() {
+        editor?.chain().focus().toggleBulletList().run();
+      },
+      toggleOrderedList() {
+        editor?.chain().focus().toggleOrderedList().run();
+      },
+      setHeading(level) {
+        const value = Number(level);
+        if (value >= 1 && value <= 6)
+          editor
+            ?.chain()
+            .focus()
+            .toggleHeading({ level: value as 1 | 2 | 3 | 4 | 5 | 6 })
+            .run();
+        else editor?.chain().focus().setParagraph().run();
+      },
+      toggleBold() {
+        editor?.chain().focus().toggleBold().run();
+      },
+      setLink(href, label) {
+        const url = String(href);
+        if (!editor || !/^(https?:|mailto:)/i.test(url)) return;
+        const text =
+          String(label ?? '').trim() ||
+          editor.state.doc.textBetween(
+            editor.state.selection.from,
+            editor.state.selection.to,
+            ' ',
+          ) ||
+          url;
+        editor
+          .chain()
+          .focus()
+          .insertContent({ type: 'text', text, marks: [{ type: 'link', attrs: { href: url } }] })
+          .run();
+      },
+      insertTable(columns, rows, headings) {
+        if (!editor) return;
+        // Named columns, so the header row is never empty; the first name is selected to type over.
+        const names = Array.isArray(headings) ? headings.map(String) : [];
+        const cell = (type: 'tableHeader' | 'tableCell', text: string) => ({
+          type,
+          content: [{ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) }],
+        });
+        const from = editor.state.selection.from;
+        editor
+          .chain()
+          .focus()
+          .insertContent({
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: Array.from({ length: Number(columns) }, (_, column) =>
+                  cell('tableHeader', names[column] ?? ''),
+                ),
+              },
+              ...Array.from({ length: Number(rows) }, () => ({
+                type: 'tableRow',
+                content: Array.from({ length: Number(columns) }, () => cell('tableCell', '')),
+              })),
+            ],
+          })
+          .run();
+        let first: { from: number; to: number } | null = null;
+        editor.state.doc.nodesBetween(
+          Math.max(0, from - 1),
+          editor.state.doc.content.size,
+          (node, position) => {
+            if (first || node.type.name !== 'tableHeader') return !first;
+            first = { from: position + 2, to: position + node.nodeSize - 2 };
+            return false;
+          },
+        );
+        if (first) editor.commands.setTextSelection(first);
+      },
+      focus(where) {
+        if (!editor) return;
+        if (where === 'title') editor.commands.focus(1);
+        else if (where === 'start') editor.commands.focus(bodyStart(editor.state.doc) + 1);
+        else if (where === 'end') editor.commands.focus('end');
+        // Anything else returns to where the caret was, as after a link or table step.
+        else editor.commands.focus();
+      },
+      blur() {
+        editor?.commands.blur();
+      },
+    }),
+    [editor],
+  );
 
   const style = useMemo(() => css(colors, metrics), [colors, metrics]);
   const activeId = slash ? `note-slash-${slash.items[slash.active] ?? 'none'}` : undefined;
   useEffect(() => {
     const dom = editor?.view.dom;
     if (!dom) return;
-    if (activeId) { dom.setAttribute('aria-activedescendant', activeId); dom.setAttribute('aria-controls', 'note-slash-menu'); dom.setAttribute('aria-expanded', 'true'); }
-    else { dom.removeAttribute('aria-activedescendant'); dom.removeAttribute('aria-controls'); dom.removeAttribute('aria-expanded'); }
+    if (activeId) {
+      dom.setAttribute('aria-activedescendant', activeId);
+      dom.setAttribute('aria-controls', 'note-slash-menu');
+      dom.setAttribute('aria-expanded', 'true');
+    } else {
+      dom.removeAttribute('aria-activedescendant');
+      dom.removeAttribute('aria-controls');
+      dom.removeAttribute('aria-expanded');
+    }
   }, [editor, activeId]);
 
-  return <div className="note-editor" ref={pane}>
-    <style>{style}</style>
-    <EditorContent editor={editor} className="note-editor-content" />
-    {menu && slash ? createPortal(<div id="note-slash-menu" className="note-slash-menu" role="listbox" aria-label={labels.menu} onMouseDown={event => event.preventDefault()}>
-      {slash.items.length ? slash.items.map((key, index) => <div key={key} id={`note-slash-${key}`} role="option" aria-selected={index === slash.active} className="note-slash-item" onMouseEnter={() => setSlash({ ...slash, active: index })} onClick={() => slash.command(key)}>
-        <span>{labels.commands[key]}</span>
-        <span className="note-slash-syntax" aria-hidden="true">{SLASH_COMMANDS.find(item => item.key === key)?.syntax}</span>
-      </div>) : <div className="note-slash-empty">{labels.menuEmpty}</div>}
-    </div>, menu) : null}
-  </div>;
+  return (
+    <div className="note-editor" ref={pane}>
+      <style>{style}</style>
+      <EditorContent editor={editor} className="note-editor-content" />
+      {menu && slash
+        ? createPortal(
+            <div
+              id="note-slash-menu"
+              className="note-slash-menu"
+              role="listbox"
+              aria-label={labels.menu}
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {slash.items.length ? (
+                slash.items.map((key, index) => (
+                  <div
+                    key={key}
+                    id={`note-slash-${key}`}
+                    role="option"
+                    aria-selected={index === slash.active}
+                    className="note-slash-item"
+                    onMouseEnter={() => setSlash({ ...slash, active: index })}
+                    onClick={() => slash.command(key)}
+                  >
+                    <span>{labels.commands[key]}</span>
+                    <span className="note-slash-syntax" aria-hidden="true">
+                      {SLASH_COMMANDS.find((item) => item.key === key)?.syntax}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div className="note-slash-empty">{labels.menuEmpty}</div>
+              )}
+            </div>,
+            menu,
+          )
+        : null}
+    </div>
+  );
 }

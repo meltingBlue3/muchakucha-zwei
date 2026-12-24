@@ -68,17 +68,24 @@ export const HOLIDAYS_FIRST_YEAR = 1948;
 /** The day of the month a holiday falls on in a year. */
 type DayRule = (year: number, month: number) => number;
 
-const on = (day: number): DayRule => () => day;
+const on =
+  (day: number): DayRule =>
+  () =>
+    day;
 
 /** The `nth` Monday, as the ハッピーマンデー amendments moved four holidays. */
-const monday = (nth: number): DayRule => (year, month) => {
-  const firstWeekday = weekday(dayNumber(year, month, 1));
-  return 1 + ((8 - firstWeekday) % 7) + (nth - 1) * 7;
-};
+const monday =
+  (nth: number): DayRule =>
+  (year, month) => {
+    const firstWeekday = weekday(dayNumber(year, month, 1));
+    return 1 + ((8 - firstWeekday) % 7) + (nth - 1) * 7;
+  };
 
 /** The day in Japan on which the Sun reaches `longitude`: 0° for 春分, 180° for 秋分. */
-const equinox = (longitude: number): DayRule => year =>
-  new Date(Math.floor(solarLongitudeTime(year, longitude) + 9 / 24) * DAY_MS).getUTCDate();
+const equinox =
+  (longitude: number): DayRule =>
+  (year) =>
+    new Date(Math.floor(solarLongitudeTime(year, longitude) + 9 / 24) * DAY_MS).getUTCDate();
 
 const NOW = Number.POSITIVE_INFINITY;
 
@@ -87,7 +94,9 @@ const NOW = Number.POSITIVE_INFINITY;
  * A future equinox is the computed one; the government announces each a year
  * ahead from the same astronomy.
  */
-const NATIONAL: ReadonlyArray<readonly [name: string, first: number, last: number, month: number, day: DayRule]> = [
+const NATIONAL: ReadonlyArray<
+  readonly [name: string, first: number, last: number, month: number, day: DayRule]
+> = [
   ['元日', 1949, NOW, 1, on(1)],
   ['成人の日', 1949, 1999, 1, on(15)],
   ['成人の日', 2000, NOW, 1, monday(2)],
@@ -116,8 +125,12 @@ const NATIONAL: ReadonlyArray<readonly [name: string, first: number, last: numbe
 
 /** Holidays moved for one year around the Tokyo Olympics, by `year name`. */
 const MOVED: Readonly<Partial<Record<string, readonly [month: number, day: number]>>> = {
-  '2020 海の日': [7, 23], '2020 スポーツの日': [7, 24], '2020 山の日': [8, 10],
-  '2021 海の日': [7, 22], '2021 スポーツの日': [7, 23], '2021 山の日': [8, 8],
+  '2020 海の日': [7, 23],
+  '2020 スポーツの日': [7, 24],
+  '2020 山の日': [8, 10],
+  '2021 海の日': [7, 22],
+  '2021 スポーツの日': [7, 23],
+  '2021 山の日': [8, 8],
 };
 
 /** Days that one-off laws made a holiday and treated as a 国民の祝日. */
@@ -147,7 +160,8 @@ function holidaysByDay(year: number): ReadonlyMap<number, string> {
       const [movedMonth, movedDay] = MOVED[`${year} ${name}`] ?? [month, rule(year, month)];
       days.set(dayNumber(year, movedMonth, movedDay), name);
     }
-    for (const [oneYear, month, day, name] of ONE_OFF) if (oneYear === year) days.set(dayNumber(year, month, day), name);
+    for (const [oneYear, month, day, name] of ONE_OFF)
+      if (oneYear === year) days.set(dayNumber(year, month, day), name);
     const national = [...days.keys()].sort((a, b) => a - b);
     // A 国民の祝日 on a Sunday gives the next day that is not one. Until 2007
     // the law said the Monday, which was never a 国民の祝日 itself.
@@ -177,12 +191,12 @@ export function holidayOn(date: SolarDate): string | null {
 
 /** Short forms that dropping の日 or 日 does not give. */
 const SHORT_NAMES: Readonly<Partial<Record<string, string>>> = {
-  '国民の休日': '休日',
-  '皇太子明仁親王の結婚の儀': '結婚の儀',
-  '皇太子徳仁親王の結婚の儀': '結婚の儀',
-  '昭和天皇の大喪の礼': '大喪の礼',
-  '即位礼正殿の儀': '即位の礼',
-  '天皇の即位の日': '即位の日',
+  国民の休日: '休日',
+  皇太子明仁親王の結婚の儀: '結婚の儀',
+  皇太子徳仁親王の結婚の儀: '結婚の儀',
+  昭和天皇の大喪の礼: '大喪の礼',
+  即位礼正殿の儀: '即位の礼',
+  天皇の即位の日: '即位の日',
 };
 
 /** A holiday's name in at most four characters, for a month grid's narrow cells: 建国記念, こども, 休日. */
@@ -197,8 +211,15 @@ export interface Holiday extends SolarDate {
 
 /** A year's holidays in date order. Empty before 1948. */
 export function holidaysOf(year: number): Holiday[] {
-  return [...holidaysByDay(year)].sort(([a], [b]) => a - b).map(([day, name]) => {
-    const date = new Date(day * DAY_MS);
-    return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(), name };
-  });
+  return [...holidaysByDay(year)]
+    .sort(([a], [b]) => a - b)
+    .map(([day, name]) => {
+      const date = new Date(day * DAY_MS);
+      return {
+        year: date.getUTCFullYear(),
+        month: date.getUTCMonth() + 1,
+        day: date.getUTCDate(),
+        name,
+      };
+    });
 }

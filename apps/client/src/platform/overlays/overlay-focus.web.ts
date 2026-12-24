@@ -6,7 +6,8 @@ import type { OverlayFocusOptions } from './overlay-focus.types';
 // opened above another does not close or steal focus from both.
 const openOverlays: object[] = [];
 
-const selector = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"]):not([aria-disabled="true"])';
+const selector =
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"]):not([aria-disabled="true"])';
 
 export function focusOverlayControl(control: View | null) {
   (control as unknown as HTMLElement | null)?.focus();
@@ -30,7 +31,9 @@ export function useCoveredOverlay(layer: RefObject<View | null> | null, covered:
 
 export function useOverlayFocus({ mode, panel, initial, trigger, onClose }: OverlayFocusOptions) {
   const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; }, [onClose]);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   const focusInitial = useCallback(() => focusOverlayControl(initial.current), [initial]);
 
   useEffect(() => {
@@ -44,7 +47,11 @@ export function useOverlayFocus({ mode, panel, initial, trigger, onClose }: Over
     openOverlays.push(token);
     const onKeyDown = (event: KeyboardEvent) => {
       if (openOverlays[openOverlays.length - 1] !== token) return;
-      if (mode === 'pane' && !(panel.current as unknown as HTMLElement | null)?.contains(document.activeElement)) return;
+      if (
+        mode === 'pane' &&
+        !(panel.current as unknown as HTMLElement | null)?.contains(document.activeElement)
+      )
+        return;
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -52,22 +59,37 @@ export function useOverlayFocus({ mode, panel, initial, trigger, onClose }: Over
         return;
       }
       const element = panel.current as unknown as HTMLElement | null;
-      const items = Array.from(element?.querySelectorAll<HTMLElement>(selector) ?? [])
-        .filter((item) => item.getClientRects().length > 0);
+      const items = Array.from(element?.querySelectorAll<HTMLElement>(selector) ?? []).filter(
+        (item) => item.getClientRects().length > 0,
+      );
       const first = items[0];
       const last = items[items.length - 1];
       if (mode === 'menu' && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         event.preventDefault();
         const index = items.indexOf(document.activeElement as HTMLElement);
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
-          : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        const next =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? items.length - 1
+              : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
         items[next]?.focus();
       } else if (event.key === 'Tab' && mode !== 'pane') {
-        if (!first) { event.preventDefault(); focusInitial(); }
-        else if (event.shiftKey && (document.activeElement === first || !element?.contains(document.activeElement))) {
-          event.preventDefault(); last?.focus();
-        } else if (!event.shiftKey && (document.activeElement === last || !element?.contains(document.activeElement))) {
-          event.preventDefault(); first.focus();
+        if (!first) {
+          event.preventDefault();
+          focusInitial();
+        } else if (
+          event.shiftKey &&
+          (document.activeElement === first || !element?.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          last?.focus();
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === last || !element?.contains(document.activeElement))
+        ) {
+          event.preventDefault();
+          first.focus();
         }
       }
     };

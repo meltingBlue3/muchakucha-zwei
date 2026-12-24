@@ -16,7 +16,9 @@ function run(command: string, args: string[]): void {
 
   if (result.status !== 0) {
     const detail = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
-    throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status}.\n${detail}`);
+    throw new Error(
+      `${command} ${args.join(' ')} failed with exit code ${result.status}.\n${detail}`,
+    );
   }
 }
 

@@ -2,9 +2,17 @@ import { currentLanguage, i18n, type Language } from '../../i18n';
 import * as Notifications from './local-notifications';
 import { Linking, Platform } from 'react-native';
 import * as alarms from './reminder-alarm';
-import { REMINDER_ID_PREFIX, type NotificationPermission, type ReminderNotification } from './reminder-types';
+import {
+  REMINDER_ID_PREFIX,
+  type NotificationPermission,
+  type ReminderNotification,
+} from './reminder-types';
 
-export { REMINDER_ID_PREFIX, type NotificationPermission, type ReminderNotification } from './reminder-types';
+export {
+  REMINDER_ID_PREFIX,
+  type NotificationPermission,
+  type ReminderNotification,
+} from './reminder-types';
 
 // Two channels, so either kind can be silenced in the system settings.
 const CHANNELS = {
@@ -14,7 +22,12 @@ const CHANNELS = {
 
 // A reminder that comes due while the app is open is still shown.
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
 });
 
 let channels: { language: Language; ready: Promise<void> } | null = null;
@@ -22,20 +35,29 @@ export function refreshReminderChannels(): Promise<void> {
   if (Platform.OS !== 'android') return Promise.resolve();
   const language = currentLanguage();
   if (channels?.language === language) return channels.ready;
-  const update = () => Promise.all((['task', 'event'] as const).map(kind => Notifications.setNotificationChannelAsync(CHANNELS[kind], {
-    name: i18n.t(`reminders:channel.${kind}`, { lng: language }),
-    importance: Notifications.AndroidImportance.HIGH,
-  })));
-  const ready = (channels?.ready.catch(() => undefined) ?? Promise.resolve()).then(update).then(() => undefined, (error: unknown) => {
-    if (channels?.ready === ready) channels = null;
-    throw error;
-  });
+  const update = () =>
+    Promise.all(
+      (['task', 'event'] as const).map((kind) =>
+        Notifications.setNotificationChannelAsync(CHANNELS[kind], {
+          name: i18n.t(`reminders:channel.${kind}`, { lng: language }),
+          importance: Notifications.AndroidImportance.HIGH,
+        }),
+      ),
+    );
+  const ready = (channels?.ready.catch(() => undefined) ?? Promise.resolve()).then(update).then(
+    () => undefined,
+    (error: unknown) => {
+      if (channels?.ready === ready) channels = null;
+      throw error;
+    },
+  );
   channels = { language, ready };
   return ready;
 }
 
 function permissionOf(status: Notifications.NotificationPermissionsStatus): NotificationPermission {
-  if (status.granted || status.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) return 'granted';
+  if (status.granted || status.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)
+    return 'granted';
   if (status.status === 'undetermined') return 'undetermined';
   return status.canAskAgain ? 'denied' : 'blocked';
 }
@@ -60,12 +82,14 @@ export async function openNotificationSettings(): Promise<void> {
 
 async function notificationIds(): Promise<string[]> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  return scheduled.map(request => request.identifier).filter(id => id.startsWith(REMINDER_ID_PREFIX));
+  return scheduled
+    .map((request) => request.identifier)
+    .filter((id) => id.startsWith(REMINDER_ID_PREFIX));
 }
 
 /** Notifications and alarms alike; an alarm's id never names a notification. */
 export async function scheduledReminderIds(): Promise<string[]> {
-  return [...await notificationIds(), ...await alarms.scheduledAlarmIds()];
+  return [...(await notificationIds()), ...(await alarms.scheduledAlarmIds())];
 }
 
 export async function scheduleReminder(notification: ReminderNotification): Promise<void> {
@@ -77,8 +101,16 @@ export async function scheduleReminder(notification: ReminderNotification): Prom
   await refreshReminderChannels();
   await Notifications.scheduleNotificationAsync({
     identifier: notification.id,
-    content: { title: notification.title, body: notification.body, data: { url: notification.url } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: notification.fireAt, channelId: CHANNELS[notification.kind] },
+    content: {
+      title: notification.title,
+      body: notification.body,
+      data: { url: notification.url },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: notification.fireAt,
+      channelId: CHANNELS[notification.kind],
+    },
   });
 }
 
@@ -92,26 +124,31 @@ export async function cancelAllReminders(): Promise<void> {
 }
 
 export async function cancelLocalReminderNotifications(): Promise<void> {
-  await Promise.all((await notificationIds()).map(id => Notifications.cancelScheduledNotificationAsync(id)));
+  await Promise.all(
+    (await notificationIds()).map((id) => Notifications.cancelScheduledNotificationAsync(id)),
+  );
 }
 
 // A tap that launches the app can reach both the listener and the launch
 // response; each notification opens its route once.
 const opened = new Set<string>();
 function openedUrl(response: Notifications.NotificationResponse | null): string | null {
-  if (response === null || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return null;
+  if (response === null || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER)
+    return null;
   const { identifier, content } = response.notification.request;
   const url: unknown = content.data?.url;
   const key = `${identifier}@${response.notification.date}`;
   if (typeof url !== 'string' || opened.has(key)) return null;
-  const remoteReminder = content.data?.reminderPush === true && /^\/households\/[a-f0-9-]+\/(today|(?:tasks|events)\/[a-f0-9-]+)$/i.test(url);
+  const remoteReminder =
+    content.data?.reminderPush === true &&
+    /^\/households\/[a-f0-9-]+\/(today|(?:tasks|events)\/[a-f0-9-]+)$/i.test(url);
   if (!identifier.startsWith(REMINDER_ID_PREFIX) && !remoteReminder) return null;
   opened.add(key);
   return url;
 }
 
 export function onReminderOpened(listener: (url: string) => void): () => void {
-  const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+  const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
     const url = openedUrl(response);
     if (url !== null) listener(url);
   });

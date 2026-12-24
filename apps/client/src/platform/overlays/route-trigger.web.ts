@@ -13,30 +13,46 @@ export function getRouteTrigger(testId?: string): View | null {
   const label = original?.getAttribute('aria-label');
   // The control that opened the window, else one with its label (a refetch can
   // replace a list row), else the active dialog's or page's create button.
-  const target = () => (testId
-    ? Array.from(document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`)).find(element => element.getClientRects().length > 0 && !element.closest('[aria-hidden="true"]'))
-    : original?.isConnected ? original : label ? document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`) : null)
-    ?? document.querySelector<HTMLElement>('[role="dialog"] [data-route-focus="fallback"]')
-    ?? document.querySelector<HTMLElement>('[role="main"] [data-route-focus="fallback"]')
-    ?? document.querySelector<HTMLElement>('[role="main"] button:not([disabled])');
-  return { focus() {
-    // Stack navigation reveals the background after the modal effect cleans up.
-    // Wait for that paint.
-    requestAnimationFrame(() => {
-      const element = target();
-      if (!element) return;
-      element.focus({ preventScroll: true });
-      // The list refetches after the window's change and can then drop the
-      // control focus just returned to, as after a delete. Move on once it goes,
-      // unless the user has moved focus first.
-      const observer = new MutationObserver(() => {
-        if (document.activeElement !== element && document.activeElement !== document.body) observer.disconnect();
-        else if (!element.isConnected) { observer.disconnect(); target()?.focus({ preventScroll: true }); }
+  const target = () =>
+    (testId
+      ? Array.from(
+          document.querySelectorAll<HTMLElement>(`[data-testid="${CSS.escape(testId)}"]`),
+        ).find(
+          (element) =>
+            element.getClientRects().length > 0 && !element.closest('[aria-hidden="true"]'),
+        )
+      : original?.isConnected
+        ? original
+        : label
+          ? document.querySelector<HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)
+          : null) ??
+    document.querySelector<HTMLElement>('[role="dialog"] [data-route-focus="fallback"]') ??
+    document.querySelector<HTMLElement>('[role="main"] [data-route-focus="fallback"]') ??
+    document.querySelector<HTMLElement>('[role="main"] button:not([disabled])');
+  return {
+    focus() {
+      // Stack navigation reveals the background after the modal effect cleans up.
+      // Wait for that paint.
+      requestAnimationFrame(() => {
+        const element = target();
+        if (!element) return;
+        element.focus({ preventScroll: true });
+        // The list refetches after the window's change and can then drop the
+        // control focus just returned to, as after a delete. Move on once it goes,
+        // unless the user has moved focus first.
+        const observer = new MutationObserver(() => {
+          if (document.activeElement !== element && document.activeElement !== document.body)
+            observer.disconnect();
+          else if (!element.isConnected) {
+            observer.disconnect();
+            target()?.focus({ preventScroll: true });
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        setTimeout(() => observer.disconnect(), FOLLOW_MS);
       });
-      observer.observe(document.body, { childList: true, subtree: true });
-      setTimeout(() => observer.disconnect(), FOLLOW_MS);
-    });
-  } } as unknown as View;
+    },
+  } as unknown as View;
 }
 
 /**

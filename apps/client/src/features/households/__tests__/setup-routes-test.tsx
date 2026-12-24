@@ -11,14 +11,20 @@ const mockRefresh = jest.fn();
 const mockSwitch = jest.fn();
 const mockCreate = jest.fn();
 let mockViewState: HouseholdViewState = 'noHousehold';
-jest.mock('expo-router', () => ({ usePathname: () => '/',
+jest.mock('expo-router', () => ({
+  usePathname: () => '/',
   ...jest.requireActual('../../../../__mocks__/expo-router'),
   useRouter: () => mockRouter,
 }));
-jest.mock('../household-context', () => ({ useHouseholdContext: () => ({
-  viewState: mockViewState, households: [], currentHouseholdId: null,
-  refreshHouseholds: mockRefresh, switchHousehold: mockSwitch,
-}) }));
+jest.mock('../household-context', () => ({
+  useHouseholdContext: () => ({
+    viewState: mockViewState,
+    households: [],
+    currentHouseholdId: null,
+    refreshHouseholds: mockRefresh,
+    switchHousehold: mockSwitch,
+  }),
+}));
 jest.mock('../../auth/session-runtime', () => ({
   sessionStateStore: jest.requireActual('../../auth/session-state').createSessionStateStore(),
   sessionApiClient: { createHousehold: (...args: unknown[]) => mockCreate(...args) },
@@ -26,7 +32,16 @@ jest.mock('../../auth/session-runtime', () => ({
 }));
 
 function renderPage(children: ReactNode) {
-  return render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}><MuchakuchaThemeProvider>{children}</MuchakuchaThemeProvider></SafeAreaProvider>);
+  return render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, right: 0, bottom: 0, left: 0 },
+      }}
+    >
+      <MuchakuchaThemeProvider>{children}</MuchakuchaThemeProvider>
+    </SafeAreaProvider>,
+  );
 }
 
 test('only a confirmed empty household state shows setup choices', async () => {

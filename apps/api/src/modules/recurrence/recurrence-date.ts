@@ -25,8 +25,13 @@ export interface WalkRule {
 }
 
 /** The lunar anchor stored on a rule row, if it has one. */
-export function lunarAnchorOf(rule: { lunarMonth: number | null; lunarDay: number | null }): LunarAnchor | null {
-  return rule.lunarMonth === null || rule.lunarDay === null ? null : { month: rule.lunarMonth, day: rule.lunarDay };
+export function lunarAnchorOf(rule: {
+  lunarMonth: number | null;
+  lunarDay: number | null;
+}): LunarAnchor | null {
+  return rule.lunarMonth === null || rule.lunarDay === null
+    ? null
+    : { month: rule.lunarMonth, day: rule.lunarDay };
 }
 
 export const RECURRENCE_MAX_INSTANCES_PER_RUN = 400;
@@ -89,10 +94,16 @@ export function addDays(from: CalendarDate, amount: number): CalendarDate {
     if (direction > 0 && day > daysInMonth(year, month)) {
       day = 1;
       month += 1;
-      if (month > 12) { month = 1; year += 1; }
+      if (month > 12) {
+        month = 1;
+        year += 1;
+      }
     } else if (direction < 0 && day < 1) {
       month -= 1;
-      if (month < 1) { month = 12; year -= 1; }
+      if (month < 1) {
+        month = 12;
+        year -= 1;
+      }
       day = daysInMonth(year, month);
     }
   }
@@ -106,7 +117,7 @@ export function clampDay(year: number, month: number, anchorDay: number): Calend
 export function addMonths(from: CalendarDate, months: number, anchorDay: number): CalendarDate {
   const zeroBasedMonth = from.month - 1 + months;
   const year = from.year + Math.floor(zeroBasedMonth / 12);
-  const month = ((zeroBasedMonth % 12) + 12) % 12 + 1;
+  const month = (((zeroBasedMonth % 12) + 12) % 12) + 1;
   return clampDay(year, month, anchorDay);
 }
 
@@ -133,8 +144,10 @@ export function nextWeekdayOnOrAfter(from: CalendarDate, targetWeekday: number):
 }
 
 function mayInclude(rule: WalkRule, date: CalendarDate, horizon: CalendarDate): boolean {
-  return compareDates(date, horizon) <= 0 &&
-    (rule.endsOn == null || compareDates(date, rule.endsOn) <= 0);
+  return (
+    compareDates(date, horizon) <= 0 &&
+    (rule.endsOn == null || compareDates(date, rule.endsOn) <= 0)
+  );
 }
 
 function appendOccurrence(
@@ -149,8 +162,10 @@ function appendOccurrence(
   if (options.from === undefined || compareDates(date, options.from) >= 0) {
     occurrences.push(date);
   }
-  return occurrences.length < RECURRENCE_MAX_INSTANCES_PER_RUN &&
-    (rule.count == null || state.enumerated < rule.count);
+  return (
+    occurrences.length < RECURRENCE_MAX_INSTANCES_PER_RUN &&
+    (rule.count == null || state.enumerated < rule.count)
+  );
 }
 
 export function walkOccurrences(rule: WalkRule, options: WalkOptions): CalendarDate[] {
@@ -170,22 +185,31 @@ export function walkOccurrences(rule: WalkRule, options: WalkOptions): CalendarD
 
   if (rule.freq === 'weekly') {
     const startsOnWeekday = weekday(rule.startsOn);
-    const selected = [...new Set(
-      (rule.byWeekday?.length === 0 || rule.byWeekday === undefined)
-        ? [startsOnWeekday]
-        : rule.byWeekday.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
-    )].sort((left, right) => left - right);
+    const selected = [
+      ...new Set(
+        rule.byWeekday?.length === 0 || rule.byWeekday === undefined
+          ? [startsOnWeekday]
+          : rule.byWeekday.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+      ),
+    ].sort((left, right) => left - right);
     const firstWeekStart = addDays(rule.startsOn, -startsOnWeekday);
 
     for (let weekIndex = 0; weekIndex < RECURRENCE_MAX_WALK_STEPS; weekIndex += 1) {
       const weekStart = addWeeks(firstWeekStart, weekIndex * rule.interval);
-      if (!mayInclude(rule, weekStart, options.horizon) && compareDates(weekStart, options.horizon) > 0) break;
+      if (
+        !mayInclude(rule, weekStart, options.horizon) &&
+        compareDates(weekStart, options.horizon) > 0
+      )
+        break;
       for (const selectedWeekday of selected) {
         const candidate = nextWeekdayOnOrAfter(weekStart, selectedWeekday);
         if (compareDates(candidate, rule.startsOn) < 0) continue;
         if (!mayInclude(rule, candidate, options.horizon)) {
-          if (compareDates(candidate, options.horizon) > 0 ||
-            (rule.endsOn != null && compareDates(candidate, rule.endsOn) > 0)) return occurrences;
+          if (
+            compareDates(candidate, options.horizon) > 0 ||
+            (rule.endsOn != null && compareDates(candidate, rule.endsOn) > 0)
+          )
+            return occurrences;
           continue;
         }
         if (!appendOccurrence(occurrences, rule, candidate, options, state)) return occurrences;
@@ -210,7 +234,10 @@ export function walkOccurrences(rule: WalkRule, options: WalkOptions): CalendarD
     const startYear = toLunar(rule.startsOn)?.year;
     if (startYear === undefined) return occurrences;
     const inStartYear = lunarAnniversary(startYear, rule.lunar.month, rule.lunar.day);
-    const firstYear = inStartYear !== null && compareDates(inStartYear, rule.startsOn) >= 0 ? startYear : startYear + 1;
+    const firstYear =
+      inStartYear !== null && compareDates(inStartYear, rule.startsOn) >= 0
+        ? startYear
+        : startYear + 1;
     for (let year = firstYear; year <= LUNAR_LAST_YEAR; year += rule.interval) {
       const candidate = lunarAnniversary(year, rule.lunar.month, rule.lunar.day);
       if (candidate === null) break;
@@ -243,7 +270,10 @@ export function walkOccurrences(rule: WalkRule, options: WalkOptions): CalendarD
  * its first `interval` weeks.
  */
 export function firstOccurrence(rule: WalkRule): CalendarDate | undefined {
-  const horizon = addDays(rule.startsOn, rule.lunar == null ? Math.max(7, rule.interval * 7) : 400 * rule.interval);
+  const horizon = addDays(
+    rule.startsOn,
+    rule.lunar == null ? Math.max(7, rule.interval * 7) : 400 * rule.interval,
+  );
   return walkOccurrences(rule, { horizon })[0];
 }
 
@@ -293,7 +323,12 @@ function offsetMinutesAt(instant: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     timeZoneName: 'longOffset',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(new Date(instant));
   const zone = parts.find((part) => part.type === 'timeZoneName')?.value;
   // Intl renders a zero offset as the bare string "GMT" (or "UTC" in some ICU
@@ -323,7 +358,12 @@ function offsetMinutesAt(instant: number, timeZone: string): number {
  *   The FIRST (pre-transition, still-DST) occurrence is used, which is what
  *   the two-pass resolution naturally yields.
  */
-export function localDateTimeToInstant(date: CalendarDate, hour: number, minute: number, timeZone: string): Date {
+export function localDateTimeToInstant(
+  date: CalendarDate,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): Date {
   const naive = Date.UTC(date.year, date.month - 1, date.day, hour, minute);
   // Pass 1 uses the offset in effect at the naive instant (the offset BEFORE a
   // transition), pass 2 re-resolves at that candidate.

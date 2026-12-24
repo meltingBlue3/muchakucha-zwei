@@ -14,13 +14,12 @@ describe('isRecurringInstance', () => {
     expect(isRecurringInstance({ recurrenceRuleId: 'rule-1' })).toBe(true);
   });
 
-  test.each([
-    [{ recurrenceRuleId: null }],
-    [{ recurrenceRuleId: undefined }],
-    [{}],
-  ])('false for %j', (item) => {
-    expect(isRecurringInstance(item)).toBe(false);
-  });
+  test.each([[{ recurrenceRuleId: null }], [{ recurrenceRuleId: undefined }], [{}]])(
+    'false for %j',
+    (item) => {
+      expect(isRecurringInstance(item)).toBe(false);
+    },
+  );
 });
 
 describe('applyRecurringFilter', () => {

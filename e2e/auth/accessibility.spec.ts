@@ -5,7 +5,9 @@ const widths = [320, 390, 768, 1440] as const;
 
 test.describe('Web authentication accessibility matrix', () => {
   for (const width of widths) {
-    test(`has no axe violations and keeps the auth shell usable at ${width}px`, async ({ page }) => {
+    test(`has no axe violations and keeps the auth shell usable at ${width}px`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/login');
       await expect(page.getByRole('main')).toBeVisible();
@@ -17,7 +19,10 @@ test.describe('Web authentication accessibility matrix', () => {
     });
   }
 
-  test('has no axe violations across registration and profile states', async ({ context, page }) => {
+  test('has no axe violations across registration and profile states', async ({
+    context,
+    page,
+  }) => {
     test.setTimeout(60_000);
     const publicStates = [
       { path: '/register', width: 320 },
@@ -62,7 +67,9 @@ test.describe('Web authentication accessibility matrix', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
-  test('follows visual keyboard order and moves focus to the first invalid field', async ({ page }) => {
+  test('follows visual keyboard order and moves focus to the first invalid field', async ({
+    page,
+  }) => {
     await page.goto('/register');
     await page.getByLabel('用户名', { exact: true }).fill('family-member');
     await page.getByLabel('密码', { exact: true }).fill('12345678');
@@ -71,7 +78,12 @@ test.describe('Web authentication accessibility matrix', () => {
     const focusedLabels: string[] = [];
     for (let index = 0; index < 5; index += 1) {
       focusedLabels.push(
-        await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''),
+        await page.evaluate(
+          () =>
+            document.activeElement?.getAttribute('aria-label') ??
+            document.activeElement?.textContent ??
+            '',
+        ),
       );
       await page.keyboard.press('Tab');
     }
@@ -81,7 +93,10 @@ test.describe('Web authentication accessibility matrix', () => {
     await expect(page.getByLabel('用户名', { exact: true })).toBeFocused();
   });
 
-  test('exposes failed login feedback through an accessible live region', async ({ context, page }) => {
+  test('exposes failed login feedback through an accessible live region', async ({
+    context,
+    page,
+  }) => {
     await context.route('**/api/v1/auth/login', (route) =>
       route.fulfill({
         status: 401,
@@ -106,24 +121,36 @@ test.describe('Web authentication accessibility matrix', () => {
     await page.getByRole('button', { name: '创建账户' }).click();
     await expect(page.getByRole('button', { name: '创建账户' })).toBeVisible();
     await expect(page.getByText(/用户名至少|请输入|必填/).first()).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
   });
 
-  test('removes translation and shortens opacity transitions when reduced motion is requested', async ({ page }) => {
+  test('removes translation and shortens opacity transitions when reduced motion is requested', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login');
     const shell = page.locator('[data-testid="auth-shell"]');
     await expect(shell).toHaveCSS('transform', 'none');
-    const duration = await shell.evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration) || 0);
+    const duration = await shell.evaluate(
+      (element) => Number.parseFloat(getComputedStyle(element).transitionDuration) || 0,
+    );
     expect(duration).toBeLessThanOrEqual(0.1);
   });
 
-  test('hides decoration and preserves visible keyboard focus in forced colors', async ({ page }) => {
+  test('hides decoration and preserves visible keyboard focus in forced colors', async ({
+    page,
+  }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/login');
     await expect(page.locator('[data-testid="auth-decoration"]')).toBeHidden();
     await page.getByLabel('用户名', { exact: true }).focus();
-    const outline = await page.getByLabel('用户名', { exact: true }).evaluate((element) => getComputedStyle(element).outlineStyle);
+    const outline = await page
+      .getByLabel('用户名', { exact: true })
+      .evaluate((element) => getComputedStyle(element).outlineStyle);
     expect(outline).not.toBe('none');
   });
 });

@@ -227,9 +227,11 @@ export const zh = {
       invitationCount: '{{count}} 个邀请',
       pendingInvitations: '待接受邀请',
       items: '{{count}} 个',
-      ownerLeaveDetail: '你是所有者，离开前需要把所有权转移给另一位家人。离开后不再能看到这个家庭的内容。',
+      ownerLeaveDetail:
+        '你是所有者，离开前需要把所有权转移给另一位家人。离开后不再能看到这个家庭的内容。',
       memberLeaveDetail: '离开后不再能看到这个家庭的日程、任务和笔记，需要重新被邀请才能回来。',
-      soleOwnerLeaveDetail: '你是这个家庭唯一的成员。离开后，家庭会连同其中的日程、任务、笔记和标签一起删除。',
+      soleOwnerLeaveDetail:
+        '你是这个家庭唯一的成员。离开后，家庭会连同其中的日程、任务、笔记和标签一起删除。',
       memberDisplayName: '姓名',
       memberRole: '角色',
       invitations: '邀请',
@@ -237,7 +239,8 @@ export const zh = {
       retryInvitations: '重试加载邀请',
       loadingInvitations: '正在加载邀请',
       noInvitations: '还没有待处理的邀请。',
-      chooseOwner: '你是家庭所有者，需要先转移所有权。转移完成后，你仍是家庭成员，可以再选择离开。请选择新的所有者：',
+      chooseOwner:
+        '你是家庭所有者，需要先转移所有权。转移完成后，你仍是家庭成员，可以再选择离开。请选择新的所有者：',
       newOwner: '新的所有者',
       selected: '已选择',
       next: '下一步',
@@ -292,7 +295,8 @@ export const zh = {
       transferFinal: '最终确认：转移所有权',
       transferTitle: '转移家庭所有权',
       transferError: '所有权转移失败，当前家庭状态未改变。请重试。',
-      transferDetail: '你即将把「{{householdName}}」的所有权转移给 {{successorDisplayName}}。转移后你将成为普通成员，失去管理家庭的权限。',
+      transferDetail:
+        '你即将把「{{householdName}}」的所有权转移给 {{successorDisplayName}}。转移后你将成为普通成员，失去管理家庭的权限。',
       finalDetail: '请确认上述变更。此操作不可撤销。',
       cancelTransfer: '取消转移',
       continue: '继续',
@@ -301,9 +305,12 @@ export const zh = {
       confirmLeave: '确认离开家庭',
       cancelLeave: '取消离开',
       leaveError: '离开家庭失败，当前家庭状态未改变。请重试。',
-      leaveOwnerDetail: '你即将离开「{{householdName}}」，并将所有权移交给 {{successorDisplayName}}。离开后你将无法访问家庭，共享日程、任务和笔记会保留在家庭中。',
-      leaveMemberDetail: '离开「{{householdName}}」后，你将无法访问这个家庭。共享日程、任务和笔记会保留在家庭中。重新加入需要家人邀请。',
-      leaveLastMemberDetail: '你是「{{householdName}}」唯一的成员。离开后，这个家庭会连同其中的日程、任务、笔记和标签一起永久删除，还没处理的邀请也会失效。此操作不可撤销。',
+      leaveOwnerDetail:
+        '你即将离开「{{householdName}}」，并将所有权移交给 {{successorDisplayName}}。离开后你将无法访问家庭，共享日程、任务和笔记会保留在家庭中。',
+      leaveMemberDetail:
+        '离开「{{householdName}}」后，你将无法访问这个家庭。共享日程、任务和笔记会保留在家庭中。重新加入需要家人邀请。',
+      leaveLastMemberDetail:
+        '你是「{{householdName}}」唯一的成员。离开后，这个家庭会连同其中的日程、任务、笔记和标签一起永久删除，还没处理的邀请也会失效。此操作不可撤销。',
       confirmLeaveAndDelete: '离开并删除家庭',
       transferRequired: '请先转移家庭所有权，再离开家庭。',
       leaveNetworkError: '离开家庭失败，请检查网络连接后重试。',
@@ -778,7 +785,8 @@ export const zh = {
       enabled: '已开启',
       lockScreen: '锁屏时弹出闹铃',
       lockScreenBlocked: '系统未允许，锁屏时闹铃只响铃、不弹出画面。',
-      lockScreenGuide: '如果锁屏时闹铃只响、不弹出画面，在设置里允许「锁屏显示」和「后台弹出界面」，并把「省电策略」设为「无限制」。',
+      lockScreenGuide:
+        '如果锁屏时闹铃只响、不弹出画面，在设置里允许「锁屏显示」和「后台弹出界面」，并把「省电策略」设为「无限制」。',
       goToSettings: '去设置',
       openLockScreen: '打开系统设置，允许闹铃在锁屏时弹出',
       loadError: '无法加载提醒设置，请重试。',
@@ -794,7 +802,8 @@ export const zh = {
       nativeInfo: '提醒由这台手机安排。家人刚分给你的任务，要等你打开 App 后才会排上提醒。',
       webInfo: '提醒会推送到这个浏览器。浏览器退出后能否收到提醒，取决于浏览器和系统。',
       webUnsupported: '这个浏览器不支持推送提醒，这里的设置在其他设备上生效。',
-      webRequiresHomeScreen: '在 iPhone 或 iPad 上，用 Safari 的「添加到主屏幕」，再从主屏幕打开，才能收到提醒。',
+      webRequiresHomeScreen:
+        '在 iPhone 或 iPad 上，用 Safari 的「添加到主屏幕」，再从主屏幕打开，才能收到提醒。',
       dateOnlyHelp: '没写时间的任务和全天日程，在这个时间提醒。',
       dateOnlyGroup: '只有日期时的提醒时间',
     },
@@ -1098,7 +1107,8 @@ export const zh = {
     deleteItem: '删除标签 {{name}}',
     item: '标签：{{name}}',
     creator: '{{name}} 创建',
-    deletePrompt: '删除“{{name}}”后，它会从所有日程、任务和笔记中移除，日程、任务和笔记本身会保留。',
+    deletePrompt:
+      '删除“{{name}}”后，它会从所有日程、任务和笔记中移除，日程、任务和笔记本身会保留。',
     deletePromptUsed: '删除“{{name}}”后，它会从 {{usage}}中移除，日程、任务和笔记本身会保留。',
     deletePromptUnused: '“{{name}}”没有用在任何日程、任务或笔记上，删除后不影响其他内容。',
     usageEvents: '{{count}} 个日程',
@@ -1173,8 +1183,10 @@ export const zh = {
       title: '模型配置',
       addShort: '添加',
       managedByCreator: '{{name}} · 配置由创建者管理',
-      sharedInfo: '家庭可用的配置允许家人调用你的模型并使用你的额度。密钥不会显示给其他成员，也不会随配置返回到客户端。',
-      voiceInfo: '添加用途为「语音转写」的配置后，助手输入框会出现麦克风，说的话转为文字后由你检查再发送。',
+      sharedInfo:
+        '家庭可用的配置允许家人调用你的模型并使用你的额度。密钥不会显示给其他成员，也不会随配置返回到客户端。',
+      voiceInfo:
+        '添加用途为「语音转写」的配置后，助手输入框会出现麦克风，说的话转为文字后由你检查再发送。',
       empty: '还没有模型配置。添加支持工具调用的对话模型后即可使用助手。',
       owned: '由你管理',
       shared: '家人共享',
@@ -1230,7 +1242,8 @@ export const zh = {
       syncError: '{{error}} 已尝试同步对话，请查看最新结果。',
       offline: '当前离线，请恢复连接后继续对话。',
       loading: '正在加载对话',
-      noProvider: '这段对话的模型配置已删除或不再共享。历史内容仍可查看，请返回助手首页选择可用模型开始对话。',
+      noProvider:
+        '这段对话的模型配置已删除或不再共享。历史内容仍可查看，请返回助手首页选择可用模型开始对话。',
       refresh: '刷新处理结果',
       adjust: '请调整刚才的建议：',
       openPreview: '查看待确认操作',
@@ -1251,12 +1264,14 @@ export const zh = {
       sharedByFamily: '家人共享',
       missingOwnKey: '密钥无法读取，请在模型配置中重新填写。',
       missingSharedKey: '密钥无法读取，请联系配置创建者重新填写。',
-      privacy: '对话和查询到的家庭数据会发送到所选服务，该服务能看到这些内容。共享模型的服务地址由配置者填写，费用也由配置者承担；配置者能看到每位家人的使用次数和用量，看不到对话内容。',
+      privacy:
+        '对话和查询到的家庭数据会发送到所选服务，该服务能看到这些内容。共享模型的服务地址由配置者填写，费用也由配置者承担；配置者能看到每位家人的使用次数和用量，看不到对话内容。',
     },
     form: {
       asrOk: '连接正常，可以把语音转为文字。',
       toolsOk: '连接正常，模型可以调用工具并读取结果。',
-      toolsMissing: '已连接，但模型没有调用工具。助手要靠工具调用查询家庭数据，请换用支持工具调用的模型。',
+      toolsMissing:
+        '已连接，但模型没有调用工具。助手要靠工具调用查询家庭数据，请换用支持工具调用的模型。',
       purpose: '用途',
       currentPurpose: '用途：{{purpose}}',
       asrDescription: '把助手输入框里的语音转为文字。目前支持阿里云百炼的 Qwen-ASR 语音识别。',
@@ -1285,11 +1300,14 @@ export const zh = {
       visibility: '谁可以使用',
       private: '仅自己',
       household: '家庭可用',
-      asrSharedInfo: '本家庭成员都能用此配置把语音转为文字，费用由此密钥承担。只有你能修改配置和密钥；家人的录音会经过你填写的服务地址。你可以在模型配置里看到每位家人本月的使用次数。',
+      asrSharedInfo:
+        '本家庭成员都能用此配置把语音转为文字，费用由此密钥承担。只有你能修改配置和密钥；家人的录音会经过你填写的服务地址。你可以在模型配置里看到每位家人本月的使用次数。',
       asrPrivateInfo: '此配置仅供你在当前家庭中使用。',
-      chatSharedInfo: '本家庭成员可使用此配置调用模型，费用由此密钥承担。只有你能修改配置和密钥；家人在应用里看不到彼此的对话，但这些对话都会经过你填写的服务地址。你可以在模型配置里看到每位家人本月的使用次数和用量。',
+      chatSharedInfo:
+        '本家庭成员可使用此配置调用模型，费用由此密钥承担。只有你能修改配置和密钥；家人在应用里看不到彼此的对话，但这些对话都会经过你填写的服务地址。你可以在模型配置里看到每位家人本月的使用次数和用量。',
       chatPrivateInfo: '此配置仅供你在当前家庭中使用；其他成员看不到你的配置和对话。',
-      asrPrivacy: '使用语音输入时，录音会发送到所选服务地址转为文字；本应用不保存录音，转写结果由你检查后再发送。',
+      asrPrivacy:
+        '使用语音输入时，录音会发送到所选服务地址转为文字；本应用不保存录音，转写结果由你检查后再发送。',
       chatPrivacy: '使用助手时，对话和为回答问题查询到的家庭数据将发送到所选服务地址。',
       create: '创建',
     },
@@ -1460,28 +1478,37 @@ export const zh = {
       ASSISTANT_CONVERSATION_FULL: '这段对话已经太长，请创建新的对话继续。',
       ASSISTANT_CONVERSATION_LIMIT_REACHED: '已有 100 段对话，请先删除不再需要的对话。',
       ASSISTANT_PROVIDER_LIMIT_REACHED: '你在这个家庭已有 20 项模型配置，请先删除不用的配置。',
-      ASSISTANT_ENDPOINT_INVALID: '请输入公网 HTTP 或 HTTPS 地址，且地址中不能含有用户名、密码、查询参数或片段。',
+      ASSISTANT_ENDPOINT_INVALID:
+        '请输入公网 HTTP 或 HTTPS 地址，且地址中不能含有用户名、密码、查询参数或片段。',
       ASSISTANT_PROVIDER_AUTH_FAILED: '模型服务拒绝了 API 密钥，请检查或更新密钥。',
       ASSISTANT_PROVIDER_QUOTA_EXCEEDED: '模型服务账户额度不足，请检查余额或套餐。',
       ASSISTANT_PROVIDER_RATE_LIMITED: '模型服务请求过于频繁，请稍后重试。',
-      ASSISTANT_PROVIDER_ENDPOINT_NOT_FOUND: '模型服务找不到这个地址或模型，请检查服务地址（API 基础目录）和模型名称。',
+      ASSISTANT_PROVIDER_ENDPOINT_NOT_FOUND:
+        '模型服务找不到这个地址或模型，请检查服务地址（API 基础目录）和模型名称。',
       ASSISTANT_PROVIDER_CONTEXT_TOO_LONG: '内容超出了模型能处理的长度。',
       ASSISTANT_PROVIDER_TOOLS_UNSUPPORTED: '这个模型不支持工具调用，请换用支持工具调用的模型。',
       ASSISTANT_PROVIDER_REJECTED: '模型服务拒绝了请求，请确认模型名称正确且支持工具调用。',
-      ASSISTANT_PROVIDER_FOLLOW_UP_REJECTED: '模型调用了工具，但模型服务拒绝了带回工具结果的后续请求。这个模型的多轮工具调用方式可能与助手不兼容，请换用同一服务的其他模型。',
-      ASSISTANT_PROVIDER_REASONING_REQUIRED: '这个模型要求带回它之前的思考内容，助手没能满足。请换用同一服务的非思考模型。',
+      ASSISTANT_PROVIDER_FOLLOW_UP_REJECTED:
+        '模型调用了工具，但模型服务拒绝了带回工具结果的后续请求。这个模型的多轮工具调用方式可能与助手不兼容，请换用同一服务的其他模型。',
+      ASSISTANT_PROVIDER_REASONING_REQUIRED:
+        '这个模型要求带回它之前的思考内容，助手没能满足。请换用同一服务的非思考模型。',
       ASSISTANT_PROVIDER_UNAVAILABLE: '模型服务暂时不可用，请稍后重试。',
       ASSISTANT_PROVIDER_TIMEOUT: '模型服务响应超时，请稍后重试。',
       ASSISTANT_PROVIDER_FAILED: '无法连接模型服务，请确认服务地址能从服务器访问。',
-      ASSISTANT_PROVIDER_RESPONSE_INVALID: '模型返回了无法识别的结果，这个服务可能与所选协议不完全兼容。',
+      ASSISTANT_PROVIDER_RESPONSE_INVALID:
+        '模型返回了无法识别的结果，这个服务可能与所选协议不完全兼容。',
       ASSISTANT_PROVIDER_OUTPUT_TRUNCATED: '模型输出达到长度上限，没能完成。',
       ASSISTANT_PROVIDER_REFUSED: '模型拒绝处理这个请求。',
-      ASSISTANT_PROVIDER_PURPOSE_MISMATCH: '这项配置的用途不符：语音转写配置只能用于语音输入，对话请选择对话模型。',
+      ASSISTANT_PROVIDER_PURPOSE_MISMATCH:
+        '这项配置的用途不符：语音转写配置只能用于语音输入，对话请选择对话模型。',
     },
     transcriptionCodes: {
-      ASSISTANT_PROVIDER_REJECTED: '语音转写服务拒绝了这次请求，请确认模型名称（例如 qwen3-asr-flash）正确，或稍后重录。',
-      ASSISTANT_PROVIDER_RESPONSE_INVALID: '语音转写服务返回了无法识别的结果，请确认服务地址是百炼的 OpenAI 兼容地址。',
-      ASSISTANT_PROVIDER_ENDPOINT_NOT_FOUND: '语音转写服务找不到这个地址或模型，请检查服务地址和模型名称。',
+      ASSISTANT_PROVIDER_REJECTED:
+        '语音转写服务拒绝了这次请求，请确认模型名称（例如 qwen3-asr-flash）正确，或稍后重录。',
+      ASSISTANT_PROVIDER_RESPONSE_INVALID:
+        '语音转写服务返回了无法识别的结果，请确认服务地址是百炼的 OpenAI 兼容地址。',
+      ASSISTANT_PROVIDER_ENDPOINT_NOT_FOUND:
+        '语音转写服务找不到这个地址或模型，请检查服务地址和模型名称。',
       ASSISTANT_PROVIDER_TIMEOUT: '语音转写服务响应超时，请稍后重试。',
     },
   },
@@ -1527,7 +1554,12 @@ export const zh = {
       name: '谁的生日',
       people: '选择家人',
       calendar: '按农历还是公历过',
-      calendars: { lunar: '农历', solar: '公历', lunarName: '按农历过生日', solarName: '按公历过生日' },
+      calendars: {
+        lunar: '农历',
+        solar: '公历',
+        lunarName: '按农历过生日',
+        solarName: '按公历过生日',
+      },
       date: '生日日期',
       chooseDate: '选择日期',
       pickerTitle: { lunar: '农历生日', solar: '公历生日' },
@@ -1607,9 +1639,11 @@ export const zh = {
     clash: '和{{household}}的「{{title}}」时间重叠',
     notIncluded: '这里不显示{{households}}的安排，因为不在总览里。',
     householdsTitle: '总览里的家庭',
-    householdsIntro: '打开的家庭会合在一起，显示在今日、日历和任务里。关掉的家庭照常可用，需要时从切换菜单进入。',
+    householdsIntro:
+      '打开的家庭会合在一起，显示在今日、日历和任务里。关掉的家庭照常可用，需要时从切换菜单进入。',
     householdsSwitch: '{{name}}放进总览',
-    householdsKeepOne: '至少留一个家庭。新加入的家庭会先放进总览。这里的选择跟着账户，在每台设备上都一样。',
+    householdsKeepOne:
+      '至少留一个家庭。新加入的家庭会先放进总览。这里的选择跟着账户，在每台设备上都一样。',
     householdsReminders: '提醒不受这里影响。要关掉某个家庭的提醒，请到「提醒」里按家庭设置。',
     openReminders: '打开提醒设置',
     saveError: '没能保存，请检查网络后重试。',

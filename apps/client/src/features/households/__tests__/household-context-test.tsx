@@ -69,36 +69,69 @@ describe('HouseholdProvider recovery state machine', () => {
   test('a failed initial request without cached membership is not an empty household result', async () => {
     const store = createStore();
     await store.clearAll();
-    const api = { listMyHouseholds: jest.fn().mockRejectedValue(new Error('offline')) } as unknown as HouseholdApi;
+    const api = {
+      listMyHouseholds: jest.fn().mockRejectedValue(new Error('offline')),
+    } as unknown as HouseholdApi;
     const Provider = createHouseholdProvider(api, () => 'access-token', store);
-    function Probe() { return <Text>{useHouseholdContext().viewState}</Text>; }
-    const view = await render(<Provider><Probe /></Provider>);
+    function Probe() {
+      return <Text>{useHouseholdContext().viewState}</Text>;
+    }
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     expect(await view.findByText('offlineRetained')).toBeTruthy();
     expect(view.queryByText('noHousehold')).toBeNull();
   });
 
   test('refresh selects a newly created household from the fresh membership response', async () => {
     const store = createStore();
-    const api = { listMyHouseholds: jest.fn().mockResolvedValueOnce([alpha]).mockResolvedValueOnce([alpha, beta]) } as unknown as HouseholdApi;
+    const api = {
+      listMyHouseholds: jest
+        .fn()
+        .mockResolvedValueOnce([alpha])
+        .mockResolvedValueOnce([alpha, beta]),
+    } as unknown as HouseholdApi;
     const Provider = createHouseholdProvider(api, () => 'access-token', store);
     let context: HouseholdContextValue | undefined;
-    function Probe() { context = useHouseholdContext(); return <Text>{context.currentHouseholdId}</Text>; }
-    const view = await render(<Provider><Probe /></Provider>);
+    function Probe() {
+      context = useHouseholdContext();
+      return <Text>{context.currentHouseholdId}</Text>;
+    }
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     await view.findByText(alpha.id);
-    await act(async () => { expect(await context!.refreshHouseholds(beta.id)).toBe(true); });
+    await act(async () => {
+      expect(await context!.refreshHouseholds(beta.id)).toBe(true);
+    });
     expect(view.getByText(beta.id)).toBeTruthy();
     expect(store.getCurrentId()).toBe(beta.id);
   });
 
   test('a household opened by link or refresh becomes the remembered one without a refetch', async () => {
     const store = createStore();
-    const api = { listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]) } as unknown as HouseholdApi;
+    const api = {
+      listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]),
+    } as unknown as HouseholdApi;
     const Provider = createHouseholdProvider(api, () => 'access-token', store);
     let context: HouseholdContextValue | undefined;
-    function Probe() { context = useHouseholdContext(); return <Text>{context.currentHouseholdId}</Text>; }
-    const view = await render(<Provider><Probe /></Provider>);
+    function Probe() {
+      context = useHouseholdContext();
+      return <Text>{context.currentHouseholdId}</Text>;
+    }
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     await view.findByText(beta.id);
-    await act(async () => { context!.rememberHousehold(alpha.id); });
+    await act(async () => {
+      context!.rememberHousehold(alpha.id);
+    });
     expect(view.getByText(alpha.id)).toBeTruthy();
     expect(context!.viewState).toBe('ready');
     expect(context!.households.map((household) => household.id)).toEqual([alpha.id, beta.id]);
@@ -106,19 +139,34 @@ describe('HouseholdProvider recovery state machine', () => {
     expect(store.getAccessTimestamps()[alpha.id]).toBeGreaterThan(200);
     expect(api.listMyHouseholds).toHaveBeenCalledTimes(1);
     // A household this account has not joined is left to the page to report.
-    await act(async () => { context!.rememberHousehold('household-x'); });
+    await act(async () => {
+      context!.rememberHousehold('household-x');
+    });
     expect(store.getCurrentId()).toBe(alpha.id);
   });
 
   test('a confirmed rename reaches the household list without refetching or leaving ready', async () => {
     const store = createStore();
-    const api = { listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]) } as unknown as HouseholdApi;
+    const api = {
+      listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]),
+    } as unknown as HouseholdApi;
     const Provider = createHouseholdProvider(api, () => 'access-token', store);
     let context: HouseholdContextValue | undefined;
-    function Probe() { context = useHouseholdContext(); return <Text>{`${context.viewState}:${context.households.map(h => h.name).join(',')}`}</Text>; }
-    const view = await render(<Provider><Probe /></Provider>);
+    function Probe() {
+      context = useHouseholdContext();
+      return (
+        <Text>{`${context.viewState}:${context.households.map((h) => h.name).join(',')}`}</Text>
+      );
+    }
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     await view.findByText(/^ready:/);
-    await act(async () => { context!.applyHouseholdName(beta.id, 'Gamma'); });
+    await act(async () => {
+      context!.applyHouseholdName(beta.id, 'Gamma');
+    });
     expect(view.getByText(/^ready:/).props.children).toMatch(/Alpha/);
     expect(view.getByText(/^ready:/).props.children).toMatch(/Gamma/);
     expect(view.queryByText(/Beta/)).toBeNull();
@@ -127,14 +175,25 @@ describe('HouseholdProvider recovery state machine', () => {
 
   test('a household list from an API without the overview fields counts every household as included', async () => {
     const store = createStore();
-    const older = [alpha, beta].map(({ inOverview: _inOverview, joinedAt: _joinedAt, ...household }) => household);
+    const older = [alpha, beta].map(
+      ({ inOverview: _inOverview, joinedAt: _joinedAt, ...household }) => household,
+    );
     const api = { listMyHouseholds: jest.fn().mockResolvedValue(older) } as unknown as HouseholdApi;
     const Provider = createHouseholdProvider(api, () => 'access-token', store);
     let context: HouseholdContextValue | undefined;
-    function Probe() { context = useHouseholdContext(); return <Text>{context.viewState}</Text>; }
-    const view = await render(<Provider><Probe /></Provider>);
+    function Probe() {
+      context = useHouseholdContext();
+      return <Text>{context.viewState}</Text>;
+    }
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     await view.findByText('ready');
-    expect(context!.households.map(({ id, inOverview, joinedAt }) => ({ id, inOverview, joinedAt }))).toEqual([
+    expect(
+      context!.households.map(({ id, inOverview, joinedAt }) => ({ id, inOverview, joinedAt })),
+    ).toEqual([
       { id: beta.id, inOverview: true, joinedAt: '' },
       { id: alpha.id, inOverview: true, joinedAt: '' },
     ]);
@@ -179,24 +238,39 @@ describe('HouseholdProvider recovery state machine', () => {
   });
 });
 
-
 test('access loss uses the explicit household rather than the previously selected household', async () => {
   const store = createStore();
-  const api = { listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]) } as unknown as HouseholdApi;
+  const api = {
+    listMyHouseholds: jest.fn().mockResolvedValue([alpha, beta]),
+  } as unknown as HouseholdApi;
   const Provider = createHouseholdProvider(api, () => 'access-token', store);
   let context: HouseholdContextValue | undefined;
-  function Probe() { context = useHouseholdContext(); return <Text>{context.viewState}</Text>; }
+  function Probe() {
+    context = useHouseholdContext();
+    return <Text>{context.viewState}</Text>;
+  }
   draftWorkspace.activateAccount('draft-cleanup-test');
   try {
-    const view = await render(<Provider><Probe /></Provider>);
+    const view = await render(
+      <Provider>
+        <Probe />
+      </Provider>,
+    );
     await view.findByText('ready');
     draftWorkspace.set(`draft:${alpha.id}:notes:new:form`, { title: 'lost', body: '' });
     draftWorkspace.set(`draft:${beta.id}:notes:new:form`, { title: 'retained', body: '' });
-    await act(async () => { context!.enterAccessChanged(alpha.name, alpha.id); });
+    await act(async () => {
+      context!.enterAccessChanged(alpha.name, alpha.id);
+    });
     expect(store.clearHouseholdData).toHaveBeenCalledWith(alpha.id);
     expect(draftWorkspace.get(`draft:${alpha.id}:notes:new:form`)).toBeUndefined();
-    expect(draftWorkspace.get(`draft:${beta.id}:notes:new:form`)).toEqual({ title: 'retained', body: '' });
+    expect(draftWorkspace.get(`draft:${beta.id}:notes:new:form`)).toEqual({
+      title: 'retained',
+      body: '',
+    });
     draftWorkspace.set(`draft:${alpha.id}:notes:new:form`, { title: 'late update', body: '' });
     expect(draftWorkspace.get(`draft:${alpha.id}:notes:new:form`)).toBeUndefined();
-  } finally { draftWorkspace.endSession(); }
+  } finally {
+    draftWorkspace.endSession();
+  }
 });

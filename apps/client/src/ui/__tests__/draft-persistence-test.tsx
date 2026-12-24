@@ -5,10 +5,18 @@ function disk() {
   const values = new Map<string, string>();
   const storage: DraftStorage = {
     read: (id) => values.get(id) ?? null,
-    write: (id, value) => { values.set(id, value); },
-    remove: (id) => { values.delete(id); },
+    write: (id, value) => {
+      values.set(id, value);
+    },
+    remove: (id) => {
+      values.delete(id);
+    },
   };
-  const open = (id: string) => { const store = createWorkspaceState(storage); store.activateAccount(id); return store; };
+  const open = (id: string) => {
+    const store = createWorkspaceState(storage);
+    store.activateAccount(id);
+    return store;
+  };
   return { storage, values, open };
 }
 const a = 'draft:family-a:notes:new:form';
@@ -92,7 +100,9 @@ test('corrupt storage and quota failures preserve editable memory and surface pe
   values.set('alice', '{');
   const store = open('alice');
   expect(store.persistenceFailed()).toBe(true);
-  storage.write = () => { throw new Error('full'); };
+  storage.write = () => {
+    throw new Error('full');
+  };
   store.set(a, { title: '仍可编辑', body: '' });
   expect(store.get(a)).toEqual({ title: '仍可编辑', body: '' });
   expect(store.persistenceFailed()).toBe(true);
@@ -101,13 +111,16 @@ test('corrupt storage and quota failures preserve editable memory and surface pe
   expect(compatibleDraft({ nonsense: true }, null)).toBe(false);
 });
 
-
 test('recurring form drafts retain weekday numbers and allow turning an existing rule off', () => {
   const recurrence = { freq: 'weekly', startsOn: '2030-01-01', timezone: 'UTC', byWeekday: [1, 3] };
   const initial = { title: '会议', recurrence };
-  expect(compatibleDraft({ title: '新标题', recurrence: { ...recurrence, byWeekday: [2, 4] } }, initial)).toBe(true);
+  expect(
+    compatibleDraft({ title: '新标题', recurrence: { ...recurrence, byWeekday: [2, 4] } }, initial),
+  ).toBe(true);
   expect(compatibleDraft({ title: '不再重复', recurrence: null }, initial)).toBe(true);
-  expect(compatibleDraft({ title: '错误', recurrence: { ...recurrence, byWeekday: 'Monday' } }, initial)).toBe(false);
+  expect(
+    compatibleDraft({ title: '错误', recurrence: { ...recurrence, byWeekday: 'Monday' } }, initial),
+  ).toBe(false);
 });
 
 test('opening an editor is not an edit: its base version neither counts as a draft nor persists alone', () => {

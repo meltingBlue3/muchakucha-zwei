@@ -1,5 +1,24 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import {
   DeleteSeriesQueryDto,
@@ -40,7 +59,11 @@ export class EventSeriesController {
     @Body() input: UpdateSeriesDto,
   ): Promise<SeriesMutationResponseDto> {
     return this.recurrenceService.updateSeriesFromOccurrence(
-      request.auth.sub, householdId, 'event', eventId, input,
+      request.auth.sub,
+      householdId,
+      'event',
+      eventId,
+      input,
     );
   }
 
@@ -55,7 +78,12 @@ export class EventSeriesController {
     @Query() query: DeleteSeriesQueryDto,
   ): Promise<void> {
     return this.recurrenceService.deleteSeriesFromOccurrence(
-      request.auth.sub, householdId, 'event', eventId, query.scope, deletePrecondition(query),
+      request.auth.sub,
+      householdId,
+      'event',
+      eventId,
+      query.scope,
+      deletePrecondition(query),
     );
   }
 }
@@ -77,7 +105,11 @@ export class TaskSeriesController {
     @Body() input: UpdateSeriesDto,
   ): Promise<SeriesMutationResponseDto> {
     return this.recurrenceService.updateSeriesFromOccurrence(
-      request.auth.sub, householdId, 'task', taskId, input,
+      request.auth.sub,
+      householdId,
+      'task',
+      taskId,
+      input,
     );
   }
 
@@ -92,7 +124,12 @@ export class TaskSeriesController {
     @Query() query: DeleteSeriesQueryDto,
   ): Promise<void> {
     return this.recurrenceService.deleteSeriesFromOccurrence(
-      request.auth.sub, householdId, 'task', taskId, query.scope, deletePrecondition(query),
+      request.auth.sub,
+      householdId,
+      'task',
+      taskId,
+      query.scope,
+      deletePrecondition(query),
     );
   }
 }
@@ -138,7 +175,10 @@ export class RecurrenceRulesController {
     @Body() input: UpdateRecurrenceRuleDto,
   ): Promise<SeriesMutationResponseDto> {
     return this.recurrenceService.updateRuleFromAnchor(
-      request.auth.sub, householdId, ruleId, input,
+      request.auth.sub,
+      householdId,
+      ruleId,
+      input,
     );
   }
 

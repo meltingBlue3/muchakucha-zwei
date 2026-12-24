@@ -2,7 +2,11 @@ import { Body, Controller, Get, Put, Query, Req, UseGuards } from '@nestjs/commo
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import { EventListResponseDto } from '../events/dto/create-event.dto.js';
-import { OverviewHouseholdsDto, OverviewTaskListResponseDto, UpdateOverviewHouseholdsDto } from './dto/overview.dto.js';
+import {
+  OverviewHouseholdsDto,
+  OverviewTaskListResponseDto,
+  UpdateOverviewHouseholdsDto,
+} from './dto/overview.dto.js';
 import { OverviewService } from './overview.service.js';
 
 interface AuthenticatedRequest {
@@ -20,7 +24,10 @@ export class OverviewController {
   @Put()
   @ApiOperation({ operationId: 'updateOverviewHouseholds' })
   @ApiOkResponse({ type: OverviewHouseholdsDto })
-  update(@Req() request: AuthenticatedRequest, @Body() body: UpdateOverviewHouseholdsDto): Promise<OverviewHouseholdsDto> {
+  update(
+    @Req() request: AuthenticatedRequest,
+    @Body() body: UpdateOverviewHouseholdsDto,
+  ): Promise<OverviewHouseholdsDto> {
     return this.overview.update(request.auth.sub, body.householdIds);
   }
 
@@ -28,7 +35,12 @@ export class OverviewController {
   @ApiOperation({ operationId: 'listOverviewEvents' })
   @ApiQuery({ name: 'startDate', required: false, description: 'ISO date string (inclusive)' })
   @ApiQuery({ name: 'endDate', required: false, description: 'ISO date string (inclusive)' })
-  @ApiQuery({ name: 'expandRecurring', required: false, type: Boolean, description: 'Generate recurring events for a bounded calendar range (at most 366 days).' })
+  @ApiQuery({
+    name: 'expandRecurring',
+    required: false,
+    type: Boolean,
+    description: 'Generate recurring events for a bounded calendar range (at most 366 days).',
+  })
   @ApiOkResponse({ type: EventListResponseDto })
   listEvents(
     @Req() request: AuthenticatedRequest,

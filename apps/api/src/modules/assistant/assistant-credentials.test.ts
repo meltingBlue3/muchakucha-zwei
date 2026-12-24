@@ -15,7 +15,9 @@ describe('assistant credential encryption', () => {
   test('cannot transplant a credential to another configuration or decrypt with a different key', () => {
     const encrypted = credentials.encrypt('test-api-key', context);
     expect(() => credentials.decrypt(encrypted, 'another-household:user:provider')).toThrow();
-    expect(() => new AssistantCredentials(Buffer.alloc(32, 2).toString('base64')).decrypt(encrypted, context)).toThrow();
+    expect(() =>
+      new AssistantCredentials(Buffer.alloc(32, 2).toString('base64')).decrypt(encrypted, context),
+    ).toThrow();
   });
 
   test('rejects modified ciphertext and fails closed without an encryption key', () => {

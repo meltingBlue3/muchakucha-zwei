@@ -22,7 +22,13 @@ import {
 } from '@nestjs/swagger';
 import { AccessTokenGuard, type AccessTokenClaims } from '../auth/access-token.guard.js';
 import { LabelsService } from './labels.service.js';
-import { CreateLabelDto, DeleteLabelQueryDto, LabelListResponseDto, LabelResponseDto, UpdateLabelRequestDto } from './dto/create-label.dto.js';
+import {
+  CreateLabelDto,
+  DeleteLabelQueryDto,
+  LabelListResponseDto,
+  LabelResponseDto,
+  UpdateLabelRequestDto,
+} from './dto/create-label.dto.js';
 
 interface AuthenticatedRequest {
   auth: AccessTokenClaims;
@@ -71,9 +77,10 @@ export class LabelsController {
     @Body() input: UpdateLabelRequestDto,
   ): Promise<LabelResponseDto> {
     const { expectedName, expectedColor, ...changes } = input;
-    const expected = expectedName === undefined || expectedColor === undefined
-      ? undefined
-      : { name: expectedName, color: expectedColor };
+    const expected =
+      expectedName === undefined || expectedColor === undefined
+        ? undefined
+        : { name: expectedName, color: expectedColor };
     return this.labelsService.update(request.auth.sub, householdId, labelId, changes, expected);
   }
 
@@ -87,9 +94,10 @@ export class LabelsController {
     @Param('labelId', uuidParam) labelId: string,
     @Query() query: DeleteLabelQueryDto,
   ): Promise<void> {
-    const expected = query.expectedName === undefined || query.expectedColor === undefined
-      ? undefined
-      : { name: query.expectedName, color: query.expectedColor };
+    const expected =
+      query.expectedName === undefined || query.expectedColor === undefined
+        ? undefined
+        : { name: query.expectedName, color: query.expectedColor };
     await this.labelsService.delete(request.auth.sub, householdId, labelId, expected);
   }
 }

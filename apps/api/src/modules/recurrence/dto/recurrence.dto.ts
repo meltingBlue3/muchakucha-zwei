@@ -60,11 +60,19 @@ export function IsIanaTimeZone(validationOptions?: ValidationOptions): PropertyD
 /** A lunar month and day; someone born in a leap month gives the ordinary month. */
 export class LunarAnchorDto {
   @ApiProperty({ minimum: 1, maximum: 12 })
-  @IsInt() @Min(1) @Max(12)
+  @IsInt()
+  @Min(1)
+  @Max(12)
   month!: number;
 
-  @ApiProperty({ minimum: 1, maximum: 30, description: '30 falls on the 29th in a year whose month is short.' })
-  @IsInt() @Min(1) @Max(30)
+  @ApiProperty({
+    minimum: 1,
+    maximum: 30,
+    description: '30 falls on the 29th in a year whose month is short.',
+  })
+  @IsInt()
+  @Min(1)
+  @Max(30)
   day!: number;
 }
 
@@ -75,11 +83,20 @@ export class RecurrenceDto {
   freq!: (typeof RECURRENCE_FREQUENCIES)[number];
 
   @ApiPropertyOptional({ minimum: 1, maximum: RECURRENCE_MAX_INTERVAL, default: 1 })
-  @IsOptional() @IsInt() @Min(1) @Max(RECURRENCE_MAX_INTERVAL)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(RECURRENCE_MAX_INTERVAL)
   interval?: number;
 
   @ApiPropertyOptional({ type: [Number] })
-  @IsOptional() @IsArray() @ArrayMaxSize(7) @ArrayUnique() @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(7)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
   byWeekday?: number[];
 
   @ApiProperty({ example: '2026-08-13' })
@@ -87,38 +104,53 @@ export class RecurrenceDto {
   startsOn!: string;
 
   @ApiPropertyOptional({ example: '2026-12-31' })
-  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
   endsOn?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: RECURRENCE_MAX_COUNT })
-  @IsOptional() @IsInt() @Min(1) @Max(RECURRENCE_MAX_COUNT)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(RECURRENCE_MAX_COUNT)
   count?: number;
 
   @ApiProperty({ example: 'Asia/Shanghai' })
-  @IsString() @MaxLength(64) @IsIanaTimeZone()
+  @IsString()
+  @MaxLength(64)
+  @IsIanaTimeZone()
   timezone!: string;
 
   @ApiPropertyOptional({ example: '08:30' })
-  @IsOptional() @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
   startTimeLocal?: string;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 1440 })
-  @IsOptional() @IsInt() @Min(0) @Max(1440)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1440)
   durationMinutes?: number;
 
   @ApiPropertyOptional({
     type: () => LunarAnchorDto,
-    description: 'Repeats a yearly rule on this lunar month and day instead of that of startsOn; the first occurrence is the first one on or after startsOn.',
+    description:
+      'Repeats a yearly rule on this lunar month and day instead of that of startsOn; the first occurrence is the first one on or after startsOn.',
   })
-  @IsOptional() @ValidateNested() @Type(() => LunarAnchorDto)
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LunarAnchorDto)
   lunar?: LunarAnchorDto;
 
   @ApiPropertyOptional({
     enum: RECURRENCE_OCCASIONS,
     nullable: true,
-    description: 'Marks a yearly series as a birthday. An edit that omits it keeps the value of the series; null clears it.',
+    description:
+      'Marks a yearly series as a birthday. An edit that omits it keeps the value of the series; null clears it.',
   })
-  @IsOptional() @IsIn(RECURRENCE_OCCASIONS)
+  @IsOptional()
+  @IsIn(RECURRENCE_OCCASIONS)
   occasion?: RecurrenceOccasion | null;
 
   @ApiPropertyOptional({
@@ -126,9 +158,13 @@ export class RecurrenceDto {
     minimum: 1900,
     maximum: 2100,
     nullable: true,
-    description: 'Year of birth for a birthday, the lunar year for a lunar one. An edit that omits it keeps the value of the series; null clears it.',
+    description:
+      'Year of birth for a birthday, the lunar year for a lunar one. An edit that omits it keeps the value of the series; null clears it.',
   })
-  @IsOptional() @IsInt() @Min(1900) @Max(2100)
+  @IsOptional()
+  @IsInt()
+  @Min(1900)
+  @Max(2100)
   birthYear?: number | null;
 }
 
@@ -166,52 +202,72 @@ export class UpdateSeriesDto {
   expectedRuleUpdatedAt!: string;
 
   @ApiPropertyOptional({ minLength: 1, maxLength: 200 })
-  @IsOptional() @IsString() @Length(1, 200)
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
   title?: string;
 
   @ApiPropertyOptional({ maxLength: 5000 })
-  @IsOptional() @IsString() @MaxLength(5000)
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
   description?: string;
 
   @ApiPropertyOptional({ enum: ['pending', 'in_progress', 'completed', 'cancelled'] })
-  @IsOptional() @IsString() @IsIn(['pending', 'in_progress', 'completed', 'cancelled'])
+  @IsOptional()
+  @IsString()
+  @IsIn(['pending', 'in_progress', 'completed', 'cancelled'])
   status?: 'pending' | 'in_progress' | 'completed' | 'cancelled';
 
   @ApiPropertyOptional({ enum: ['low', 'medium', 'high', 'urgent'] })
-  @IsOptional() @IsString() @IsIn(['low', 'medium', 'high', 'urgent'])
+  @IsOptional()
+  @IsString()
+  @IsIn(['low', 'medium', 'high', 'urgent'])
   priority?: 'low' | 'medium' | 'high' | 'urgent';
 
   @ApiPropertyOptional({ type: [String] })
-  @IsOptional() @IsArray() @IsUUID('4', { each: true })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
   assigneeIds?: string[];
 
   /** Replaces the labels carried over from the pre-edit occurrence. */
   @ApiPropertyOptional({ type: [String] })
-  @IsOptional() @IsArray() @IsUUID('4', { each: true })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('4', { each: true })
   labelIds?: string[];
 
   @ApiPropertyOptional()
-  @IsOptional() @IsDateString()
+  @IsOptional()
+  @IsDateString()
   dueDate?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsDateString()
+  @IsOptional()
+  @IsDateString()
   startTime?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsDateString()
+  @IsOptional()
+  @IsDateString()
   endTime?: string;
 
   @ApiPropertyOptional()
-  @IsOptional() @IsBoolean()
+  @IsOptional()
+  @IsBoolean()
   allDay?: boolean;
 
   @ApiPropertyOptional({ maxLength: 255 })
-  @IsOptional() @IsString() @MaxLength(255)
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
   location?: string;
 
   @ApiPropertyOptional({ type: () => RecurrenceDto })
-  @IsOptional() @ValidateNested() @Type(() => RecurrenceDto)
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => RecurrenceDto)
   recurrence?: RecurrenceDto;
 }
 
@@ -233,13 +289,16 @@ export class UpdateRecurrenceRuleDto {
   // `recurrence` entirely must fail as a 400 here, never reach the service and
   // dereference undefined into a 500.
   @ApiProperty({ type: () => RecurrenceDto })
-  @IsDefined() @ValidateNested() @Type(() => RecurrenceDto)
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => RecurrenceDto)
   recurrence!: RecurrenceDto;
 }
 
 export class DeleteSeriesQueryDto extends DeleteVersionQueryDto {
   @ApiProperty({ enum: SERIES_SCOPES })
-  @IsString() @IsIn(SERIES_SCOPES)
+  @IsString()
+  @IsIn(SERIES_SCOPES)
   scope!: SeriesScope;
 }
 

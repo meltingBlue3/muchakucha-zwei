@@ -30,9 +30,17 @@ export class WebReminderPush {
       REMINDER_WEB_PUSH_PUBLIC_KEY: publicKey,
       REMINDER_WEB_PUSH_PRIVATE_KEY: privateKey,
     } = environment;
-    if (subject === undefined && publicKey === undefined && privateKey === undefined) return undefined;
-    if (!subject || !publicKey || !privateKey || !validVapidDetails(subject, publicKey, privateKey)) {
-      throw new Error('REMINDER_WEB_PUSH_SUBJECT, REMINDER_WEB_PUSH_PUBLIC_KEY and REMINDER_WEB_PUSH_PRIVATE_KEY must specify a valid mailto: or https: contact and a matching VAPID key pair');
+    if (subject === undefined && publicKey === undefined && privateKey === undefined)
+      return undefined;
+    if (
+      !subject ||
+      !publicKey ||
+      !privateKey ||
+      !validVapidDetails(subject, publicKey, privateKey)
+    ) {
+      throw new Error(
+        'REMINDER_WEB_PUSH_SUBJECT, REMINDER_WEB_PUSH_PUBLIC_KEY and REMINDER_WEB_PUSH_PRIVATE_KEY must specify a valid mailto: or https: contact and a matching VAPID key pair',
+      );
     }
     return new WebReminderPush({ subject, publicKey, privateKey });
   }
@@ -43,16 +51,25 @@ export class WebReminderPush {
     { p256dh, auth }: { p256dh: string | null; auth: string | null },
   ): Promise<'accepted' | 'invalid' | 'retry' | 'failed'> {
     const ttl = Math.floor((expiresAt - Date.now()) / 1_000);
-    if (ttl <= 0 || p256dh === null || auth === null || !isWebPushEndpoint(message.to)) return 'failed';
-    const { title, body, data: { url } } = message;
+    if (ttl <= 0 || p256dh === null || auth === null || !isWebPushEndpoint(message.to))
+      return 'failed';
+    const {
+      title,
+      body,
+      data: { url },
+    } = message;
     let request: ReturnType<typeof generateRequestDetails>;
     try {
-      request = generateRequestDetails({ endpoint: message.to, keys: { p256dh, auth } }, JSON.stringify({ title, body, url }), {
-        vapidDetails: this.vapidDetails,
-        TTL: ttl,
-        urgency: 'high',
-        contentEncoding: 'aes128gcm',
-      });
+      request = generateRequestDetails(
+        { endpoint: message.to, keys: { p256dh, auth } },
+        JSON.stringify({ title, body, url }),
+        {
+          vapidDetails: this.vapidDetails,
+          TTL: ttl,
+          urgency: 'high',
+          contentEncoding: 'aes128gcm',
+        },
+      );
     } catch {
       // Encryption errors can contain subscription data.
       return 'failed';

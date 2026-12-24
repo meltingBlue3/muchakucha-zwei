@@ -22,19 +22,35 @@ import {
   governanceAction,
   useMemberGovernance,
 } from './member-governance';
+import { AppShell, InvitationRow, MemberRow } from '../../ui/household-components';
 import {
-  AppShell,
-  InvitationRow,
-  MemberRow,
-} from '../../ui/household-components';
-import { Banner, Button, ConfirmActions, EmptyState, Inline, LoadError, LoadingState, Stack, Text, TextField } from '../../ui/primitives';
+  Banner,
+  Button,
+  ConfirmActions,
+  EmptyState,
+  Inline,
+  LoadError,
+  LoadingState,
+  Stack,
+  Text,
+  TextField,
+} from '../../ui/primitives';
 import { theme } from '../../ui/theme';
 import { focusFieldOnOpen } from '../../platform/keyboard/focus-on-open';
 
 type RequestError = 'common:genericError';
-type SettingsError = RequestError | 'settings.renamePermission' | 'settings.alreadyMember' | 'settings.userNotFound';
+type SettingsError =
+  RequestError | 'settings.renamePermission' | 'settings.alreadyMember' | 'settings.userNotFound';
 
-export type HouseholdSettingsApi = Pick<HouseholdApi, 'getHousehold' | 'updateHousehold' | 'sendHouseholdInvitation' | 'listInvitations' | 'resendInvitation' | 'revokeInvitation'>;
+export type HouseholdSettingsApi = Pick<
+  HouseholdApi,
+  | 'getHousehold'
+  | 'updateHousehold'
+  | 'sendHouseholdInvitation'
+  | 'listInvitations'
+  | 'resendInvitation'
+  | 'revokeInvitation'
+>;
 
 export interface HouseholdSettingsDeps {
   householdApi: HouseholdSettingsApi;
@@ -74,10 +90,14 @@ export function HouseholdSettings({
   onRenamed,
   showInvite = false,
   onInviteAccessChanged,
-  frame = (accessibilityLabel, content) => <AppShell accessibilityLabel={accessibilityLabel}>{content}</AppShell>,
+  frame = (accessibilityLabel, content) => (
+    <AppShell accessibilityLabel={accessibilityLabel}>{content}</AppShell>
+  ),
 }: HouseholdSettingsProps) {
   const { t } = useTranslation(['households', 'common', 'profile', 'navigation']);
-  const intro = (name: string) => <PageIntro title={t('navigation:pages.settings')} subtitle={name} />;
+  const intro = (name: string) => (
+    <PageIntro title={t('navigation:pages.settings')} subtitle={name} />
+  );
   const router = useRouter();
   const { width } = useWindowDimensions();
   const desktop = useDesktop();
@@ -108,26 +128,30 @@ export function HouseholdSettings({
   // ---- Invitation form state ----
   const [inviteUsername, setInviteUsername] = useState('');
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
-  const [inviteSuccess, setInviteSuccess] = useState<'settings.inviteSent' | 'settings.inviteResent' | undefined>(undefined);
+  const [inviteSuccess, setInviteSuccess] = useState<
+    'settings.inviteSent' | 'settings.inviteResent' | undefined
+  >(undefined);
   const [inviteError, setInviteError] = useState<SettingsError | undefined>(undefined);
 
   // ---- Invitation list state ----
   const [invitationList, setInvitationList] = useState<InvitationListItemDto[]>([]);
   const [invitationListLoading, setInvitationListLoading] = useState(false);
-  const [invitationListError, setInvitationListError] = useState<RequestError | undefined>(undefined);
+  const [invitationListError, setInvitationListError] = useState<RequestError | undefined>(
+    undefined,
+  );
   const [resendingId, setResendingId] = useState<string | undefined>(undefined);
 
   // ---- Member governance ----
   // Hooks must run unconditionally (before the loading/error/inconsistent
   // early returns below), so actorRole falls back to 'MEMBER' — the most
   // restrictive role — until the roster has actually loaded.
-  const currentMember = viewState.kind === 'ready'
-    ? viewState.data.members.find((m) => m.isCurrentUser)
-    : undefined;
+  const currentMember =
+    viewState.kind === 'ready' ? viewState.data.members.find((m) => m.isCurrentUser) : undefined;
   const actorRole = currentMember?.role ?? 'MEMBER';
-  const actorIsOwner = viewState.kind === 'ready' && currentMember !== undefined
-    ? currentMember.membershipId === viewState.data.ownerMembershipId
-    : false;
+  const actorIsOwner =
+    viewState.kind === 'ready' && currentMember !== undefined
+      ? currentMember.membershipId === viewState.data.ownerMembershipId
+      : false;
   const governance = useMemberGovernance(householdId, actorRole, householdName);
 
   // Populate the rename input when data loads.
@@ -156,11 +180,9 @@ export function HouseholdSettings({
     }
 
     try {
-      const result = await deps.householdApi.updateHousehold(
-        accessToken,
-        householdId,
-        { name: trimmed },
-      );
+      const result = await deps.householdApi.updateHousehold(accessToken, householdId, {
+        name: trimmed,
+      });
 
       if (!mountedRef.current) return;
 
@@ -214,11 +236,9 @@ export function HouseholdSettings({
     }
 
     try {
-      await deps.householdApi.sendHouseholdInvitation(
-        accessToken,
-        householdId,
-        { username: trimmed },
-      );
+      await deps.householdApi.sendHouseholdInvitation(accessToken, householdId, {
+        username: trimmed,
+      });
 
       if (!mountedRef.current) return;
 
@@ -235,8 +255,16 @@ export function HouseholdSettings({
 
       if (error instanceof ApiClientError) {
         const payload = error.body;
-        const serverError = typeof payload === 'object' && payload !== null && 'error' in payload ? payload.error : undefined;
-        if (typeof serverError === 'object' && serverError !== null && 'code' in serverError && serverError.code === 'INVITATION_USER_NOT_FOUND') {
+        const serverError =
+          typeof payload === 'object' && payload !== null && 'error' in payload
+            ? payload.error
+            : undefined;
+        if (
+          typeof serverError === 'object' &&
+          serverError !== null &&
+          'code' in serverError &&
+          serverError.code === 'INVITATION_USER_NOT_FOUND'
+        ) {
           setInviteError('settings.userNotFound');
         } else if (error.status === 409) {
           setInviteError('settings.alreadyMember');
@@ -387,14 +415,19 @@ export function HouseholdSettings({
   const confirmRevoke = async () => {
     if (revokeId === null || revokePending.current) return;
     const accessToken = deps.getAccessToken();
-    if (!accessToken) { setRevokeError('common:genericError'); return; }
+    if (!accessToken) {
+      setRevokeError('common:genericError');
+      return;
+    }
     revokePending.current = true;
     setRevokeBusy(true);
     setRevokeError(undefined);
     try {
       await deps.householdApi.revokeInvitation(accessToken, householdId, revokeId);
       if (!mountedRef.current) return;
-      setInvitationList((list) => list.map((item) => item.id === revokeId ? { ...item, status: 'revoked' } : item));
+      setInvitationList((list) =>
+        list.map((item) => (item.id === revokeId ? { ...item, status: 'revoked' } : item)),
+      );
       // The revoked row loses its action; restore focus to the invitation entry.
       revokeTrigger.current = inviteTrigger.current;
       setRevokeId(null);
@@ -407,29 +440,46 @@ export function HouseholdSettings({
   };
 
   if (viewState.kind === 'loading') {
-    return (
-      frame(t('settings.loadingMembers'), <Stack gap={6}>
+    return frame(
+      t('settings.loadingMembers'),
+      <Stack gap={6}>
         {intro(householdName)}
         <LoadingState label={t('settings.loadingMembers')} />
-      </Stack>)
+      </Stack>,
     );
   }
 
   if (viewState.kind === 'error') {
-    return (
-      frame(t('settings.loadMembersFailed'), <Stack gap={6}>
+    return frame(
+      t('settings.loadMembersFailed'),
+      <Stack gap={6}>
         {intro(householdName)}
-        <LoadError message={t(viewState.message)} onRetry={() => { setViewState({ kind: 'loading' }); setLoadAttempt(value => value + 1); }} retryAccessibilityLabel={t('settings.retryMembers')} />
-      </Stack>)
+        <LoadError
+          message={t(viewState.message)}
+          onRetry={() => {
+            setViewState({ kind: 'loading' });
+            setLoadAttempt((value) => value + 1);
+          }}
+          retryAccessibilityLabel={t('settings.retryMembers')}
+        />
+      </Stack>,
     );
   }
 
   if (viewState.kind === 'inconsistent') {
-    return (
-      frame(t('settings.invalidMembers'), <Stack gap={6}>
+    return frame(
+      t('settings.invalidMembers'),
+      <Stack gap={6}>
         {intro(householdName)}
-        <LoadError message={t(viewState.message)} onRetry={() => { setViewState({ kind: 'loading' }); setLoadAttempt(value => value + 1); }} retryAccessibilityLabel={t('settings.retryMembers')} />
-      </Stack>)
+        <LoadError
+          message={t(viewState.message)}
+          onRetry={() => {
+            setViewState({ kind: 'loading' });
+            setLoadAttempt((value) => value + 1);
+          }}
+          retryAccessibilityLabel={t('settings.retryMembers')}
+        />
+      </Stack>,
     );
   }
 
@@ -444,158 +494,468 @@ export function HouseholdSettings({
   const pendingInvitationCount = invitationList.filter((inv) => inv.status === 'pending').length;
 
   const otherMembers = data.members.filter((m) => !m.isCurrentUser);
-  const canTransferBeforeLeaving = actorIsOwner && otherMembers.length > 0 && governance.transfer !== undefined;
+  const canTransferBeforeLeaving =
+    actorIsOwner && otherMembers.length > 0 && governance.transfer !== undefined;
   // Nobody can take over, so the owner's leaving deletes the household; the confirmation says so.
   const soleOwner = actorIsOwner && otherMembers.length === 0;
 
   const editButton = actorIsOwner ? (
-    <Pressable ref={editTrigger} accessibilityRole="button" accessibilityLabel={t('settings.editName')} onPress={() => { setRenameValue(authoritativeName); setRenameError(undefined); setRenameSuccess(undefined); setActiveForm('rename'); }} style={{ minHeight: theme.controlSizes.touchTarget, justifyContent: 'center', paddingHorizontal: theme.spacing[2] }}>
-      <Text variant="label" color="link">{t('common:edit')}</Text>
+    <Pressable
+      ref={editTrigger}
+      accessibilityRole="button"
+      accessibilityLabel={t('settings.editName')}
+      onPress={() => {
+        setRenameValue(authoritativeName);
+        setRenameError(undefined);
+        setRenameSuccess(undefined);
+        setActiveForm('rename');
+      }}
+      style={{
+        minHeight: theme.controlSizes.touchTarget,
+        justifyContent: 'center',
+        paddingHorizontal: theme.spacing[2],
+      }}
+    >
+      <Text variant="label" color="link">
+        {t('common:edit')}
+      </Text>
     </Pressable>
   ) : null;
 
   // One invite action in both layouts: the overview panel on wide screens, beside the 成员 title otherwise.
-  const inviteButton = <Button ref={inviteTrigger} label={t('settings.invite')} tone={inviteInOverview ? 'primary' : 'secondary'} size={inviteInOverview ? 'regular' : 'compact'} {...(desktop ? { icon: (color: string) => <UserPlus size={theme.controlSizes.icon - 4} color={color} strokeWidth={theme.focus.width} /> } : {})} onPress={() => setActiveForm('invite')} />;
-  // The desktop overview card: one fact per 40px row, the name with its 编辑 pill.
-  const overviewRow = (key: 'name' | 'settings.yourRole' | 'settings.members' | 'invitationStatus.pending', value: ReactNode, trailing?: ReactNode) => <Inline key={key} gap={3} style={{ minHeight: theme.layout.desktopRowHeight, borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator }}>
-    <Text variant="meta" color="inkFaint" style={{ width: theme.layout.fieldLabelColumn }}>{t(key)}</Text>
-    <Text variant="bodySm" color="ink" numberOfLines={1} style={{ flex: 1, fontWeight: key === 'name' ? '600' : '400' }}>{value}</Text>
-    {trailing}
-  </Inline>;
-  const leaveEntry = !actorIsOwner || canTransferBeforeLeaving || soleOwner ? (
-    <Pressable ref={leaveTrigger} accessibilityRole="button" accessibilityLabel={t('governance.leave')} onPress={() => {
-      if (actorIsOwner && !soleOwner) { setSuccessorId(null); setLeaveOpen(true); }
-      else { rememberRouteTrigger(); router.push(`/households/${encodeURIComponent(householdId)}/leave?householdName=${encodeURIComponent(authoritativeName)}`); }
-    }} style={({ pressed }) => desktop
-      ? { minHeight: theme.layout.desktopControl, flexDirection: 'row', gap: theme.spacing[1] + 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: theme.spacing[3] + 2, borderRadius: theme.borderRadii.full, borderWidth: theme.borderWidths.default, borderColor: theme.colors.destructive, backgroundColor: pressed ? theme.colors.destructiveSoft : 'transparent' }
-      : { minHeight: theme.controlSizes.touchTarget, flexDirection: 'row', gap: theme.spacing[2], alignItems: 'center', justifyContent: 'center', borderRadius: theme.borderRadii.lg, backgroundColor: pressed ? theme.colors.destructiveSoft : 'transparent' }}>
-      <LogOut size={desktop ? theme.controlSizes.icon - 5 : theme.controlSizes.icon} color={theme.colors.destructive} strokeWidth={theme.controlSizes.iconStroke} />
-      <Text variant="label" color="destructive">{t('governance.leave')}</Text>
-    </Pressable>
-  ) : null;
-
-  return frame(t('settings.membersOf', { name: authoritativeName }), (<>
-      <Stack gap={6}>
-        {desktop ? <PageIntro title={t('navigation:pages.settings')} subtitle={authoritativeName} action={showInvite && canManage ? inviteButton : null} /> : intro(authoritativeName)}
-
-        <View style={{ flexDirection: desktop ? 'row-reverse' : wide ? 'row' : 'column', gap: wide ? theme.spacing[6] : theme.spacing[4], alignItems: wide ? 'flex-start' : 'stretch' }}>
-        <Stack gap={4} style={{ width: desktop ? theme.layout.assistantInspectorWidth : wide ? theme.layout.settingsNavWidth : '100%' }}>
-        {/* Rename form — only shown on the settings route */}
-        {showRename ? (
-          <SettingsSection title={t('settings.overview')} icon={<House size={theme.controlSizes.icon} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />}>
-            {desktop ? <View style={{ marginTop: theme.spacing[1] }}>
-              {overviewRow('name', authoritativeName, actorIsOwner ? <Button ref={editTrigger} label={t('common:edit')} accessibilityLabel={t('settings.editName')} tone="secondary" size="compact" style={{ minHeight: theme.spacing[6] + 2, paddingHorizontal: theme.spacing[3] }} onPress={() => { setRenameValue(authoritativeName); setRenameError(undefined); setRenameSuccess(undefined); setActiveForm('rename'); }} /> : null)}
-              {overviewRow('settings.yourRole', t(actorIsOwner ? 'role.OWNER' : actorRole === 'ADMIN' ? 'role.ADMIN' : 'role.MEMBER'))}
-              {overviewRow('settings.members', t('settings.people', { count: data.members.length }))}
-              {showInvite && canManage ? overviewRow('invitationStatus.pending', invitationListLoading ? '—' : t('settings.invitationCount', { count: pendingInvitationCount })) : null}
-            </View> : wide ? (
-              <Stack gap={4}>
-                <Stack gap={1}>
-                  <Text variant="label">{t('name')}</Text>
-                  <Inline gap={2}>
-                    <Text variant="section" style={{ flex: 1 }} numberOfLines={2}>{authoritativeName}</Text>
-                    {editButton}
-                  </Inline>
-                </Stack>
-                <Stack gap={0} style={{ borderTopWidth: theme.borderWidths.default, borderTopColor: theme.colors.separator, paddingTop: theme.spacing[2] }}>
-                  <Inline gap={2} style={{ justifyContent: 'space-between', minHeight: theme.controlSizes.touchTarget }}>
-                    <Text variant="bodySm" color="inkMuted">{t('settings.members')}</Text>
-                    <Text variant="label">{t('settings.people', { count: data.members.length })}</Text>
-                  </Inline>
-                  {showInvite && canManage ? (
-                    <Inline gap={2} style={{ justifyContent: 'space-between', minHeight: theme.controlSizes.touchTarget }}>
-                      <Text variant="bodySm" color="inkMuted">{t('settings.pendingInvitations')}</Text>
-                      <Text variant="label">{invitationListLoading ? '—' : t('settings.items', { count: pendingInvitationCount })}</Text>
-                    </Inline>
-                  ) : null}
-                </Stack>
-                {showInvite && canManage && !desktop ? inviteButton : null}
-              </Stack>
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2], minHeight: theme.controlSizes.touchTarget }}>
-                <Text variant="label">{t('name')}</Text>
-                <Text style={{ flex: 1 }} numberOfLines={1}>{authoritativeName}</Text>
-                {editButton}
-              </View>
-            )}
-          </SettingsSection>
-        ) : null}
-        {desktop && leaveEntry ? <SettingsSection title={t('governance.leave')} icon={null}>
-          <Text variant="meta">{soleOwner ? t('settings.soleOwnerLeaveDetail') : actorIsOwner ? t('settings.ownerLeaveDetail') : t('settings.memberLeaveDetail')}</Text>
-          <View style={{ alignSelf: 'flex-start' }}>{leaveEntry}</View>
-        </SettingsSection> : wide ? leaveEntry : null}
-        </Stack>
-        <Stack gap={4} style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}>
-        <SettingsSection plain title={t('settings.members')} count={data.members.length} detail={t('memberCount', { count: data.members.length })} icon={<Users size={theme.controlSizes.icon} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />}
-          action={showInvite && canManage && !inviteInOverview ? inviteButton : undefined}>
-        {desktop ? <Inline gap={3} style={{ borderBottomWidth: theme.borderWidths.default, borderBottomColor: theme.colors.separator, paddingBottom: theme.spacing[2], paddingHorizontal: theme.spacing[1] }}><Text variant="caption" color="inkFaint" style={{ flex: 1, fontWeight: '400' }}>{t('settings.memberDisplayName')}</Text><Text variant="caption" color="inkFaint" style={{ width: theme.layout.memberUsernameColumn, fontWeight: '400' }}>{t('profile:username')}</Text><Text variant="caption" color="inkFaint" style={{ width: theme.layout.memberRoleColumn, fontWeight: '400' }}>{t('settings.memberRole')}</Text><View style={{ width: theme.layout.desktopControl }} /></Inline> : null}
-        <SettingsRows>
-          {data.members.map((member) => {
-            const targetIsOwner = member.membershipId === data.ownerMembershipId;
-            const action = governanceAction(actorRole, actorIsOwner, member.role, targetIsOwner, member.isCurrentUser);
-            const removable = canRemoveMember(actorRole, member.role, targetIsOwner, member.isCurrentUser) && governance.remove !== undefined;
-            const transferable = canTransferOwnership(actorRole, actorIsOwner, member.isCurrentUser) && governance.transfer !== undefined;
-
-            const onRoleAction = action === 'promote'
-              ? () => governance.promote?.(member.membershipId, member.displayName)
-              : action === 'demote'
-                ? () => governance.demote?.(member.membershipId, member.displayName)
-                : () => undefined;
-
-            return (
-              <MemberRow
-                key={member.membershipId}
-                member={member}
-                {...(action === 'none' ? {} : { roleAction: action })}
-                onRoleAction={onRoleAction}
-                canRemoveMember={removable}
-                onRemove={() => governance.remove?.(member.membershipId, member.displayName, member.role)}
-                canTransferTo={transferable}
-                onTransfer={() => governance.transfer?.(member.membershipId, member.displayName)}
+  const inviteButton = (
+    <Button
+      ref={inviteTrigger}
+      label={t('settings.invite')}
+      tone={inviteInOverview ? 'primary' : 'secondary'}
+      size={inviteInOverview ? 'regular' : 'compact'}
+      {...(desktop
+        ? {
+            icon: (color: string) => (
+              <UserPlus
+                size={theme.controlSizes.icon - 4}
+                color={color}
+                strokeWidth={theme.focus.width}
               />
+            ),
+          }
+        : {})}
+      onPress={() => setActiveForm('invite')}
+    />
+  );
+  // The desktop overview card: one fact per 40px row, the name with its 编辑 pill.
+  const overviewRow = (
+    key: 'name' | 'settings.yourRole' | 'settings.members' | 'invitationStatus.pending',
+    value: ReactNode,
+    trailing?: ReactNode,
+  ) => (
+    <Inline
+      key={key}
+      gap={3}
+      style={{
+        minHeight: theme.layout.desktopRowHeight,
+        borderTopWidth: theme.borderWidths.default,
+        borderTopColor: theme.colors.separator,
+      }}
+    >
+      <Text variant="meta" color="inkFaint" style={{ width: theme.layout.fieldLabelColumn }}>
+        {t(key)}
+      </Text>
+      <Text
+        variant="bodySm"
+        color="ink"
+        numberOfLines={1}
+        style={{ flex: 1, fontWeight: key === 'name' ? '600' : '400' }}
+      >
+        {value}
+      </Text>
+      {trailing}
+    </Inline>
+  );
+  const leaveEntry =
+    !actorIsOwner || canTransferBeforeLeaving || soleOwner ? (
+      <Pressable
+        ref={leaveTrigger}
+        accessibilityRole="button"
+        accessibilityLabel={t('governance.leave')}
+        onPress={() => {
+          if (actorIsOwner && !soleOwner) {
+            setSuccessorId(null);
+            setLeaveOpen(true);
+          } else {
+            rememberRouteTrigger();
+            router.push(
+              `/households/${encodeURIComponent(householdId)}/leave?householdName=${encodeURIComponent(authoritativeName)}`,
             );
-          })}
-        </SettingsRows>
-        </SettingsSection>
+          }
+        }}
+        style={({ pressed }) =>
+          desktop
+            ? {
+                minHeight: theme.layout.desktopControl,
+                flexDirection: 'row',
+                gap: theme.spacing[1] + 2,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: theme.spacing[3] + 2,
+                borderRadius: theme.borderRadii.full,
+                borderWidth: theme.borderWidths.default,
+                borderColor: theme.colors.destructive,
+                backgroundColor: pressed ? theme.colors.destructiveSoft : 'transparent',
+              }
+            : {
+                minHeight: theme.controlSizes.touchTarget,
+                flexDirection: 'row',
+                gap: theme.spacing[2],
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: theme.borderRadii.lg,
+                backgroundColor: pressed ? theme.colors.destructiveSoft : 'transparent',
+              }
+        }
+      >
+        <LogOut
+          size={desktop ? theme.controlSizes.icon - 5 : theme.controlSizes.icon}
+          color={theme.colors.destructive}
+          strokeWidth={theme.controlSizes.iconStroke}
+        />
+        <Text variant="label" color="destructive">
+          {t('governance.leave')}
+        </Text>
+      </Pressable>
+    ) : null;
 
-        {/* Invitation list — visible to owner/admin when showInvite is enabled */}
-        {showInvite && canManage ? (
-          <SettingsSection plain title={t('settings.invitations')} {...(invitationListLoading ? {} : { count: invitationList.length })} icon={<Mail size={theme.controlSizes.icon} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} />}>
+  return frame(
+    t('settings.membersOf', { name: authoritativeName }),
+    <>
+      <Stack gap={6}>
+        {desktop ? (
+          <PageIntro
+            title={t('navigation:pages.settings')}
+            subtitle={authoritativeName}
+            action={showInvite && canManage ? inviteButton : null}
+          />
+        ) : (
+          intro(authoritativeName)
+        )}
 
-            {invitationListError !== undefined ? (
-              <LoadError message={t('settings.invitationListFailed', { detail: t(invitationListError) })} onRetry={() => setInvitationAttempt(value => value + 1)} retryAccessibilityLabel={t('settings.retryInvitations')} />
-            ) : null}
-
-            {invitationListLoading ? (
-              <LoadingState label={t('settings.loadingInvitations')} />
-            ) : invitationList.length === 0 ? (
-              <EmptyState message={t('settings.noInvitations')} />
-            ) : (
-              <SettingsRows>
-                {invitationList.map((inv) => (
-                  <InvitationRow
-                    key={inv.id}
-                    invitation={inv}
-                    canManage={canManage}
-                    onResend={handleResend}
-                    onRevoke={handleRevoke}
-                    resendBusy={resendingId === inv.id}
+        <View
+          style={{
+            flexDirection: desktop ? 'row-reverse' : wide ? 'row' : 'column',
+            gap: wide ? theme.spacing[6] : theme.spacing[4],
+            alignItems: wide ? 'flex-start' : 'stretch',
+          }}
+        >
+          <Stack
+            gap={4}
+            style={{
+              width: desktop
+                ? theme.layout.assistantInspectorWidth
+                : wide
+                  ? theme.layout.settingsNavWidth
+                  : '100%',
+            }}
+          >
+            {/* Rename form — only shown on the settings route */}
+            {showRename ? (
+              <SettingsSection
+                title={t('settings.overview')}
+                icon={
+                  <House
+                    size={theme.controlSizes.icon}
+                    color={theme.colors.inkMuted}
+                    strokeWidth={theme.controlSizes.iconStroke}
                   />
-                ))}
+                }
+              >
+                {desktop ? (
+                  <View style={{ marginTop: theme.spacing[1] }}>
+                    {overviewRow(
+                      'name',
+                      authoritativeName,
+                      actorIsOwner ? (
+                        <Button
+                          ref={editTrigger}
+                          label={t('common:edit')}
+                          accessibilityLabel={t('settings.editName')}
+                          tone="secondary"
+                          size="compact"
+                          style={{
+                            minHeight: theme.spacing[6] + 2,
+                            paddingHorizontal: theme.spacing[3],
+                          }}
+                          onPress={() => {
+                            setRenameValue(authoritativeName);
+                            setRenameError(undefined);
+                            setRenameSuccess(undefined);
+                            setActiveForm('rename');
+                          }}
+                        />
+                      ) : null,
+                    )}
+                    {overviewRow(
+                      'settings.yourRole',
+                      t(
+                        actorIsOwner
+                          ? 'role.OWNER'
+                          : actorRole === 'ADMIN'
+                            ? 'role.ADMIN'
+                            : 'role.MEMBER',
+                      ),
+                    )}
+                    {overviewRow(
+                      'settings.members',
+                      t('settings.people', { count: data.members.length }),
+                    )}
+                    {showInvite && canManage
+                      ? overviewRow(
+                          'invitationStatus.pending',
+                          invitationListLoading
+                            ? '—'
+                            : t('settings.invitationCount', { count: pendingInvitationCount }),
+                        )
+                      : null}
+                  </View>
+                ) : wide ? (
+                  <Stack gap={4}>
+                    <Stack gap={1}>
+                      <Text variant="label">{t('name')}</Text>
+                      <Inline gap={2}>
+                        <Text variant="section" style={{ flex: 1 }} numberOfLines={2}>
+                          {authoritativeName}
+                        </Text>
+                        {editButton}
+                      </Inline>
+                    </Stack>
+                    <Stack
+                      gap={0}
+                      style={{
+                        borderTopWidth: theme.borderWidths.default,
+                        borderTopColor: theme.colors.separator,
+                        paddingTop: theme.spacing[2],
+                      }}
+                    >
+                      <Inline
+                        gap={2}
+                        style={{
+                          justifyContent: 'space-between',
+                          minHeight: theme.controlSizes.touchTarget,
+                        }}
+                      >
+                        <Text variant="bodySm" color="inkMuted">
+                          {t('settings.members')}
+                        </Text>
+                        <Text variant="label">
+                          {t('settings.people', { count: data.members.length })}
+                        </Text>
+                      </Inline>
+                      {showInvite && canManage ? (
+                        <Inline
+                          gap={2}
+                          style={{
+                            justifyContent: 'space-between',
+                            minHeight: theme.controlSizes.touchTarget,
+                          }}
+                        >
+                          <Text variant="bodySm" color="inkMuted">
+                            {t('settings.pendingInvitations')}
+                          </Text>
+                          <Text variant="label">
+                            {invitationListLoading
+                              ? '—'
+                              : t('settings.items', { count: pendingInvitationCount })}
+                          </Text>
+                        </Inline>
+                      ) : null}
+                    </Stack>
+                    {showInvite && canManage && !desktop ? inviteButton : null}
+                  </Stack>
+                ) : (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing[2],
+                      minHeight: theme.controlSizes.touchTarget,
+                    }}
+                  >
+                    <Text variant="label">{t('name')}</Text>
+                    <Text style={{ flex: 1 }} numberOfLines={1}>
+                      {authoritativeName}
+                    </Text>
+                    {editButton}
+                  </View>
+                )}
+              </SettingsSection>
+            ) : null}
+            {desktop && leaveEntry ? (
+              <SettingsSection title={t('governance.leave')} icon={null}>
+                <Text variant="meta">
+                  {soleOwner
+                    ? t('settings.soleOwnerLeaveDetail')
+                    : actorIsOwner
+                      ? t('settings.ownerLeaveDetail')
+                      : t('settings.memberLeaveDetail')}
+                </Text>
+                <View style={{ alignSelf: 'flex-start' }}>{leaveEntry}</View>
+              </SettingsSection>
+            ) : wide ? (
+              leaveEntry
+            ) : null}
+          </Stack>
+          <Stack
+            gap={4}
+            style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%', minWidth: 0 }}
+          >
+            <SettingsSection
+              plain
+              title={t('settings.members')}
+              count={data.members.length}
+              detail={t('memberCount', { count: data.members.length })}
+              icon={
+                <Users
+                  size={theme.controlSizes.icon}
+                  color={theme.colors.inkMuted}
+                  strokeWidth={theme.controlSizes.iconStroke}
+                />
+              }
+              action={showInvite && canManage && !inviteInOverview ? inviteButton : undefined}
+            >
+              {desktop ? (
+                <Inline
+                  gap={3}
+                  style={{
+                    borderBottomWidth: theme.borderWidths.default,
+                    borderBottomColor: theme.colors.separator,
+                    paddingBottom: theme.spacing[2],
+                    paddingHorizontal: theme.spacing[1],
+                  }}
+                >
+                  <Text variant="caption" color="inkFaint" style={{ flex: 1, fontWeight: '400' }}>
+                    {t('settings.memberDisplayName')}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    color="inkFaint"
+                    style={{ width: theme.layout.memberUsernameColumn, fontWeight: '400' }}
+                  >
+                    {t('profile:username')}
+                  </Text>
+                  <Text
+                    variant="caption"
+                    color="inkFaint"
+                    style={{ width: theme.layout.memberRoleColumn, fontWeight: '400' }}
+                  >
+                    {t('settings.memberRole')}
+                  </Text>
+                  <View style={{ width: theme.layout.desktopControl }} />
+                </Inline>
+              ) : null}
+              <SettingsRows>
+                {data.members.map((member) => {
+                  const targetIsOwner = member.membershipId === data.ownerMembershipId;
+                  const action = governanceAction(
+                    actorRole,
+                    actorIsOwner,
+                    member.role,
+                    targetIsOwner,
+                    member.isCurrentUser,
+                  );
+                  const removable =
+                    canRemoveMember(actorRole, member.role, targetIsOwner, member.isCurrentUser) &&
+                    governance.remove !== undefined;
+                  const transferable =
+                    canTransferOwnership(actorRole, actorIsOwner, member.isCurrentUser) &&
+                    governance.transfer !== undefined;
+
+                  const onRoleAction =
+                    action === 'promote'
+                      ? () => governance.promote?.(member.membershipId, member.displayName)
+                      : action === 'demote'
+                        ? () => governance.demote?.(member.membershipId, member.displayName)
+                        : () => undefined;
+
+                  return (
+                    <MemberRow
+                      key={member.membershipId}
+                      member={member}
+                      {...(action === 'none' ? {} : { roleAction: action })}
+                      onRoleAction={onRoleAction}
+                      canRemoveMember={removable}
+                      onRemove={() =>
+                        governance.remove?.(member.membershipId, member.displayName, member.role)
+                      }
+                      canTransferTo={transferable}
+                      onTransfer={() =>
+                        governance.transfer?.(member.membershipId, member.displayName)
+                      }
+                    />
+                  );
+                })}
               </SettingsRows>
-            )}
-          </SettingsSection>
-        ) : null}
-        {wide ? null : leaveEntry}
-        </Stack>
+            </SettingsSection>
+
+            {/* Invitation list — visible to owner/admin when showInvite is enabled */}
+            {showInvite && canManage ? (
+              <SettingsSection
+                plain
+                title={t('settings.invitations')}
+                {...(invitationListLoading ? {} : { count: invitationList.length })}
+                icon={
+                  <Mail
+                    size={theme.controlSizes.icon}
+                    color={theme.colors.inkMuted}
+                    strokeWidth={theme.controlSizes.iconStroke}
+                  />
+                }
+              >
+                {invitationListError !== undefined ? (
+                  <LoadError
+                    message={t('settings.invitationListFailed', { detail: t(invitationListError) })}
+                    onRetry={() => setInvitationAttempt((value) => value + 1)}
+                    retryAccessibilityLabel={t('settings.retryInvitations')}
+                  />
+                ) : null}
+
+                {invitationListLoading ? (
+                  <LoadingState label={t('settings.loadingInvitations')} />
+                ) : invitationList.length === 0 ? (
+                  <EmptyState message={t('settings.noInvitations')} />
+                ) : (
+                  <SettingsRows>
+                    {invitationList.map((inv) => (
+                      <InvitationRow
+                        key={inv.id}
+                        invitation={inv}
+                        canManage={canManage}
+                        onResend={handleResend}
+                        onRevoke={handleRevoke}
+                        resendBusy={resendingId === inv.id}
+                      />
+                    ))}
+                  </SettingsRows>
+                )}
+              </SettingsSection>
+            ) : null}
+            {wide ? null : leaveEntry}
+          </Stack>
         </View>
-    </Stack>
+      </Stack>
 
       {leaveOpen && canTransferBeforeLeaving ? (
-        <AppDialog title={t('governance.leave')} busy={false} onClose={() => setLeaveOpen(false)} trigger={leaveTrigger}>
+        <AppDialog
+          title={t('governance.leave')}
+          busy={false}
+          onClose={() => setLeaveOpen(false)}
+          trigger={leaveTrigger}
+        >
           <Stack gap={4}>
             <Text>{t('settings.chooseOwner')}</Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.newOwner')} style={{ gap: theme.spacing[2] }}>
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel={t('settings.newOwner')}
+              style={{ gap: theme.spacing[2] }}
+            >
               {otherMembers.map((member) => {
                 const selected = successorId === member.membershipId;
                 return (
@@ -606,13 +966,33 @@ export function HouseholdSettings({
                     accessibilityState={{ checked: selected }}
                     aria-checked={selected}
                     onPress={() => setSuccessorId(member.membershipId)}
-                    style={({ pressed }) => ({ minHeight: theme.controlSizes.touchTarget, flexDirection: 'row', alignItems: 'center', gap: theme.spacing[3], paddingHorizontal: theme.spacing[3], borderRadius: theme.borderRadii.md, borderWidth: theme.borderWidths.default, borderColor: selected ? theme.colors.primary : theme.colors.separator, backgroundColor: selected ? theme.colors.surfaceSelected : pressed ? theme.colors.surfaceMuted : theme.colors.surface })}
+                    style={({ pressed }) => ({
+                      minHeight: theme.controlSizes.touchTarget,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: theme.spacing[3],
+                      paddingHorizontal: theme.spacing[3],
+                      borderRadius: theme.borderRadii.md,
+                      borderWidth: theme.borderWidths.default,
+                      borderColor: selected ? theme.colors.primary : theme.colors.separator,
+                      backgroundColor: selected
+                        ? theme.colors.surfaceSelected
+                        : pressed
+                          ? theme.colors.surfaceMuted
+                          : theme.colors.surface,
+                    })}
                   >
                     <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
                       <Text numberOfLines={1}>{member.displayName}</Text>
-                      <Text variant="caption" numberOfLines={1}>{member.username}</Text>
+                      <Text variant="caption" numberOfLines={1}>
+                        {member.username}
+                      </Text>
                     </Stack>
-                    {selected ? <Text variant="label" color="ink">{t('settings.selected')}</Text> : null}
+                    {selected ? (
+                      <Text variant="label" color="ink">
+                        {t('settings.selected')}
+                      </Text>
+                    ) : null}
                   </Pressable>
                 );
               })}
@@ -632,28 +1012,44 @@ export function HouseholdSettings({
         </AppDialog>
       ) : null}
       {revokeId !== null ? (
-        <AppDialog title={t('governance.revokeTitle')} busy={revokeBusy} onClose={() => setRevokeId(null)} trigger={revokeTrigger}>
+        <AppDialog
+          title={t('governance.revokeTitle')}
+          busy={revokeBusy}
+          onClose={() => setRevokeId(null)}
+          trigger={revokeTrigger}
+        >
           <Stack gap={4}>
-            {revokeError ? <Banner title={t('governance.revokeFailed')}>{t(revokeError)}</Banner> : null}
+            {revokeError ? (
+              <Banner title={t('governance.revokeFailed')}>{t(revokeError)}</Banner>
+            ) : null}
             <Text>{t('governance.revokeDetail')}</Text>
-            <ConfirmActions cancelLabel={t('governance.keepInvitation')} confirmLabel={t('governance.revokeAction')} destructive busy={revokeBusy} onCancel={() => setRevokeId(null)} onConfirm={() => { void confirmRevoke(); }} />
+            <ConfirmActions
+              cancelLabel={t('governance.keepInvitation')}
+              confirmLabel={t('governance.revokeAction')}
+              destructive
+              busy={revokeBusy}
+              onCancel={() => setRevokeId(null)}
+              onConfirm={() => {
+                void confirmRevoke();
+              }}
+            />
           </Stack>
         </AppDialog>
       ) : null}
       {activeForm === 'rename' && showRename ? (
-        <AppDialog title={t('settings.editName')} busy={renameSubmitting} onClose={() => setActiveForm(null)} trigger={editTrigger}>
+        <AppDialog
+          title={t('settings.editName')}
+          busy={renameSubmitting}
+          onClose={() => setActiveForm(null)}
+          trigger={editTrigger}
+        >
           <Stack gap={4}>
-
             {renameError !== undefined ? (
               <Banner title={t('settings.renameFailed')}>{t(renameError)}</Banner>
             ) : null}
 
             {renameSuccess !== undefined ? (
-              <Stack
-                accessibilityLiveRegion="polite"
-                accessibilityRole={'status' as never}
-                gap={1}
-              >
+              <Stack accessibilityLiveRegion="polite" accessibilityRole={'status' as never} gap={1}>
                 <Text>{t(renameSuccess)}</Text>
               </Stack>
             ) : null}
@@ -663,7 +1059,9 @@ export function HouseholdSettings({
                 label={t('name')}
                 autoFocus={focusFieldOnOpen}
                 returnKeyType="done"
-                onSubmitEditing={() => { if (!renameSubmitting) void handleRename(); }}
+                onSubmitEditing={() => {
+                  if (!renameSubmitting) void handleRename();
+                }}
                 value={renameValue}
                 onChangeText={(text) => {
                   setRenameValue(text);
@@ -679,27 +1077,28 @@ export function HouseholdSettings({
                 }
                 label={t('common:save')}
                 loading={renameSubmitting}
-                onPress={() => { void handleRename(); }}
+                onPress={() => {
+                  void handleRename();
+                }}
               />
             </Stack>
-
           </Stack>
         </AppDialog>
       ) : null}
       {activeForm === 'invite' && showInvite && (actorRole === 'OWNER' || actorRole === 'ADMIN') ? (
-        <AppDialog title={t('settings.invite')} busy={inviteSubmitting || resendingId !== undefined} onClose={() => setActiveForm(null)} trigger={inviteTrigger}>
+        <AppDialog
+          title={t('settings.invite')}
+          busy={inviteSubmitting || resendingId !== undefined}
+          onClose={() => setActiveForm(null)}
+          trigger={inviteTrigger}
+        >
           <Stack gap={4}>
-
             {inviteError !== undefined ? (
               <Banner title={t('settings.inviteFailed')}>{t(inviteError)}</Banner>
             ) : null}
 
             {inviteSuccess !== undefined ? (
-              <Stack
-                accessibilityLiveRegion="polite"
-                accessibilityRole={'status' as never}
-                gap={1}
-              >
+              <Stack accessibilityLiveRegion="polite" accessibilityRole={'status' as never} gap={1}>
                 <Text>{t(inviteSuccess)}</Text>
               </Stack>
             ) : null}
@@ -712,7 +1111,9 @@ export function HouseholdSettings({
                 autoCorrect={false}
                 autoFocus={focusFieldOnOpen}
                 returnKeyType="send"
-                onSubmitEditing={() => { if (!inviteSubmitting) void handleInvite(); }}
+                onSubmitEditing={() => {
+                  if (!inviteSubmitting) void handleInvite();
+                }}
                 value={inviteUsername}
                 onChangeText={(text) => {
                   setInviteUsername(text);
@@ -720,9 +1121,7 @@ export function HouseholdSettings({
                   setInviteSuccess(undefined);
                 }}
               />
-              <Text variant="bodySm">
-                {t('settings.inviteDetail')}
-              </Text>
+              <Text variant="bodySm">{t('settings.inviteDetail')}</Text>
               <Button
                 disabled={
                   inviteSubmitting ||
@@ -731,12 +1130,14 @@ export function HouseholdSettings({
                 }
                 label={t('settings.sendInvite')}
                 loading={inviteSubmitting}
-                onPress={() => { void handleInvite(); }}
+                onPress={() => {
+                  void handleInvite();
+                }}
               />
             </Stack>
-
           </Stack>
         </AppDialog>
       ) : null}
-    </>));
+    </>,
+  );
 }

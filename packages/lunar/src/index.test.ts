@@ -34,12 +34,24 @@ function solarAt(ms: number): SolarDate {
 }
 
 /** Node ships full ICU, whose chinese calendar is the independent reference. */
-const icu = new Intl.DateTimeFormat('en-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+const icu = new Intl.DateTimeFormat('en-u-ca-chinese', {
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 
 function icuLunar(ms: number) {
-  const parts = Object.fromEntries(icu.formatToParts(new Date(ms)).map(part => [part.type, part.value]));
+  const parts = Object.fromEntries(
+    icu.formatToParts(new Date(ms)).map((part) => [part.type, part.value]),
+  );
   const month = parts.month ?? '';
-  return { year: Number(parts.relatedYear), month: Number(month.replace('bis', '')), day: Number(parts.day), leap: month.endsWith('bis') };
+  return {
+    year: Number(parts.relatedYear),
+    month: Number(month.replace('bis', '')),
+    day: Number(parts.day),
+    leap: month.endsWith('bis'),
+  };
 }
 
 const FIRST_DAY = Date.UTC(1900, 0, 31); // 1900 正月初一
@@ -76,9 +88,14 @@ describe('lunar dates', () => {
       const date = solarAt(ms);
       const actual = toLunar(date);
       const expected = icuLunar(ms);
-      if (actual === null) { roundTrips.push(`no lunar date for ${new Date(ms).toISOString().slice(0, 10)}`); continue; }
-      if (JSON.stringify(actual) !== JSON.stringify(expected)) differing.add(actual.year).add(expected.year);
-      if (JSON.stringify(fromLunar(actual)) !== JSON.stringify(date)) roundTrips.push(new Date(ms).toISOString().slice(0, 10));
+      if (actual === null) {
+        roundTrips.push(`no lunar date for ${new Date(ms).toISOString().slice(0, 10)}`);
+        continue;
+      }
+      if (JSON.stringify(actual) !== JSON.stringify(expected))
+        differing.add(actual.year).add(expected.year);
+      if (JSON.stringify(fromLunar(actual)) !== JSON.stringify(date))
+        roundTrips.push(new Date(ms).toISOString().slice(0, 10));
     }
     expect(roundTrips).toEqual([]);
     expect([...differing].sort()).toEqual([...ICU_DIFFERS.keys()]);
@@ -105,7 +122,9 @@ describe('lunar dates', () => {
     expect(fromLunar({ year: 2026, month: 6, day: 1, leap: true })).toBeNull();
     expect(leapMonthOf(2025)).toBe(6);
     expect(fromLunar({ year: 2025, month: 6, day: 1, leap: true })).toEqual(solar('2025-07-25'));
-    const shortMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find(month => lunarMonthLength(2026, month) === 29)!;
+    const shortMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find(
+      (month) => lunarMonthLength(2026, month) === 29,
+    )!;
     expect(fromLunar({ year: 2026, month: shortMonth, day: 30, leap: false })).toBeNull();
   });
 });
@@ -120,23 +139,49 @@ describe('lunarAnniversary', () => {
   });
 
   it('moves 三十 to 廿九 in a year whose month is short', () => {
-    const shortMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find(month => lunarMonthLength(2026, month) === 29)!;
+    const shortMonth = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].find(
+      (month) => lunarMonthLength(2026, month) === 29,
+    )!;
     const lastDay = fromLunar({ year: 2026, month: shortMonth, day: 29, leap: false });
     expect(lunarAnniversary(2026, shortMonth, 30)).toEqual(lastDay);
   });
 
   it('keeps someone born in a leap month in the ordinary month', () => {
-    expect(lunarAnniversary(2025, 6, 1)).toEqual(fromLunar({ year: 2025, month: 6, day: 1, leap: false }));
+    expect(lunarAnniversary(2025, 6, 1)).toEqual(
+      fromLunar({ year: 2025, month: 6, day: 1, leap: false }),
+    );
   });
 });
 
 describe('solar terms', () => {
   it('falls on the published dates of 2026', () => {
     const published = [
-      '01-05', '01-20', '02-04', '02-18', '03-05', '03-20', '04-05', '04-20', '05-05', '05-21', '06-05', '06-21',
-      '07-07', '07-23', '08-07', '08-23', '09-07', '09-23', '10-08', '10-23', '11-07', '11-22', '12-07', '12-22',
+      '01-05',
+      '01-20',
+      '02-04',
+      '02-18',
+      '03-05',
+      '03-20',
+      '04-05',
+      '04-20',
+      '05-05',
+      '05-21',
+      '06-05',
+      '06-21',
+      '07-07',
+      '07-23',
+      '08-07',
+      '08-23',
+      '09-07',
+      '09-23',
+      '10-08',
+      '10-23',
+      '11-07',
+      '11-22',
+      '12-07',
+      '12-22',
     ];
-    expect(published.map(day => solarTermOn(solar(`2026-${day}`)))).toEqual([...SOLAR_TERMS]);
+    expect(published.map((day) => solarTermOn(solar(`2026-${day}`)))).toEqual([...SOLAR_TERMS]);
   });
 
   it('keeps the years that simple date formulas get wrong', () => {
@@ -155,13 +200,21 @@ describe('solar terms', () => {
     let current: { month: number; leap: boolean; terms: string[] } | null = null;
     const check = () => {
       if (current === null) return;
-      if (current.leap && current.terms.some(term => principal.has(term as (typeof SOLAR_TERMS)[number]))) problems.push(`leap ${current.month}: ${current.terms.join(',')}`);
-      if (!current.leap && current.month === 11 && !current.terms.includes('冬至')) problems.push(`冬月 without 冬至: ${current.terms.join(',')}`);
+      if (
+        current.leap &&
+        current.terms.some((term) => principal.has(term as (typeof SOLAR_TERMS)[number]))
+      )
+        problems.push(`leap ${current.month}: ${current.terms.join(',')}`);
+      if (!current.leap && current.month === 11 && !current.terms.includes('冬至'))
+        problems.push(`冬月 without 冬至: ${current.terms.join(',')}`);
     };
     for (let ms = FIRST_DAY; ms <= LAST_DAY; ms += DAY_MS) {
       const date = solarAt(ms);
       const lunar = toLunar(date)!;
-      if (lunar.day === 1) { check(); current = { month: lunar.month, leap: lunar.leap, terms: [] }; }
+      if (lunar.day === 1) {
+        check();
+        current = { month: lunar.month, leap: lunar.leap, terms: [] };
+      }
       const term = solarTermOn(date);
       if (term !== null && current !== null) current.terms.push(term);
     }
@@ -172,7 +225,8 @@ describe('solar terms', () => {
   it('finds exactly 24 terms in every year', () => {
     for (let year = LUNAR_FIRST_YEAR; year <= LUNAR_LAST_YEAR; year += 1) {
       let count = 0;
-      for (let ms = Date.UTC(year, 0, 1); ms < Date.UTC(year + 1, 0, 1); ms += DAY_MS) if (solarTermOn(solarAt(ms)) !== null) count += 1;
+      for (let ms = Date.UTC(year, 0, 1); ms < Date.UTC(year + 1, 0, 1); ms += DAY_MS)
+        if (solarTermOn(solarAt(ms)) !== null) count += 1;
       expect(count, String(year)).toBe(24);
     }
   });
@@ -184,7 +238,15 @@ describe('labels', () => {
     expect(formatLunarMonthDay(11, 8)).toBe('冬月初八');
     expect(formatLunarMonthDay(12, 30)).toBe('腊月三十');
     expect(formatLunarMonthDay(4, 1, true)).toBe('闰四月初一');
-    expect([1, 10, 11, 20, 21, 29, 30].map(day => formatLunarDay(day))).toEqual(['初一', '初十', '十一', '二十', '廿一', '廿九', '三十']);
+    expect([1, 10, 11, 20, 21, 29, 30].map((day) => formatLunarDay(day))).toEqual([
+      '初一',
+      '初十',
+      '十一',
+      '二十',
+      '廿一',
+      '廿九',
+      '三十',
+    ]);
     expect(formatLunarYear(2026)).toBe('丙午马年');
     expect(formatLunarYear(1968)).toBe('戊申猴年');
   });
@@ -222,7 +284,15 @@ describe('Japanese names', () => {
     expect(formatLunarMonthDay(11, 8, false, 'ja')).toBe('十一月八日');
     expect(formatLunarMonthDay(1, 1, false, 'ja')).toBe('一月一日');
     expect(formatLunarMonthDay(4, 1, true, 'ja')).toBe('閏四月一日');
-    expect([1, 10, 11, 20, 21, 29, 30].map(day => formatLunarDay(day, 'ja'))).toEqual(['一日', '十日', '十一日', '二十日', '二十一日', '二十九日', '三十日']);
+    expect([1, 10, 11, 20, 21, 29, 30].map((day) => formatLunarDay(day, 'ja'))).toEqual([
+      '一日',
+      '十日',
+      '十一日',
+      '二十日',
+      '二十一日',
+      '二十九日',
+      '三十日',
+    ]);
     expect(formatLunarDate(8, 15, false, 'ja')).toBe('旧暦八月十五日');
     expect(formatLunarDate(8, 15)).toBe('农历八月十五');
   });
@@ -240,7 +310,7 @@ describe('Japanese names', () => {
     }
   });
 
-  it('leaves out China\'s civic days and falls through to what else the day is', () => {
+  it("leaves out China's civic days and falls through to what else the day is", () => {
     // 国庆节 is an ordinary lunar day, and 劳动节 in 2026 is none of the others either.
     expect(lunarDayLabel(solar('2026-10-01'), 'ja')).toEqual({ text: '二十一', kind: 'day' });
     expect(observancesOn(solar('2026-10-01'), 'ja')).toEqual([]);
@@ -253,7 +323,8 @@ describe('Japanese names', () => {
       for (const name of observancesOn(solarAt(ms), 'ja')) seen.add(name);
     }
     expect(seen.size).toBe(SOLAR_TERMS.length + 12);
-    for (const name of ['啓蟄', '穀雨', '小満', '芒種', '処暑', '旧七夕', '臘八節', '母の日']) expect(seen.has(name), name).toBe(true);
+    for (const name of ['啓蟄', '穀雨', '小満', '芒種', '処暑', '旧七夕', '臘八節', '母の日'])
+      expect(seen.has(name), name).toBe(true);
   });
 
   it('spells out a day with a Japanese comma', () => {

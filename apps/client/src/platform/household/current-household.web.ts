@@ -95,4 +95,5 @@ export function createWebCurrentHouseholdStore(): CurrentHouseholdStore {
   };
 }
 
-export const createCurrentHouseholdStore: () => CurrentHouseholdStore = createWebCurrentHouseholdStore;
+export const createCurrentHouseholdStore: () => CurrentHouseholdStore =
+  createWebCurrentHouseholdStore;

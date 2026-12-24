@@ -9,13 +9,34 @@ import { SeriesScopeContent, type SeriesScope, type SeriesScopeMode } from '../s
 
 const FAILURE_MESSAGE = '没有完成。这个重复安排没有发生任何改变，请重试。';
 
-function renderScope({ mode = 'edit', error = null, submitting = null, onSelect = jest.fn(), onClose = jest.fn() }: {
-  mode?: SeriesScopeMode; error?: string | null; submitting?: SeriesScope | null; onSelect?: jest.Mock; onClose?: jest.Mock;
+function renderScope({
+  mode = 'edit',
+  error = null,
+  submitting = null,
+  onSelect = jest.fn(),
+  onClose = jest.fn(),
+}: {
+  mode?: SeriesScopeMode;
+  error?: string | null;
+  submitting?: SeriesScope | null;
+  onSelect?: jest.Mock;
+  onClose?: jest.Mock;
 } = {}) {
   return render(
-    <SafeAreaProvider initialMetrics={{ frame: { height: 800, width: 360, x: 0, y: 0 }, insets: { bottom: 0, left: 0, right: 0, top: 0 } }}>
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { height: 800, width: 360, x: 0, y: 0 },
+        insets: { bottom: 0, left: 0, right: 0, top: 0 },
+      }}
+    >
       <MuchakuchaThemeProvider>
-        <SeriesScopeContent mode={mode} error={error} submitting={submitting} onSelect={onSelect} onClose={onClose} />
+        <SeriesScopeContent
+          mode={mode}
+          error={error}
+          submitting={submitting}
+          onSelect={onSelect}
+          onClose={onClose}
+        />
       </MuchakuchaThemeProvider>
     </SafeAreaProvider>,
   );
@@ -34,7 +55,9 @@ describe('SeriesScopeContent', () => {
   test('an edit starts on 仅此一次 and explains what 此后所有 covers', async () => {
     const onSelect = jest.fn();
     const view = await renderScope({ onSelect });
-    expect(view.getByRole('radio', { name: '仅此一次' }).props.accessibilityState.checked).toBe(true);
+    expect(view.getByRole('radio', { name: '仅此一次' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     expect(view.getByText('这一次和之后的重复，已经过去的不受影响。')).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: '保存' }));
     expect(onSelect).toHaveBeenCalledWith('this_only');
@@ -43,7 +66,9 @@ describe('SeriesScopeContent', () => {
   test('deletion confirms with the destructive button', async () => {
     const view = await renderScope({ mode: 'delete' });
     expect(view.getByText('删除后无法撤销。')).toBeTruthy();
-    expect(view.getByRole('radio', { name: '仅删除这一次' }).props.accessibilityState.checked).toBe(true);
+    expect(view.getByRole('radio', { name: '仅删除这一次' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     const confirm = view.getByRole('button', { name: '删除' });
     expect(StyleSheet.flatten(confirm.props.style).backgroundColor).toBe(theme.colors.destructive);
   });
@@ -64,9 +89,13 @@ describe('SeriesScopeContent', () => {
     expect(failed.getByText(FAILURE_MESSAGE)).toBeTruthy();
     const busy = await renderScope({ submitting: 'this_only' });
     for (const name of ['仅此一次', '此后所有']) {
-      expect(busy.getAllByRole('radio', { name }).at(-1)!.props.accessibilityState.disabled).toBe(true);
+      expect(busy.getAllByRole('radio', { name }).at(-1)!.props.accessibilityState.disabled).toBe(
+        true,
+      );
     }
-    expect(busy.getAllByRole('button', { name: '取消' }).at(-1)!.props.accessibilityState.disabled).toBe(true);
+    expect(
+      busy.getAllByRole('button', { name: '取消' }).at(-1)!.props.accessibilityState.disabled,
+    ).toBe(true);
   });
 });
 
@@ -89,15 +118,17 @@ describe('seriesScopeModeFor', () => {
       durationMinutes: 60,
     };
 
-    expect(seriesScopeModeFor(rule, {
-      freq: 'daily',
-      interval: 1,
-      byWeekday: [],
-      startsOn: '2026-08-16',
-      timezone: 'Asia/Shanghai',
-      startTimeLocal: '08:30',
-      durationMinutes: 60,
-    })).toBe('edit');
+    expect(
+      seriesScopeModeFor(rule, {
+        freq: 'daily',
+        interval: 1,
+        byWeekday: [],
+        startsOn: '2026-08-16',
+        timezone: 'Asia/Shanghai',
+        startTimeLocal: '08:30',
+        durationMinutes: 60,
+      }),
+    ).toBe('edit');
   });
 
   test('classifies a weekly rule whose first occurrence trails startsOn as a plain edit', () => {
@@ -115,13 +146,15 @@ describe('seriesScopeModeFor', () => {
       durationMinutes: null,
     };
 
-    expect(seriesScopeModeFor(rule, {
-      freq: 'weekly',
-      byWeekday: [4, 2],
-      startsOn: '2026-08-13',
-      count: 6,
-      timezone: 'Asia/Shanghai',
-    })).toBe('edit');
+    expect(
+      seriesScopeModeFor(rule, {
+        freq: 'weekly',
+        byWeekday: [4, 2],
+        startsOn: '2026-08-13',
+        count: 6,
+        timezone: 'Asia/Shanghai',
+      }),
+    ).toBe('edit');
   });
 
   test('still reports a rule change when the recurrence itself differs', () => {
@@ -139,24 +172,30 @@ describe('seriesScopeModeFor', () => {
       durationMinutes: null,
     };
 
-    expect(seriesScopeModeFor(rule, {
-      freq: 'weekly',
-      byWeekday: [1],
-      startsOn: '2026-08-16',
-      timezone: 'Asia/Shanghai',
-    })).toBe('rule-change');
-    expect(seriesScopeModeFor(rule, {
-      freq: 'daily',
-      interval: 2,
-      startsOn: '2026-08-16',
-      timezone: 'Asia/Shanghai',
-    })).toBe('rule-change');
-    expect(seriesScopeModeFor(rule, {
-      freq: 'daily',
-      startsOn: '2026-08-16',
-      count: 10,
-      timezone: 'Asia/Shanghai',
-    })).toBe('rule-change');
+    expect(
+      seriesScopeModeFor(rule, {
+        freq: 'weekly',
+        byWeekday: [1],
+        startsOn: '2026-08-16',
+        timezone: 'Asia/Shanghai',
+      }),
+    ).toBe('rule-change');
+    expect(
+      seriesScopeModeFor(rule, {
+        freq: 'daily',
+        interval: 2,
+        startsOn: '2026-08-16',
+        timezone: 'Asia/Shanghai',
+      }),
+    ).toBe('rule-change');
+    expect(
+      seriesScopeModeFor(rule, {
+        freq: 'daily',
+        startsOn: '2026-08-16',
+        count: 10,
+        timezone: 'Asia/Shanghai',
+      }),
+    ).toBe('rule-change');
     expect(seriesScopeModeFor(rule, undefined)).toBe('rule-change');
   });
 });

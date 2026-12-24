@@ -1,8 +1,12 @@
 import { householdMarkColors, memberColors, theme } from '../theme';
 
 const luminance = (hex: string): number => {
-  const channels = hex.slice(1).match(/.{2}/g)?.map((channel) => Number.parseInt(channel, 16) / 255);
-  if (!channels || channels.length !== 3) throw new Error(`Expected six-digit hex color, received ${hex}`);
+  const channels = hex
+    .slice(1)
+    .match(/.{2}/g)
+    ?.map((channel) => Number.parseInt(channel, 16) / 255);
+  if (!channels || channels.length !== 3)
+    throw new Error(`Expected six-digit hex color, received ${hex}`);
   const linear = channels.map((channel) =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
   );
@@ -22,11 +26,18 @@ describe('measured WCAG 2.2 AA palette contract', () => {
       expect(contrast(text, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrast(theme.colors.inkMuted, theme.colors.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(theme.colors.inkMuted, theme.colors.surfaceSelected)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.colors.inkMuted, theme.colors.surfaceSelected)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   test('computes at least 4.5:1 for white text on ink, vermilion, success, and destructive fills', () => {
-    for (const fill of [theme.colors.primary, theme.colors.accent, theme.colors.success, theme.colors.destructive]) {
+    for (const fill of [
+      theme.colors.primary,
+      theme.colors.accent,
+      theme.colors.success,
+      theme.colors.destructive,
+    ]) {
       expect(contrast(theme.colors.surface, fill)).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -34,7 +45,9 @@ describe('measured WCAG 2.2 AA palette contract', () => {
   test('keeps vermilion readable as text on paper, white, and its own soft wash', () => {
     expect(contrast(theme.colors.accent, theme.colors.canvas)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.colors.accent, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(theme.colors.accentStrong, theme.colors.accentSoft)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.colors.accentStrong, theme.colors.accentSoft)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   test('computes at least 3:1 for input borders and other non-text control boundaries', () => {
@@ -56,14 +69,18 @@ describe('measured WCAG 2.2 AA palette contract', () => {
   test('keeps pressed fills above AA instead of relying on opacity', () => {
     expect(contrast(theme.colors.surface, theme.colors.primaryPressed)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.colors.surface, theme.colors.accentStrong)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(theme.colors.surface, theme.colors.destructivePressed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.colors.surface, theme.colors.destructivePressed)).toBeGreaterThanOrEqual(
+      4.5,
+    );
   });
 
   test('pairs success, error, and disabled colors with readable text and non-color semantics', () => {
     expect(contrast(theme.colors.success, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.colors.ink, theme.colors.successSoft)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.colors.ink, theme.colors.destructiveSoft)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(theme.colors.destructive, theme.colors.destructiveSoft)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.colors.destructive, theme.colors.destructiveSoft)).toBeGreaterThanOrEqual(
+      4.5,
+    );
     expect(contrast(theme.colors.ink, theme.colors.disabled)).toBeGreaterThanOrEqual(4.5);
   });
 

@@ -7,23 +7,26 @@ function reminderUrl(value) {
   return url.pathname + url.search + url.hash;
 }
 
-self.addEventListener('push', event => {
+self.addEventListener('push', (event) => {
   let payload;
   try {
     payload = event.data?.json();
   } catch {
     // Each push must still show a notification, including malformed payloads.
   }
-  const title = typeof payload?.title === 'string' && payload.title ? payload.title : 'Muchakucha Zwei';
+  const title =
+    typeof payload?.title === 'string' && payload.title ? payload.title : 'Muchakucha Zwei';
   const body = typeof payload?.body === 'string' ? payload.body : '';
-  event.waitUntil(self.registration.showNotification(title, {
-    body,
-    icon,
-    data: { url: reminderUrl(payload?.url) },
-  }));
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon,
+      data: { url: reminderUrl(payload?.url) },
+    }),
+  );
 });
 
-self.addEventListener('notificationclick', event => {
+self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = reminderUrl(event.notification.data?.url);
   if (url === null) return;
@@ -32,7 +35,7 @@ self.addEventListener('notificationclick', event => {
 
 async function openReminder(url) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-  const client = windows.find(window => new URL(window.url).origin === self.location.origin);
+  const client = windows.find((window) => new URL(window.url).origin === self.location.origin);
   if (client) {
     const focused = await client.focus().catch(() => null);
     if (focused) {

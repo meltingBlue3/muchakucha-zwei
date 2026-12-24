@@ -7,7 +7,12 @@ import { InvitationRow, MemberRow } from '../../../ui/household-components';
 
 // The 「…」 menu places itself inside the safe area.
 const Providers = ({ children }: { children: ReactNode }) => (
-  <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
+  <SafeAreaProvider
+    initialMetrics={{
+      frame: { x: 0, y: 0, width: 390, height: 844 },
+      insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    }}
+  >
     <MuchakuchaThemeProvider>{children}</MuchakuchaThemeProvider>
   </SafeAreaProvider>
 );
@@ -26,10 +31,16 @@ describe('InvitationRow', () => {
     const onResend = jest.fn();
     const view = await render(
       <Providers>
-        <MemberRow member={{
-          membershipId: 'member-1', userId: 'user-1', displayName: '家人',
-          username: 'family-member', role: 'MEMBER', isCurrentUser: false,
-        }} />
+        <MemberRow
+          member={{
+            membershipId: 'member-1',
+            userId: 'user-1',
+            displayName: '家人',
+            username: 'family-member',
+            role: 'MEMBER',
+            isCurrentUser: false,
+          }}
+        />
         <InvitationRow
           invitation={{ ...pendingInvitation, username: 'another-member' }}
           canManage={true}
@@ -50,10 +61,20 @@ describe('InvitationRow', () => {
     const onRemove = jest.fn();
     const view = await render(
       <Providers>
-        <MemberRow member={{
-          membershipId: 'member-1', userId: 'user-1', displayName: '家人',
-          username: 'family-member', role: 'MEMBER', isCurrentUser: false,
-        }} roleAction="promote" onRoleAction={jest.fn()} canRemoveMember onRemove={onRemove} />
+        <MemberRow
+          member={{
+            membershipId: 'member-1',
+            userId: 'user-1',
+            displayName: '家人',
+            username: 'family-member',
+            role: 'MEMBER',
+            isCurrentUser: false,
+          }}
+          roleAction="promote"
+          onRoleAction={jest.fn()}
+          canRemoveMember
+          onRemove={onRemove}
+        />
       </Providers>,
     );
     await fireEvent.press(view.getByLabelText('更多操作：成员：家人'));
@@ -91,8 +112,13 @@ describe('InvitationRow', () => {
     await fireEvent.press(menu);
     await fireEvent.press(view.getByRole('menuitem', { name: '撤销邀请 pending' }));
     // The confirmation returns focus to the menu trigger.
-    await waitFor(() => expect(onRevoke).toHaveBeenCalledWith('inv-1', expect.objectContaining({
-      props: expect.objectContaining({ accessibilityLabel: '更多操作：邀请：pending' }),
-    })));
+    await waitFor(() =>
+      expect(onRevoke).toHaveBeenCalledWith(
+        'inv-1',
+        expect.objectContaining({
+          props: expect.objectContaining({ accessibilityLabel: '更多操作：邀请：pending' }),
+        }),
+      ),
+    );
   });
 });

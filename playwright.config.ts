@@ -14,7 +14,9 @@ function requireOrigin(name: OriginName): string {
   try {
     url = new URL(value);
   } catch {
-    throw new Error(`${name} must be an absolute http(s) origin; received ${JSON.stringify(value)}`);
+    throw new Error(
+      `${name} must be an absolute http(s) origin; received ${JSON.stringify(value)}`,
+    );
   }
 
   if (
@@ -26,7 +28,9 @@ function requireOrigin(name: OriginName): string {
     url.hash !== '' ||
     url.origin !== value
   ) {
-    throw new Error(`${name} must contain only scheme, host, and optional port; received ${JSON.stringify(value)}`);
+    throw new Error(
+      `${name} must contain only scheme, host, and optional port; received ${JSON.stringify(value)}`,
+    );
   }
 
   return url.origin;

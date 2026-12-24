@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { loginUsernameFixture } from '../support/auth';
 
 /** A task opens in the wide side pane, a named region, and in a dialog on a phone; its edit form follows it. */
-const windowRole = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' as const : 'dialog' as const;
+const windowRole = (page: Page) =>
+  (page.viewportSize()?.width ?? 0) >= 1024 ? ('region' as const) : ('dialog' as const);
 
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:3000';
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://127.0.0.1:8081';
@@ -29,19 +30,26 @@ async function prepareAccount(seed: string): Promise<{ username: string; accessT
 
 async function apiCall(accessToken: string, method: string, path: string, body?: unknown) {
   body = await fixtureEditPayload(method, path, body, async (readPath) => {
-    const snapshot = await fetch(`${API_ORIGIN}/api/v1${readPath}`, { headers: { authorization: `Bearer ${accessToken}` } });
+    const snapshot = await fetch(`${API_ORIGIN}/api/v1${readPath}`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
     return snapshot.json();
   });
   const response = await fetch(`${API_ORIGIN}/api/v1${path}`, {
     method,
-    headers: { authorization: `Bearer ${accessToken}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const text = await response.text();
   return { status: response.status, body: text === '' ? null : JSON.parse(text) };
 }
 
-test('a reminder set in the task form is stored as the person\'s own and scheduled for them', async ({ page }) => {
+test("a reminder set in the task form is stored as the person's own and scheduled for them", async ({
+  page,
+}) => {
   const owner = await prepareAccount('remind');
   const household = await apiCall(owner.accessToken, 'POST', '/households', { name: '提醒之家' });
   expect(household.status).toBe(201);
@@ -49,11 +57,19 @@ test('a reminder set in the task form is stored as the person\'s own and schedul
   const due = new Date();
   due.setDate(due.getDate() + 1);
   due.setHours(18, 0, 0, 0);
-  const created = await apiCall(owner.accessToken, 'POST', `/households/${householdId}/tasks`, { title: '交水费', dueDate: due.toISOString() });
+  const created = await apiCall(owner.accessToken, 'POST', `/households/${householdId}/tasks`, {
+    title: '交水费',
+    dueDate: due.toISOString(),
+  });
   expect(created.status).toBe(201);
   const taskId = created.body.id as string;
 
-  await loginUsernameFixture(page, owner.username, password, `/households/${encodeURIComponent(householdId)}/tasks/${encodeURIComponent(taskId)}`);
+  await loginUsernameFixture(
+    page,
+    owner.username,
+    password,
+    `/households/${encodeURIComponent(householdId)}/tasks/${encodeURIComponent(taskId)}`,
+  );
   const detail = page.getByRole(windowRole(page), { name: '任务详情', exact: true });
   await expect(detail.getByText('18:00（准时）', { exact: true })).toBeVisible();
   await detail.getByRole('button', { name: '编辑任务', exact: true }).click();
@@ -64,12 +80,25 @@ test('a reminder set in the task form is stored as the person\'s own and schedul
   await expect(detail.getByText('17:00（提前 1 小时）', { exact: true })).toBeVisible();
 
   // Stored as a personal choice, without counting as an edit of the task.
-  const stored = await apiCall(owner.accessToken, 'GET', `/households/${householdId}/tasks/${taskId}`);
+  const stored = await apiCall(
+    owner.accessToken,
+    'GET',
+    `/households/${householdId}/tasks/${taskId}`,
+  );
   expect(stored.body.myReminder).toEqual({ mode: 'before', minutesBefore: 60, alarm: null });
   expect(stored.body.updatedAt).toBe(created.body.updatedAt);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const upcoming = await apiCall(owner.accessToken, 'GET', `/users/me/reminders?timeZone=${encodeURIComponent(timeZone)}`);
-  expect(upcoming.body.reminders).toEqual([expect.objectContaining({
-    key: `task:${taskId}`, itemId: taskId, title: '交水费', fireAt: new Date(due.getTime() - 3_600_000).toISOString(),
-  })]);
+  const upcoming = await apiCall(
+    owner.accessToken,
+    'GET',
+    `/users/me/reminders?timeZone=${encodeURIComponent(timeZone)}`,
+  );
+  expect(upcoming.body.reminders).toEqual([
+    expect.objectContaining({
+      key: `task:${taskId}`,
+      itemId: taskId,
+      title: '交水费',
+      fireAt: new Date(due.getTime() - 3_600_000).toISOString(),
+    }),
+  ]);
 });

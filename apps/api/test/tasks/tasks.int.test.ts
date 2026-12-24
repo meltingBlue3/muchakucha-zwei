@@ -9,7 +9,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 let app: NestFastifyApplication;
 let passwordHash: string;
@@ -56,20 +59,27 @@ async function insertActor(username: string, displayName: string): Promise<Actor
 }
 
 async function createHousehold(accessToken: string, name: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      'content-type': 'application/json',
-    },
-    payload: { name },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        'content-type': 'application/json',
+      },
+      payload: { name },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
 
-async function addMemberViaDb(householdId: string, actor: ActorFixture, role: string = 'MEMBER'): Promise<void> {
+async function addMemberViaDb(
+  householdId: string,
+  actor: ActorFixture,
+  role: string = 'MEMBER',
+): Promise<void> {
   await withDatabase(async (client) => {
     await client.query(
       `INSERT INTO "memberships" ("user_id", "household_id", "role")
@@ -86,10 +96,22 @@ async function taskApi(
   path: string,
   payload?: unknown,
 ): Promise<{ statusCode: number; json: () => any }> {
-  payload = await fixtureEditPayload(method, `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`, payload, async (readUrl) => {
-    const snapshot = await app.getHttpAdapter().getInstance().inject({ method: 'GET', url: readUrl, headers: { authorization: `Bearer ${accessToken}` } });
-    return snapshot.json();
-  });
+  payload = await fixtureEditPayload(
+    method,
+    `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
+    payload,
+    async (readUrl) => {
+      const snapshot = await app
+        .getHttpAdapter()
+        .getInstance()
+        .inject({
+          method: 'GET',
+          url: readUrl,
+          headers: { authorization: `Bearer ${accessToken}` },
+        });
+      return snapshot.json();
+    },
+  );
   const response = await (app.getHttpAdapter().getInstance() as any).inject({
     method,
     url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks${path}`,
@@ -193,18 +215,31 @@ describe('tasks CRUD API contract', () => {
   });
 
   test('retrieves a task by ID', async () => {
-    const created = await taskApi(owner.accessToken, householdId, 'POST', '', { title: '测试任务' });
+    const created = await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '测试任务',
+    });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(taskId)}`);
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().title).toBe('测试任务');
   });
 
   test('lists tasks with default ordering', async () => {
     await taskApi(owner.accessToken, householdId, 'POST', '', { title: '任务A', priority: 'low' });
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '任务B', priority: 'urgent' });
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '任务C', priority: 'medium' });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '任务B',
+      priority: 'urgent',
+    });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '任务C',
+      priority: 'medium',
+    });
 
     const response = await taskApi(owner.accessToken, householdId, 'GET', '');
     expect(response.statusCode).toBe(200);
@@ -222,7 +257,10 @@ describe('tasks CRUD API contract', () => {
 
   test('filters tasks by status', async () => {
     await taskApi(owner.accessToken, householdId, 'POST', '', { title: '待办', status: 'pending' });
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '完成', status: 'completed' });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '完成',
+      status: 'completed',
+    });
 
     const response = await taskApi(owner.accessToken, householdId, 'GET', '?status=completed');
     expect(response.statusCode).toBe(200);
@@ -232,7 +270,10 @@ describe('tasks CRUD API contract', () => {
   });
 
   test('filters tasks by priority', async () => {
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '紧急', priority: 'urgent' });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '紧急',
+      priority: 'urgent',
+    });
     await taskApi(owner.accessToken, householdId, 'POST', '', { title: '普通', priority: 'low' });
 
     const response = await taskApi(owner.accessToken, householdId, 'GET', '?priority=urgent');
@@ -243,16 +284,33 @@ describe('tasks CRUD API contract', () => {
   });
 
   test('filters tasks by assignee', async () => {
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '我的任务', assigneeIds: [owner.userId] });
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '成员任务', assigneeIds: [member.userId] });
-    await taskApi(owner.accessToken, householdId, 'POST', '', { title: '共同任务', assigneeIds: [owner.userId, member.userId] });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '我的任务',
+      assigneeIds: [owner.userId],
+    });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '成员任务',
+      assigneeIds: [member.userId],
+    });
+    await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '共同任务',
+      assigneeIds: [owner.userId, member.userId],
+    });
     await taskApi(owner.accessToken, householdId, 'POST', '', { title: '未分配' });
 
-    const response = await taskApi(owner.accessToken, householdId, 'GET', `?assigneeId=${encodeURIComponent(member.userId)}`);
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `?assigneeId=${encodeURIComponent(member.userId)}`,
+    );
     expect(response.statusCode).toBe(200);
     const body = response.json();
     expect(body.tasks).toHaveLength(2);
-    expect(body.tasks.map((t: { title: string }) => t.title).sort()).toEqual(['共同任务', '成员任务']);
+    expect(body.tasks.map((t: { title: string }) => t.title).sort()).toEqual([
+      '共同任务',
+      '成员任务',
+    ]);
   });
 
   test('updates a task (owner can edit any task)', async () => {
@@ -262,12 +320,18 @@ describe('tasks CRUD API contract', () => {
     });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(owner.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      title: '已更新',
-      description: '新描述',
-      status: 'in_progress',
-      priority: 'urgent',
-    });
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        title: '已更新',
+        description: '新描述',
+        status: 'in_progress',
+        priority: 'urgent',
+      },
+    );
     expect(response.statusCode).toBe(200);
     const body = response.json();
     expect(body.title).toBe('已更新');
@@ -277,19 +341,35 @@ describe('tasks CRUD API contract', () => {
   });
 
   test('updates assignees to other household members', async () => {
-    const created = await taskApi(owner.accessToken, householdId, 'POST', '', { title: '分配测试' });
+    const created = await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '分配测试',
+    });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(owner.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      assigneeIds: [owner.userId, member.userId],
-    });
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        assigneeIds: [owner.userId, member.userId],
+      },
+    );
     expect(response.statusCode).toBe(200);
-    expect(response.json().assigneeIds).toEqual(expect.arrayContaining([owner.userId, member.userId]));
+    expect(response.json().assigneeIds).toEqual(
+      expect.arrayContaining([owner.userId, member.userId]),
+    );
 
     // A second update replaces the full set rather than appending.
-    const narrowed = await taskApi(owner.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      assigneeIds: [member.userId],
-    });
+    const narrowed = await taskApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        assigneeIds: [member.userId],
+      },
+    );
     expect(narrowed.json().assigneeIds).toEqual([member.userId]);
   });
 
@@ -300,9 +380,15 @@ describe('tasks CRUD API contract', () => {
     });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(owner.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      assigneeIds: [],
-    });
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        assigneeIds: [],
+      },
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().assigneeIds).toEqual([]);
   });
@@ -315,9 +401,15 @@ describe('tasks CRUD API contract', () => {
     });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(owner.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      dueDate: '',
-    });
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        dueDate: '',
+      },
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().dueDate).toBeNull();
   });
@@ -326,15 +418,27 @@ describe('tasks CRUD API contract', () => {
     const created = await taskApi(owner.accessToken, householdId, 'POST', '', { title: '待删除' });
     const taskId = (created.json() as { id: string }).id;
 
-    const deleteResponse = await taskApi(owner.accessToken, householdId, 'DELETE', `/${encodeURIComponent(taskId)}`);
+    const deleteResponse = await taskApi(
+      owner.accessToken,
+      householdId,
+      'DELETE',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(deleteResponse.statusCode).toBe(204);
 
-    const getResponse = await taskApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(taskId)}`);
+    const getResponse = await taskApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(getResponse.statusCode).toBe(404);
   });
 
   test('rejects non-member from accessing tasks', async () => {
-    const created = await taskApi(owner.accessToken, householdId, 'POST', '', { title: '私密任务' });
+    const created = await taskApi(owner.accessToken, householdId, 'POST', '', {
+      title: '私密任务',
+    });
     const taskId = (created.json() as { id: string }).id;
 
     // Outsider tries to list
@@ -343,52 +447,96 @@ describe('tasks CRUD API contract', () => {
     expect(listResult.json().error.code).toBe('HOUSEHOLD_NOT_FOUND');
 
     // Outsider tries to get
-    const getResult = await taskApi(outsider.accessToken, householdId, 'GET', `/${encodeURIComponent(taskId)}`);
+    const getResult = await taskApi(
+      outsider.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(getResult.statusCode).toBe(404);
 
     // Outsider tries to create
-    const createResult = await taskApi(outsider.accessToken, householdId, 'POST', '', { title: '入侵' });
+    const createResult = await taskApi(outsider.accessToken, householdId, 'POST', '', {
+      title: '入侵',
+    });
     expect(createResult.statusCode).toBe(404);
   });
 
   test('allows creator (MEMBER role) to edit own task', async () => {
-    const created = await taskApi(member.accessToken, householdId, 'POST', '', { title: '成员自有任务' });
+    const created = await taskApi(member.accessToken, householdId, 'POST', '', {
+      title: '成员自有任务',
+    });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(member.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      title: '成员更新了',
-    });
+    const response = await taskApi(
+      member.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        title: '成员更新了',
+      },
+    );
     expect(response.statusCode).toBe(200);
     expect(response.json().title).toBe('成员更新了');
   });
 
-  test('allows an unassigned MEMBER to edit another member\'s task', async () => {
+  test("allows an unassigned MEMBER to edit another member's task", async () => {
     const secondMember = await insertActor('second-member', '第二成员');
     await addMemberViaDb(householdId, secondMember, 'MEMBER');
 
-    const created = await taskApi(member.accessToken, householdId, 'POST', '', { title: '第一成员的任务' });
+    const created = await taskApi(member.accessToken, householdId, 'POST', '', {
+      title: '第一成员的任务',
+    });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(secondMember.accessToken, householdId, 'PUT', `/${encodeURIComponent(taskId)}`, {
-      title: '共同修改', description: '成员协作', status: 'completed', priority: 'high',
-      assigneeIds: [secondMember.userId],
-    });
+    const response = await taskApi(
+      secondMember.accessToken,
+      householdId,
+      'PUT',
+      `/${encodeURIComponent(taskId)}`,
+      {
+        title: '共同修改',
+        description: '成员协作',
+        status: 'completed',
+        priority: 'high',
+        assigneeIds: [secondMember.userId],
+      },
+    );
     expect(response.statusCode).toBe(200);
     const saved = await taskApi(member.accessToken, householdId, 'GET', `/${taskId}`);
-    expect(saved.json()).toMatchObject({ title: '共同修改', description: '成员协作', status: 'completed', priority: 'high', assigneeIds: [secondMember.userId], createdBy: member.userId });
-    const denied = await taskApi(outsider.accessToken, householdId, 'PUT', `/${taskId}`, { title: '越权修改' });
+    expect(saved.json()).toMatchObject({
+      title: '共同修改',
+      description: '成员协作',
+      status: 'completed',
+      priority: 'high',
+      assigneeIds: [secondMember.userId],
+      createdBy: member.userId,
+    });
+    const denied = await taskApi(outsider.accessToken, householdId, 'PUT', `/${taskId}`, {
+      title: '越权修改',
+    });
     expect(denied.statusCode).toBe(404);
-    expect((await taskApi(member.accessToken, householdId, 'GET', `/${taskId}`)).json().title).toBe('共同修改');
+    expect((await taskApi(member.accessToken, householdId, 'GET', `/${taskId}`)).json().title).toBe(
+      '共同修改',
+    );
   });
 
-  test('rejects MEMBER from deleting another member\'s task', async () => {
+  test("rejects MEMBER from deleting another member's task", async () => {
     const secondMember = await insertActor('second-del', '第二成员删除');
     await addMemberViaDb(householdId, secondMember, 'MEMBER');
 
-    const created = await taskApi(member.accessToken, householdId, 'POST', '', { title: '不受删除' });
+    const created = await taskApi(member.accessToken, householdId, 'POST', '', {
+      title: '不受删除',
+    });
     const taskId = (created.json() as { id: string }).id;
 
-    const response = await taskApi(secondMember.accessToken, householdId, 'DELETE', `/${encodeURIComponent(taskId)}`);
+    const response = await taskApi(
+      secondMember.accessToken,
+      householdId,
+      'DELETE',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(response.statusCode).toBe(403);
   });
 
@@ -438,22 +586,33 @@ describe('tasks CRUD API contract', () => {
   });
 
   test('requires a valid active access-token session', async () => {
-    const missing = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks`,
-    });
-    const nonexistent = await app.getHttpAdapter().getInstance().inject({
-      method: 'GET',
-      url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks`,
-      headers: {
-        authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
-      },
-    });
+    const missing = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks`,
+      });
+    const nonexistent = await app
+      .getHttpAdapter()
+      .getInstance()
+      .inject({
+        method: 'GET',
+        url: `/api/v1/households/${encodeURIComponent(householdId)}/tasks`,
+        headers: {
+          authorization: `Bearer ${await jwt.signAsync({ sub: randomUUID(), sid: randomUUID() })}`,
+        },
+      });
     expect([missing.statusCode, nonexistent.statusCode]).toEqual([401, 401]);
   });
 
   test('returns 404 for non-existent task ID', async () => {
-    const response = await taskApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(randomUUID())}`);
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(randomUUID())}`,
+    );
     expect(response.statusCode).toBe(404);
     expect(response.json().error.code).toBe('TASK_NOT_FOUND');
   });
@@ -463,11 +622,18 @@ describe('tasks CRUD API contract', () => {
 
     // Not adding owner to householdB as a member — but the owner created it so they are a member.
     // Create a task in household B.
-    const created = await taskApi(owner.accessToken, householdB, 'POST', '', { title: 'B家庭任务' });
+    const created = await taskApi(owner.accessToken, householdB, 'POST', '', {
+      title: 'B家庭任务',
+    });
     const taskId = (created.json() as { id: string }).id;
 
     // Try to access it via household A.
-    const response = await taskApi(owner.accessToken, householdId, 'GET', `/${encodeURIComponent(taskId)}`);
+    const response = await taskApi(
+      owner.accessToken,
+      householdId,
+      'GET',
+      `/${encodeURIComponent(taskId)}`,
+    );
     expect(response.statusCode).toBe(404);
   });
 });

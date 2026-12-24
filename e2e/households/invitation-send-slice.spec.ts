@@ -1,10 +1,10 @@
-
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { Client } from 'pg';
 
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:3000';
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://127.0.0.1:8081';
-const DATABASE_URL = process.env.DATABASE_URL ??
+const DATABASE_URL =
+  process.env.DATABASE_URL ??
   'postgresql://muchakucha_test:muchakucha_test_only@127.0.0.1:5432/muchakucha_test';
 const password = 'family123';
 
@@ -15,17 +15,21 @@ async function createAccount(request: APIRequestContext, seed: string) {
     data: { username, password, confirmPassword: password, platform: 'web' },
   });
   expect(registered.status()).toBe(202);
-  const { accessToken } = await registered.json() as { accessToken: string };
+  const { accessToken } = (await registered.json()) as { accessToken: string };
   const me = await request.get(`${API_ORIGIN}/api/v1/users/me`, {
     headers: { authorization: `Bearer ${accessToken}` },
   });
   expect(me.status()).toBe(200);
-  const { id: userId } = await me.json() as { id: string };
+  const { id: userId } = (await me.json()) as { id: string };
   return { username, accessToken, userId };
 }
 
 // Keep one test in this dedicated feature slice for the required-tests gate.
-test('delivers a username invitation to the inbox from settings [RED:INVITATION_SEND]', async ({ browser, page, request }) => {
+test('delivers a username invitation to the inbox from settings [RED:INVITATION_SEND]', async ({
+  browser,
+  page,
+  request,
+}) => {
   test.setTimeout(120_000);
   const owner = await createAccount(request, 'owner');
   const member = await createAccount(request, 'member');
@@ -36,7 +40,7 @@ test('delivers a username invitation to the inbox from settings [RED:INVITATION_
     data: { name: '温暖小家' },
   });
   expect(created.status()).toBe(201);
-  const household = await created.json() as { id: string };
+  const household = (await created.json()) as { id: string };
   const invitationsUrl = `${API_ORIGIN}/api/v1/households/${encodeURIComponent(household.id)}/invitations`;
   const database = new Client({ connectionString: DATABASE_URL });
   await database.connect();
@@ -83,12 +87,15 @@ test('delivers a username invitation to the inbox from settings [RED:INVITATION_
       invalidated_at: null,
     });
 
-
     // Resending from the pending list reopens the dialog with delivery confirmation.
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await page.getByRole('button', { name: `更多操作：邀请：${outsider.username}`, exact: true }).click();
-    await page.getByRole('menuitem', { name: `重新发送邀请给 ${outsider.username}`, exact: true }).click();
+    await page
+      .getByRole('button', { name: `更多操作：邀请：${outsider.username}`, exact: true })
+      .click();
+    await page
+      .getByRole('menuitem', { name: `重新发送邀请给 ${outsider.username}`, exact: true })
+      .click();
     await expect(dialog.getByText('邀请已重新发送到对方的收件箱。')).toBeVisible();
 
     const rotated = await database.query<{ invalidated_at: Date | null }>(
@@ -121,7 +128,7 @@ test('delivers a username invitation to the inbox from settings [RED:INVITATION_
       data: { username: outsider.username },
     });
     expect(adminSend.status()).toBe(201);
-    const acceptedInvitation = await adminSend.json() as { code: string; invitationId: string };
+    const acceptedInvitation = (await adminSend.json()) as { code: string; invitationId: string };
     expect(acceptedInvitation.code).toBe('INVITATION_SENT');
 
     const recipientContext = await browser.newContext();
@@ -132,19 +139,23 @@ test('delivers a username invitation to the inbox from settings [RED:INVITATION_
       await recipientPage.getByLabel('密码', { exact: true }).fill(password);
       await recipientPage.getByRole('button', { name: '登录' }).click();
       await expect(recipientPage).toHaveURL(/\/inbox$/);
-      await expect(recipientPage.getByRole('button', { name: '接受「温暖小家」的邀请', exact: true })).toBeVisible();
+      await expect(
+        recipientPage.getByRole('button', { name: '接受「温暖小家」的邀请', exact: true }),
+      ).toBeVisible();
       const beforeAccept = await request.get(`${API_ORIGIN}/api/v1/households`, {
         headers: { authorization: `Bearer ${outsider.accessToken}` },
       });
       expect(await beforeAccept.json()).toEqual([]);
-      await recipientPage.getByRole('button', { name: '接受「温暖小家」的邀请', exact: true }).click();
+      await recipientPage
+        .getByRole('button', { name: '接受「温暖小家」的邀请', exact: true })
+        .click();
       await expect(recipientPage).toHaveURL(new RegExp(`/households/${household.id}`));
       const afterAccept = await request.get(`${API_ORIGIN}/api/v1/households`, {
         headers: { authorization: `Bearer ${outsider.accessToken}` },
       });
-      expect(await afterAccept.json()).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: household.id, role: 'MEMBER' }),
-      ]));
+      expect(await afterAccept.json()).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: household.id, role: 'MEMBER' })]),
+      );
     } finally {
       await recipientContext.close();
     }

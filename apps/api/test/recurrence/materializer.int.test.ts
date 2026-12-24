@@ -20,16 +20,26 @@ import {
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 let app: NestFastifyApplication;
 let passwordHash: string;
 
-interface ActorFixture { accessToken: string; userId: string }
+interface ActorFixture {
+  accessToken: string;
+  userId: string;
+}
 
 async function withDatabase<T>(run: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: getTestDatabaseUrl() });
   await client.connect();
-  try { return await run(client); } finally { await client.end(); }
+  try {
+    return await run(client);
+  } finally {
+    await client.end();
+  }
 }
 
 async function insertActor(username: string): Promise<ActorFixture> {
@@ -51,12 +61,15 @@ async function insertActor(username: string): Promise<ActorFixture> {
 }
 
 async function createHousehold(accessToken: string): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: '/api/v1/households',
-    headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
-    payload: { name: 'Materializer household' },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: '/api/v1/households',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      payload: { name: 'Materializer household' },
+    });
   expect(response.statusCode).toBe(201);
   return (response.json() as { id: string }).id;
 }
@@ -66,12 +79,15 @@ async function createRecurringTask(
   householdId: string,
   recurrence: Record<string, unknown>,
 ): Promise<string> {
-  const response = await app.getHttpAdapter().getInstance().inject({
-    method: 'POST',
-    url: `/api/v1/households/${householdId}/tasks`,
-    headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
-    payload: { title: 'Materialized household task', recurrence },
-  });
+  const response = await app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method: 'POST',
+      url: `/api/v1/households/${householdId}/tasks`,
+      headers: { authorization: `Bearer ${actor.accessToken}`, 'content-type': 'application/json' },
+      payload: { title: 'Materialized household task', recurrence },
+    });
   expect(response.statusCode).toBe(201);
   const body = response.json() as { recurrenceRuleId: string | null };
   expect(body.recurrenceRuleId).not.toBeNull();
@@ -107,8 +123,12 @@ beforeAll(async () => {
   await app.getHttpAdapter().getInstance().ready();
 });
 
-afterAll(async () => { await app?.close(); });
-beforeEach(async () => { await resetDatabase(); });
+afterAll(async () => {
+  await app?.close();
+});
+beforeEach(async () => {
+  await resetDatabase();
+});
 
 describe('rolling recurrence materializer', () => {
   test('advances a rewound watermark without duplicating weekly occurrences', async () => {
@@ -124,12 +144,15 @@ describe('rolling recurrence materializer', () => {
       timezone: 'UTC',
     });
     const horizon = addDays(today, lookaheadFor('weekly'));
-    const expected = walkOccurrences({
-      freq: 'weekly',
-      interval: 1,
-      byWeekday,
-      startsOn: today,
-    }, { horizon }).map(formatIsoDate);
+    const expected = walkOccurrences(
+      {
+        freq: 'weekly',
+        interval: 1,
+        byWeekday,
+        startsOn: today,
+      },
+      { horizon },
+    ).map(formatIsoDate);
     const materializer = app.get(RecurrenceMaterializerService);
 
     expect(await taskOccurrenceDates(ruleId)).toEqual(expected);
@@ -195,17 +218,20 @@ describe('rolling recurrence materializer', () => {
     });
 
     const materializer = app.get(RecurrenceMaterializerService);
-    const watermarkOf = async (): Promise<string> => withDatabase(async (client) => {
-      const result = await client.query<{ materialized_through: string }>(
-        `SELECT materialized_through::text FROM recurrence_rules WHERE id = $1`,
-        [ruleId],
-      );
-      return result.rows[0]!.materialized_through;
-    });
+    const watermarkOf = async (): Promise<string> =>
+      withDatabase(async (client) => {
+        const result = await client.query<{ materialized_through: string }>(
+          `SELECT materialized_through::text FROM recurrence_rules WHERE id = $1`,
+          [ruleId],
+        );
+        return result.rows[0]!.materialized_through;
+      });
 
     // First run: capped, so the watermark must admit it only covers the rows
     // actually written rather than jumping to the horizon.
-    expect((await materializer.materializeRule(ruleId)).created).toBe(RECURRENCE_MAX_INSTANCES_PER_RUN);
+    expect((await materializer.materializeRule(ruleId)).created).toBe(
+      RECURRENCE_MAX_INSTANCES_PER_RUN,
+    );
     expect(await watermarkOf()).toBe(
       formatIsoDate(addDays(seriesStart, RECURRENCE_MAX_INSTANCES_PER_RUN - 1)),
     );
@@ -240,9 +266,9 @@ describe('rolling recurrence materializer', () => {
       timezone: 'UTC',
     });
 
-    const februaryDates = (await taskOccurrenceDates(ruleId)).filter((date) => date.startsWith(`${year}-02-`));
-    expect(februaryDates).toEqual([
-      `${year}-02-${String(daysInMonth(year, 2)).padStart(2, '0')}`,
-    ]);
+    const februaryDates = (await taskOccurrenceDates(ruleId)).filter((date) =>
+      date.startsWith(`${year}-02-`),
+    );
+    expect(februaryDates).toEqual([`${year}-02-${String(daysInMonth(year, 2)).padStart(2, '0')}`]);
   });
 });

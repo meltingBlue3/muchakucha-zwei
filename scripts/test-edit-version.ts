@@ -6,16 +6,25 @@ export async function fixtureEditPayload(
   method: string,
   path: string,
   payload: unknown,
-  read: (path: string) => Promise<{ updatedAt?: string; recurrence?: { updatedAt?: string } | null }>,
+  read: (
+    path: string,
+  ) => Promise<{ updatedAt?: string; recurrence?: { updatedAt?: string } | null }>,
 ): Promise<unknown> {
-  if (method !== 'PUT' || !/\/households\/[^/]+\/(notes|tasks|events|recurrence-rules)\/[^/?]+(?:\/series)?$/.test(path)) return payload;
-  if (typeof payload !== 'object' || payload === null || 'expectedUpdatedAt' in payload) return payload;
+  if (
+    method !== 'PUT' ||
+    !/\/households\/[^/]+\/(notes|tasks|events|recurrence-rules)\/[^/?]+(?:\/series)?$/.test(path)
+  )
+    return payload;
+  if (typeof payload !== 'object' || payload === null || 'expectedUpdatedAt' in payload)
+    return payload;
   const base = await read(path.replace(/\/series$/, ''));
   // Permission/not-found cases still need a syntactically valid request body.
   const unknownVersion = '1970-01-01T00:00:00.000Z';
   return {
     ...payload,
     expectedUpdatedAt: base.updatedAt ?? unknownVersion,
-    ...(base.recurrence || path.endsWith('/series') ? { expectedRuleUpdatedAt: base.recurrence?.updatedAt ?? unknownVersion } : {}),
+    ...(base.recurrence || path.endsWith('/series')
+      ? { expectedRuleUpdatedAt: base.recurrence?.updatedAt ?? unknownVersion }
+      : {}),
   };
 }

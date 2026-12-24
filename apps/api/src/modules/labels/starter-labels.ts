@@ -18,7 +18,9 @@ export const STARTER_LABELS = [
 export type LabelSystemKey = (typeof STARTER_LABELS)[number]['systemKey'];
 export type StarterLabel = (typeof STARTER_LABELS)[number];
 
-export const LABEL_SYSTEM_KEYS: readonly LabelSystemKey[] = STARTER_LABELS.map((starter) => starter.systemKey);
+export const LABEL_SYSTEM_KEYS: readonly LabelSystemKey[] = STARTER_LABELS.map(
+  (starter) => starter.systemKey,
+);
 
 /** A `labels` row as Prisma reads it. */
 export interface LabelRow {

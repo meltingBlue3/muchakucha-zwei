@@ -1,5 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsUUID, Matches, Max, Min, ValidateIf } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 
 /** Seven days: the furthest a reminder can come before its due or start time. */
 export const REMINDER_MAX_MINUTES = 10_080;
@@ -18,14 +29,25 @@ export class ReminderChoiceDto {
   @IsIn(REMINDER_MODES)
   mode!: ReminderMode;
 
-  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0, maximum: REMINDER_MAX_MINUTES, description: 'Required with mode "before"; null otherwise.' })
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    minimum: 0,
+    maximum: REMINDER_MAX_MINUTES,
+    description: 'Required with mode "before"; null otherwise.',
+  })
   @ValidateIf((choice: ReminderChoiceDto) => choice.mode === 'before')
   @IsInt()
   @Min(0)
   @Max(REMINDER_MAX_MINUTES)
   minutesBefore?: number | null;
 
-  @ApiPropertyOptional({ type: Boolean, nullable: true, description: 'Ring like an alarm clock until dismissed; null or omitted follows the settings. Always null with mode "off".' })
+  @ApiPropertyOptional({
+    type: Boolean,
+    nullable: true,
+    description:
+      'Ring like an alarm clock until dismissed; null or omitted follows the settings. Always null with mode "off".',
+  })
   @ValidateIf((choice: ReminderChoiceDto) => choice.alarm !== undefined && choice.alarm !== null)
   @IsBoolean()
   alarm?: boolean | null;
@@ -38,16 +60,26 @@ export class ReminderSettingsHouseholdDto {
 }
 
 export class ReminderSettingsDto {
-  @ApiProperty({ type: Number, nullable: true, description: 'Minutes before a task is due; null means no task reminders.' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Minutes before a task is due; null means no task reminders.',
+  })
   taskMinutesBefore!: number | null;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Minutes before an event starts; null means no event reminders.' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Minutes before an event starts; null means no event reminders.',
+  })
   eventMinutesBefore!: number | null;
 
   @ApiProperty({ description: 'Local HH:MM used for date-only tasks and all-day events.' })
   dateOnlyTime!: string;
 
-  @ApiProperty({ description: 'Reminders ring like an alarm clock until dismissed, on phones that can.' })
+  @ApiProperty({
+    description: 'Reminders ring like an alarm clock until dismissed, on phones that can.',
+  })
   alarm!: boolean;
 
   @ApiProperty({ type: [ReminderSettingsHouseholdDto] })
@@ -86,7 +118,10 @@ export class UpdateReminderSettingsDto {
 }
 
 export class UpcomingReminderDto {
-  @ApiProperty({ description: 'Stable across edits of the same occurrence; a series occurrence is keyed by rule and date.' })
+  @ApiProperty({
+    description:
+      'Stable across edits of the same occurrence; a series occurrence is keyed by rule and date.',
+  })
   key!: string;
 
   @ApiProperty({ enum: ['task', 'event'] })
@@ -95,7 +130,11 @@ export class UpcomingReminderDto {
   @ApiProperty() householdId!: string;
   @ApiProperty() householdName!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Null for a series occurrence that has no row yet.' })
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Null for a series occurrence that has no row yet.',
+  })
   itemId!: string | null;
 
   @ApiProperty({ type: String, nullable: true })
@@ -111,7 +150,10 @@ export class UpcomingReminderDto {
 
   @ApiProperty() fireAt!: string;
 
-  @ApiProperty({ description: 'Ring like an alarm clock until dismissed, where the phone can; otherwise a notification.' })
+  @ApiProperty({
+    description:
+      'Ring like an alarm clock until dismissed, where the phone can; otherwise a notification.',
+  })
   alarm!: boolean;
 
   @ApiProperty({ type: String, nullable: true })

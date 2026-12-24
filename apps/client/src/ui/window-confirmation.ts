@@ -10,4 +10,6 @@ export interface WindowConfirmationRequest {
 }
 
 /** Forms use their route's existing window for confirmation when available. */
-export const WindowConfirmation = createContext<((request: WindowConfirmationRequest) => void) | null>(null);
+export const WindowConfirmation = createContext<
+  ((request: WindowConfirmationRequest) => void) | null
+>(null);

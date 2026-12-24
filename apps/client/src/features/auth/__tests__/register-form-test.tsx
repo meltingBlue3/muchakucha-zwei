@@ -9,7 +9,11 @@ const validValues = {
   password: 'family-password',
   confirmPassword: 'family-password',
 };
-const issuedSession = { code: 'REGISTRATION_ACCEPTED' as const, accessToken: 'access', refreshToken: 'native-refresh' };
+const issuedSession = {
+  code: 'REGISTRATION_ACCEPTED' as const,
+  accessToken: 'access',
+  refreshToken: 'native-refresh',
+};
 
 type RenderView = Awaited<ReturnType<typeof render>>;
 
@@ -101,14 +105,22 @@ describe('username registration form', () => {
     expect(apiClient.register).not.toHaveBeenCalled();
     await fireEvent.changeText(view.getByLabelText('确认密码'), '12345678');
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
-    await waitFor(() => expect(apiClient.register).toHaveBeenCalledWith(
-      { username: validValues.username, password: '12345678', confirmPassword: '12345678', platform: 'native' },
-      expect.any(AbortSignal),
-    ));
+    await waitFor(() =>
+      expect(apiClient.register).toHaveBeenCalledWith(
+        {
+          username: validValues.username,
+          password: '12345678',
+          confirmPassword: '12345678',
+          platform: 'native',
+        },
+        expect.any(AbortSignal),
+      ),
+    );
   });
 
   test('normalizes the username and publishes a session only after native acceptance succeeds', async () => {
-    const { apiClient, onAuthenticated, sessionStateStore, sessionTransport, view } = await renderForm();
+    const { apiClient, onAuthenticated, sessionStateStore, sessionTransport, view } =
+      await renderForm();
     jest.mocked(sessionTransport.acceptIssuedSession).mockImplementationOnce(async () => {
       expect(sessionStateStore.get().kind).toBe('booting');
       expect(onAuthenticated).not.toHaveBeenCalled();
@@ -121,23 +133,32 @@ describe('username registration form', () => {
       { ...validValues, username: 'Café.家庭', platform: 'native' },
       expect.any(AbortSignal),
     );
-    expect(sessionTransport.acceptIssuedSession).toHaveBeenCalledWith({ accessToken: 'access', refreshToken: 'native-refresh' });
-    expect(sessionStateStore.get()).toEqual({ kind: 'authenticated', session: { accessToken: 'access' } });
+    expect(sessionTransport.acceptIssuedSession).toHaveBeenCalledWith({
+      accessToken: 'access',
+      refreshToken: 'native-refresh',
+    });
+    expect(sessionStateStore.get()).toEqual({
+      kind: 'authenticated',
+      session: { accessToken: 'access' },
+    });
     expect(view.queryByText('去邮箱完成验证')).toBeNull();
   });
 
   test.each([
     [4, '密码至少需要 8 个字符。'],
     [129, '密码不能超过 128 个字符。'],
-  ])('counts Unicode characters when rejecting a %s-character password', async (length, message) => {
-    const { apiClient, view } = await renderForm();
-    await fillValidForm(view);
-    await fireEvent.changeText(view.getByLabelText('密码'), '😀'.repeat(length));
-    await fireEvent.changeText(view.getByLabelText('确认密码'), '😀'.repeat(length));
-    await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
-    expect(await view.findByText(message)).toBeTruthy();
-    expect(apiClient.register).not.toHaveBeenCalled();
-  });
+  ])(
+    'counts Unicode characters when rejecting a %s-character password',
+    async (length, message) => {
+      const { apiClient, view } = await renderForm();
+      await fillValidForm(view);
+      await fireEvent.changeText(view.getByLabelText('密码'), '😀'.repeat(length));
+      await fireEvent.changeText(view.getByLabelText('确认密码'), '😀'.repeat(length));
+      await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
+      expect(await view.findByText(message)).toBeTruthy();
+      expect(apiClient.register).not.toHaveBeenCalled();
+    },
+  );
 
   test('accepts 128 Unicode characters even when they occupy more UTF-16 code units', async () => {
     const { apiClient, view } = await renderForm();
@@ -146,24 +167,38 @@ describe('username registration form', () => {
     await fireEvent.changeText(view.getByLabelText('密码'), password);
     await fireEvent.changeText(view.getByLabelText('确认密码'), password);
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
-    await waitFor(() => expect(apiClient.register).toHaveBeenCalledWith(
-      { ...validValues, password, confirmPassword: password, platform: 'native' },
-      expect.any(AbortSignal),
-    ));
+    await waitFor(() =>
+      expect(apiClient.register).toHaveBeenCalledWith(
+        { ...validValues, password, confirmPassword: password, platform: 'native' },
+        expect.any(AbortSignal),
+      ),
+    );
   });
 
   test('accepts a Web access token while leaving refresh credentials in the HttpOnly cookie', async () => {
-    const apiClient = { register: jest.fn().mockResolvedValue({ code: 'REGISTRATION_ACCEPTED', accessToken: 'access' }) };
-    const { onAuthenticated, sessionTransport, view } = await renderForm({ apiClient, platform: 'web' });
+    const apiClient = {
+      register: jest
+        .fn()
+        .mockResolvedValue({ code: 'REGISTRATION_ACCEPTED', accessToken: 'access' }),
+    };
+    const { onAuthenticated, sessionTransport, view } = await renderForm({
+      apiClient,
+      platform: 'web',
+    });
     await fillValidForm(view);
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledTimes(1));
-    expect(apiClient.register).toHaveBeenCalledWith({ ...validValues, platform: 'web' }, expect.any(AbortSignal));
+    expect(apiClient.register).toHaveBeenCalledWith(
+      { ...validValues, platform: 'web' },
+      expect.any(AbortSignal),
+    );
     expect(sessionTransport.acceptIssuedSession).toHaveBeenCalledWith({ accessToken: 'access' });
   });
 
   test('does not publish a session or navigate when secure acceptance fails', async () => {
-    const sessionTransport = { acceptIssuedSession: jest.fn().mockRejectedValue(new Error('storage failure')) };
+    const sessionTransport = {
+      acceptIssuedSession: jest.fn().mockRejectedValue(new Error('storage failure')),
+    };
     const { onAuthenticated, sessionStateStore, view } = await renderForm({ sessionTransport });
     await fillValidForm(view);
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
@@ -174,11 +209,23 @@ describe('username registration form', () => {
 
   test('keeps the primary action stable and prevents duplicate submission while pending', async () => {
     let resolveRegistration!: (value: typeof issuedSession) => void;
-    const apiClient = { register: jest.fn(() => new Promise<typeof issuedSession>((resolve) => { resolveRegistration = resolve; })) };
+    const apiClient = {
+      register: jest.fn(
+        () =>
+          new Promise<typeof issuedSession>((resolve) => {
+            resolveRegistration = resolve;
+          }),
+      ),
+    };
     const { onAuthenticated, view } = await renderForm({ apiClient });
     await fillValidForm(view);
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));
-    await waitFor(() => expect(view.getByText('创建账户').parent?.props.accessibilityState).toEqual({ busy: true, disabled: true }));
+    await waitFor(() =>
+      expect(view.getByText('创建账户').parent?.props.accessibilityState).toEqual({
+        busy: true,
+        disabled: true,
+      }),
+    );
     await fireEvent.press(view.getByText('创建账户'));
     expect(apiClient.register).toHaveBeenCalledTimes(1);
     resolveRegistration(issuedSession);
@@ -186,10 +233,16 @@ describe('username registration form', () => {
   });
 
   test('shows duplicate usernames, safe field errors, and network failures without clearing the form', async () => {
-    const apiClient = { register: jest.fn()
-      .mockRejectedValueOnce({ status: 409, body: { error: { code: 'USERNAME_TAKEN' } } })
-      .mockRejectedValueOnce({ status: 400, body: { error: { details: [{ field: 'username' }] } } })
-      .mockRejectedValueOnce(new Error('network unavailable')) };
+    const apiClient = {
+      register: jest
+        .fn()
+        .mockRejectedValueOnce({ status: 409, body: { error: { code: 'USERNAME_TAKEN' } } })
+        .mockRejectedValueOnce({
+          status: 400,
+          body: { error: { details: [{ field: 'username' }] } },
+        })
+        .mockRejectedValueOnce(new Error('network unavailable')),
+    };
     const { view } = await renderForm({ apiClient });
     await fillValidForm(view);
     await fireEvent.press(view.getByRole('button', { name: '创建账户' }));

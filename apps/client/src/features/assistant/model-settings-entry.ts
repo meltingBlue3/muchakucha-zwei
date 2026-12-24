@@ -12,13 +12,16 @@ import { assistantPath } from './assistant-boundary';
 export function useModelSettingsEntry(householdId: string) {
   const router = useRouter();
   const window = useDesktop();
-  const open = useCallback((fromDialog = false) => {
-    const go = () => {
-      rememberRouteTrigger();
-      router.push(`${assistantPath(householdId)}/providers`);
-    };
-    if (fromDialog) requestAnimationFrame(go);
-    else go();
-  }, [router, householdId]);
+  const open = useCallback(
+    (fromDialog = false) => {
+      const go = () => {
+        rememberRouteTrigger();
+        router.push(`${assistantPath(householdId)}/providers`);
+      };
+      if (fromDialog) requestAnimationFrame(go);
+      else go();
+    },
+    [router, householdId],
+  );
   return { window, open };
 }

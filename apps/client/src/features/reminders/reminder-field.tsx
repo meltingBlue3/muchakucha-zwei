@@ -31,7 +31,15 @@ import { useReminderSettings } from './reminder-settings';
  * in the form, and whether it rings. Both belong only to them, and on a
  * recurring item to the whole series.
  */
-export function ReminderField({ kind, own, dateOnly, recurring, value, disabled = false, onChange }: {
+export function ReminderField({
+  kind,
+  own,
+  dateOnly,
+  recurring,
+  value,
+  disabled = false,
+  onChange,
+}: {
   kind: ReminderKind;
   /** For a task: whether the defaults apply to this person (assigned, or unassigned and theirs). */
   own: boolean;
@@ -46,16 +54,25 @@ export function ReminderField({ kind, own, dateOnly, recurring, value, disabled 
   const [hint, setHint] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const closeGuide = useCallback(() => setGuideOpen(false), []);
-  const guide = useMemo(() => guideOpen ? {
-    title: t('background.title'),
-    content: <BackgroundReminderGuide onClose={closeGuide} />,
-    onClose: closeGuide,
-  } : null, [closeGuide, guideOpen, t]);
+  const guide = useMemo(
+    () =>
+      guideOpen
+        ? {
+            title: t('background.title'),
+            content: <BackgroundReminderGuide onClose={closeGuide} />,
+            onClose: closeGuide,
+          }
+        : null,
+    [closeGuide, guideOpen, t],
+  );
   const inWindow = useWindowStep(guide);
   const context = { kind, own, dateOnly, defaults: settings };
   const choice = fitChoice(value, dateOnly);
   // Without a reminder there is nothing to ring; while the defaults load, there may be one.
-  const reminds = choice.mode === 'before' || (choice.mode === 'default' && (settings === null || defaultMinutes(kind, own, dateOnly, settings) !== null));
+  const reminds =
+    choice.mode === 'before' ||
+    (choice.mode === 'default' &&
+      (settings === null || defaultMinutes(kind, own, dateOnly, settings) !== null));
   const personal = recurring ? t('personalRecurring') : t('personal');
   return (
     <>
@@ -72,7 +89,11 @@ export function ReminderField({ kind, own, dateOnly, recurring, value, disabled 
           if (next === undefined) return;
           const updated = choiceFromValue(next, alarmValue(choice));
           onChange(updated);
-          const active = updated.mode === 'before' || (updated.mode === 'default' && settings !== null && defaultMinutes(kind, own, dateOnly, settings) !== null);
+          const active =
+            updated.mode === 'before' ||
+            (updated.mode === 'default' &&
+              settings !== null &&
+              defaultMinutes(kind, own, dateOnly, settings) !== null);
           if (active && claimBackgroundReminderHint()) setHint(true);
         }}
       >
@@ -81,7 +102,15 @@ export function ReminderField({ kind, own, dateOnly, recurring, value, disabled 
           <NotificationPermissionNotice />
         </View>
       </ChoiceField>
-      {hint && reminds ? <BackgroundReminderHint onOpen={() => { setHint(false); setGuideOpen(true); }} onDismiss={() => setHint(false)} /> : null}
+      {hint && reminds ? (
+        <BackgroundReminderHint
+          onOpen={() => {
+            setHint(false);
+            setGuideOpen(true);
+          }}
+          onDismiss={() => setHint(false)}
+        />
+      ) : null}
       {!inWindow ? guide?.content : null}
       {reminds ? (
         <ChoiceField
@@ -93,10 +122,14 @@ export function ReminderField({ kind, own, dateOnly, recurring, value, disabled 
           options={alarmOptions(settings)}
           value={[alarmValue(choice)]}
           disabled={disabled}
-          onChange={([next]) => { if (next !== undefined) onChange(choiceFromValue(choiceValue(choice), next)); }}
+          onChange={([next]) => {
+            if (next !== undefined) onChange(choiceFromValue(choiceValue(choice), next));
+          }}
         >
           <View style={{ paddingHorizontal: theme.spacing[2] }}>
-            <Text variant="bodySm">{alarmsSupported ? personal : personal + t('alarmFallback')}</Text>
+            <Text variant="bodySm">
+              {alarmsSupported ? personal : personal + t('alarmFallback')}
+            </Text>
           </View>
         </ChoiceField>
       ) : null}

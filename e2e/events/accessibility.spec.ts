@@ -6,11 +6,18 @@ import { loginUsernameFixture } from '../support/auth';
 
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://127.0.0.1:3000';
 const WEB_ORIGIN = process.env.WEB_ORIGIN ?? 'http://127.0.0.1:8081';
-const DATABASE_URL = process.env.DATABASE_URL ??
+const DATABASE_URL =
+  process.env.DATABASE_URL ??
   'postgresql://muchakucha_test:muchakucha_test_only@127.0.0.1:5432/muchakucha_test';
 const password = 'correct horse battery staple 2026';
 
-type Fixture = { accessToken: string; username: string; eventId: string; householdId: string; title: string };
+type Fixture = {
+  accessToken: string;
+  username: string;
+  eventId: string;
+  householdId: string;
+  title: string;
+};
 
 async function prepareFixture(): Promise<Fixture> {
   const username = `fixture-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
@@ -37,14 +44,14 @@ async function prepareFixture(): Promise<Fixture> {
     body: JSON.stringify({ username, password, platform: 'web' }),
   });
   expect(loggedIn.status).toBe(200);
-  const { accessToken } = await loggedIn.json() as { accessToken: string };
+  const { accessToken } = (await loggedIn.json()) as { accessToken: string };
   const household = await fetch(`${API_ORIGIN}/api/v1/households`, {
     method: 'POST',
     headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
     body: JSON.stringify({ name: '事件无障碍家庭' }),
   });
   expect(household.status).toBe(201);
-  const { id: householdId } = await household.json() as { id: string };
+  const { id: householdId } = (await household.json()) as { id: string };
   // The series starts today where the browser runs, at 17:00 there; a UTC date would be yesterday before 08:00 in Shanghai.
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 17);
@@ -57,11 +64,18 @@ async function prepareFixture(): Promise<Fixture> {
       title,
       startTime: start.toISOString(),
       endTime: new Date(start.getTime() + 60 * 60 * 1000).toISOString(),
-      recurrence: { freq: 'weekly', interval: 1, byWeekday: [start.getDay()], startsOn, count: 4, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      recurrence: {
+        freq: 'weekly',
+        interval: 1,
+        byWeekday: [start.getDay()],
+        startsOn,
+        count: 4,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
     }),
   });
   expect(event.status).toBe(201);
-  const { id: eventId } = await event.json() as { id: string };
+  const { id: eventId } = (await event.json()) as { id: string };
   return { accessToken, username, eventId, householdId, title };
 }
 
@@ -70,7 +84,8 @@ async function loginFixture(page: Page, username: string) {
 }
 
 /** Event windows and their steps are named regions in the wide side pane and dialogs on a phone. */
-const windowRole = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024 ? 'region' as const : 'dialog' as const;
+const windowRole = (page: Page) =>
+  (page.viewportSize()?.width ?? 0) >= 1024 ? ('region' as const) : ('dialog' as const);
 
 async function openCalendar(page: Page) {
   await page.getByRole('tab', { name: '日历', exact: true }).click();
@@ -85,7 +100,10 @@ async function openNewEvent(page: Page) {
 
 async function openCustomWeekly(page: Page) {
   await page.getByRole('button', { name: /^日程重复设置/ }).click();
-  await page.getByRole('dialog', { name: '重复', exact: true }).getByRole('radio', { name: '自定义…' }).click();
+  await page
+    .getByRole('dialog', { name: '重复', exact: true })
+    .getByRole('radio', { name: '自定义…' })
+    .click();
   const custom = page.getByRole('dialog', { name: '自定义重复', exact: true });
   await custom.getByRole('radio', { name: '周', exact: true }).click();
   return custom;
@@ -100,25 +118,41 @@ async function openEventDetail(page: Page, fixture: Fixture) {
 
 async function expectNoSeriousAxeViolations(page: Page) {
   await expect(page.getByRole('progressbar')).toHaveCount(0);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-  expect(results.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact ?? ''))).toEqual([]);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
+  ).toEqual([]);
 }
 
 test.describe('event recurrence accessibility', () => {
   let fixture: Fixture;
 
-  test.beforeAll(async () => { fixture = await prepareFixture(); });
+  test.beforeAll(async () => {
+    fixture = await prepareFixture();
+  });
 
-  test('has no serious axe violations on list, create, detail, and edit routes', async ({ page }) => {
+  test('has no serious axe violations on list, create, detail, and edit routes', async ({
+    page,
+  }) => {
     await loginFixture(page, fixture.username);
     await openCalendar(page);
     await expectNoSeriousAxeViolations(page);
     await page.getByRole('button', { name: '创建日程', exact: true }).click();
     await expectNoSeriousAxeViolations(page);
-    await page.getByRole('region', { name: '创建日程', exact: true }).getByRole('button', { name: '取消', exact: true }).click();
+    await page
+      .getByRole('region', { name: '创建日程', exact: true })
+      .getByRole('button', { name: '取消', exact: true })
+      .click();
     await openEventDetail(page, fixture);
     await expectNoSeriousAxeViolations(page);
-    await page.getByRole(windowRole(page), { name: '日程详情', exact: true }).getByRole('button', { name: '编辑日程', exact: true }).click();
+    await page
+      .getByRole(windowRole(page), { name: '日程详情', exact: true })
+      .getByRole('button', { name: '编辑日程', exact: true })
+      .click();
     await expect(page.getByRole(windowRole(page), { name: '编辑日程', exact: true })).toBeVisible();
     await expectNoSeriousAxeViolations(page);
   });
@@ -152,9 +186,13 @@ test.describe('event recurrence accessibility', () => {
     await openNewEvent(page);
     const custom = await openCustomWeekly(page);
     await expect(custom.getByRole('checkbox')).toHaveCount(7);
-    const selectedLabel = await custom.getByRole('checkbox').evaluateAll((nodes) =>
-      nodes.find((node) => node.getAttribute('aria-checked') === 'true')?.getAttribute('aria-label'),
-    );
+    const selectedLabel = await custom
+      .getByRole('checkbox')
+      .evaluateAll((nodes) =>
+        nodes
+          .find((node) => node.getAttribute('aria-checked') === 'true')
+          ?.getAttribute('aria-label'),
+      );
     expect(selectedLabel).toBeTruthy();
     await custom.getByLabel(selectedLabel!).click();
     await custom.getByRole('button', { name: '完成', exact: true }).click();
@@ -162,12 +200,16 @@ test.describe('event recurrence accessibility', () => {
     await expect(custom).toBeVisible();
   });
 
-  test('card deletion scope stays in one window and Escape returns to the card', async ({ page }) => {
+  test('card deletion scope stays in one window and Escape returns to the card', async ({
+    page,
+  }) => {
     // The 「⋯」 card menu belongs to the phone's event list; the wide calendar opens events in its side pane.
     await page.setViewportSize({ width: 390, height: 844 });
     await loginFixture(page, fixture.username);
     await page.goto(`/households/${fixture.householdId}/events`);
-    const more = page.getByRole('button', { name: `更多操作：日程：${fixture.title}`, exact: true }).first();
+    const more = page
+      .getByRole('button', { name: `更多操作：日程：${fixture.title}`, exact: true })
+      .first();
     await more.click();
     await page.getByRole('menuitem', { name: `删除日程：${fixture.title}`, exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '删除日程', exact: true });
@@ -183,16 +225,28 @@ test.describe('event recurrence accessibility', () => {
     await expect(more).toBeFocused();
   });
 
-  test('remains usable at 200% zoom without horizontal overflow or inert weekday chips', async ({ page }) => {
+  test('remains usable at 200% zoom without horizontal overflow or inert weekday chips', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await loginFixture(page, fixture.username);
     await openNewEvent(page);
     const custom = await openCustomWeekly(page);
-    await page.evaluate(() => { document.documentElement.style.zoom = '2'; });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    const uncheckedLabel = await custom.getByRole('checkbox').evaluateAll((nodes) =>
-      nodes.find((node) => node.getAttribute('aria-checked') !== 'true')?.getAttribute('aria-label'),
-    );
+    await page.evaluate(() => {
+      document.documentElement.style.zoom = '2';
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    const uncheckedLabel = await custom
+      .getByRole('checkbox')
+      .evaluateAll((nodes) =>
+        nodes
+          .find((node) => node.getAttribute('aria-checked') !== 'true')
+          ?.getAttribute('aria-label'),
+      );
     const weekday = custom.getByLabel(uncheckedLabel!);
     await expect(weekday).toBeVisible();
     const before = await weekday.getAttribute('aria-checked');

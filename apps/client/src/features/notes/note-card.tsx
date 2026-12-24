@@ -36,13 +36,21 @@ interface NoteCardProps {
  * when it changed, how far its checklist is ticked, who wrote it and, without
  * a checklist, how it begins. A search that matched the body shows where.
  */
-export function NoteCard({ note, snippet = null, author, onPress, onTogglePin, onDelete, selected = false }: NoteCardProps) {
+export function NoteCard({
+  note,
+  snippet = null,
+  author,
+  onPress,
+  onTogglePin,
+  onDelete,
+  selected = false,
+}: NoteCardProps) {
   const { t } = useTranslation(['notes', 'common']);
   const desktop = useDesktop();
   const body = note.body ?? '';
   const progress = useMemo(() => checklistProgress(body), [body]);
   // A checklist's progress already says what it is.
-  const excerpt = useMemo(() => progress === null ? markdownExcerpt(body) : '', [body, progress]);
+  const excerpt = useMemo(() => (progress === null ? markdownExcerpt(body) : ''), [body, progress]);
   const pinned = note.pinnedAt !== null;
   const subject = t('card', { title: note.title });
   const details = [
@@ -50,10 +58,30 @@ export function NoteCard({ note, snippet = null, author, onPress, onTogglePin, o
     ...(progress ? [t('progress', { done: progress.done, total: progress.total })] : []),
     ...(note.labels.length > 0 ? [note.labels.map(labelName).join('、')] : []),
   ];
-  const accessibilityLabel = details.reduce((name, value) => t('common:nameValue', { name, value }), subject);
+  const accessibilityLabel = details.reduce(
+    (name, value) => t('common:nameValue', { name, value }),
+    subject,
+  );
   const actions: CardAction[] = [
-    ...(onTogglePin ? [{ label: t(pinned ? 'unpin' : 'pin'), icon: pinned ? PinOff : Pin, accessibilityLabel: t(pinned ? 'unpinCard' : 'pinCard', { title: note.title }), onPress: onTogglePin }] : []),
-    ...(onDelete ? [{ kind: 'delete' as const, accessibilityLabel: t('deleteCard', { title: note.title }), onPress: onDelete }] : []),
+    ...(onTogglePin
+      ? [
+          {
+            label: t(pinned ? 'unpin' : 'pin'),
+            icon: pinned ? PinOff : Pin,
+            accessibilityLabel: t(pinned ? 'unpinCard' : 'pinCard', { title: note.title }),
+            onPress: onTogglePin,
+          },
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            kind: 'delete' as const,
+            accessibilityLabel: t('deleteCard', { title: note.title }),
+            onPress: onDelete,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -65,20 +93,44 @@ export function NoteCard({ note, snippet = null, author, onPress, onTogglePin, o
       trailing={<CardActionsMenu subject={subject} actions={actions} />}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing[2] }}>
-        <Text variant={desktop ? 'bodySm' : 'body'} color="ink" numberOfLines={1} style={{ flexShrink: 1 }}>{note.title}</Text>
-        {note.labels.length > 0 ? <View style={{ flexShrink: 0, maxWidth: '45%' }}><LabelTags labels={note.labels} /></View> : null}
+        <Text
+          variant={desktop ? 'bodySm' : 'body'}
+          color="ink"
+          numberOfLines={1}
+          style={{ flexShrink: 1 }}
+        >
+          {note.title}
+        </Text>
+        {note.labels.length > 0 ? (
+          <View style={{ flexShrink: 0, maxWidth: '45%' }}>
+            <LabelTags labels={note.labels} />
+          </View>
+        ) : null}
       </View>
       <View style={{ marginTop: theme.spacing[1] / 2 }}>
         {snippet ? (
           <Text variant="meta" color="inkMuted" testID="note-snippet">
             {snippet.before}
-            <Text variant="meta" color="ink" style={{ fontWeight: theme.typography.label.fontWeight }}>{snippet.match}</Text>
+            <Text
+              variant="meta"
+              color="ink"
+              style={{ fontWeight: theme.typography.label.fontWeight }}
+            >
+              {snippet.match}
+            </Text>
             {snippet.after}
           </Text>
         ) : (
           <Text variant="meta" color="inkMuted" numberOfLines={desktop ? 2 : 1}>
-            <Text variant="time" color="inkFaint">{formatDate(new Date(note.updatedAt))}</Text>
-            {progress ? <>{SEPARATOR}<Text variant="time" color="inkMuted">{`${progress.done}/${progress.total}`}</Text></> : null}
+            <Text variant="time" color="inkFaint">
+              {formatDate(new Date(note.updatedAt))}
+            </Text>
+            {progress ? (
+              <>
+                {SEPARATOR}
+                <Text variant="time" color="inkMuted">{`${progress.done}/${progress.total}`}</Text>
+              </>
+            ) : null}
             {author ? `${SEPARATOR}${author}` : null}
             {excerpt ? `${SEPARATOR}${excerpt}` : null}
           </Text>

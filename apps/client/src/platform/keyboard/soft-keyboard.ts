@@ -7,7 +7,10 @@ export function useSoftKeyboardShown(): boolean {
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setShown(true));
     const hide = Keyboard.addListener('keyboardDidHide', () => setShown(false));
-    return () => { show.remove(); hide.remove(); };
+    return () => {
+      show.remove();
+      hide.remove();
+    };
   }, []);
   return shown;
 }

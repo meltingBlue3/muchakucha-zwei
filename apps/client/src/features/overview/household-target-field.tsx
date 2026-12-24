@@ -19,7 +19,8 @@ import { useHouseholdMarks } from '../households/household-marks';
  */
 export function carryToHousehold(field: string, value: unknown): unknown {
   if (field === 'labels') return undefined;
-  if (field === 'form' && typeof value === 'object' && value !== null && 'assigneeIds' in value) return { ...value, assigneeIds: [] };
+  if (field === 'form' && typeof value === 'object' && value !== null && 'assigneeIds' in value)
+    return { ...value, assigneeIds: [] };
   return value;
 }
 
@@ -29,7 +30,13 @@ export function carryToHousehold(field: string, value: unknown): unknown {
  * menu over the form. Choosing another moves the draft there and reopens the
  * form for it.
  */
-export function HouseholdTargetField({ householdId, resource }: { householdId: string; resource: 'tasks' | 'events' | 'notes' }) {
+export function HouseholdTargetField({
+  householdId,
+  resource,
+}: {
+  householdId: string;
+  resource: 'tasks' | 'events' | 'notes';
+}) {
   const { t } = useTranslation('overview');
   const router = useRouter();
   const workspace = useWorkspaceStore();
@@ -38,13 +45,17 @@ export function HouseholdTargetField({ householdId, resource }: { householdId: s
   const [open, setOpen] = useState(false);
   const trigger = useRef<View>(null);
   const close = useCallback(() => setOpen(false), []);
-  const name = households.find(h => h.id === householdId)?.name ?? '';
+  const name = households.find((h) => h.id === householdId)?.name ?? '';
   const mark = marks.get(householdId);
 
   const choose = (next: string) => {
     close();
     if (next === householdId) return;
-    workspace.move(`draft:${householdId}:${resource}:new:`, `draft:${next}:${resource}:new:`, carryToHousehold);
+    workspace.move(
+      `draft:${householdId}:${resource}:new:`,
+      `draft:${next}:${resource}:new:`,
+      carryToHousehold,
+    );
     router.setParams({ id: next, overview: '1' });
   };
 
@@ -62,12 +73,23 @@ export function HouseholdTargetField({ householdId, resource }: { householdId: s
         expanded={open}
         style={{ flexShrink: 1 }}
         {...(mark ? { icon: () => <HouseholdSeal {...mark} /> } : {})}
-        trailingIcon={(color) => <ChevronDown size={theme.controlSizes.icon - 6} color={color} strokeWidth={theme.controlSizes.iconStroke} />}
+        trailingIcon={(color) => (
+          <ChevronDown
+            size={theme.controlSizes.icon - 6}
+            color={color}
+            strokeWidth={theme.controlSizes.iconStroke}
+          />
+        )}
         onPress={() => setOpen(true)}
       />
       {open ? (
-        <AnchoredMenu label={t('chooseHousehold')} role="radiogroup" trigger={trigger} onClose={close}>
-          {households.map(household => {
+        <AnchoredMenu
+          label={t('chooseHousehold')}
+          role="radiogroup"
+          trigger={trigger}
+          onClose={close}
+        >
+          {households.map((household) => {
             const option = marks.get(household.id);
             return (
               <MenuItem

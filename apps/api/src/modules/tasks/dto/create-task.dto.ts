@@ -1,6 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsArray, IsIn, IsOptional, IsString, IsUUID, Length, MaxLength, ValidateNested } from 'class-validator';
+import {
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { LabelResponseDto } from '../../labels/dto/create-label.dto.js';
 import { RecurrenceDto, RecurrenceResponseDto } from '../../recurrence/dto/recurrence.dto.js';
 import { ReminderChoiceDto } from '../../reminders/dto/reminder.dto.js';
@@ -35,13 +44,19 @@ export class CreateTaskDto {
   @IsIn(TASK_PRIORITIES)
   priority?: TaskPriority;
 
-  @ApiPropertyOptional({ description: '负责人成员 ID 列表（每个 ID 必须是当前家庭成员）', type: [String] })
+  @ApiPropertyOptional({
+    description: '负责人成员 ID 列表（每个 ID 必须是当前家庭成员）',
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })
   assigneeIds?: string[];
 
-  @ApiPropertyOptional({ description: '本家庭的标签；重复任务的每一次都带上这些标签', type: [String] })
+  @ApiPropertyOptional({
+    description: '本家庭的标签；重复任务的每一次都带上这些标签',
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsUUID('4', { each: true })
@@ -58,7 +73,10 @@ export class CreateTaskDto {
   @Type(() => RecurrenceDto)
   recurrence?: RecurrenceDto;
 
-  @ApiPropertyOptional({ description: '创建者自己的提醒；省略即跟随个人设置', type: () => ReminderChoiceDto })
+  @ApiPropertyOptional({
+    description: '创建者自己的提醒；省略即跟随个人设置',
+    type: () => ReminderChoiceDto,
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => ReminderChoiceDto)
@@ -76,7 +94,8 @@ export class TaskResponseDto {
   @ApiProperty({ nullable: true }) dueDate!: string | null;
   @ApiProperty({ nullable: true }) recurrenceRuleId!: string | null;
   @ApiProperty({ nullable: true }) occurrenceDate!: string | null;
-  @ApiProperty({ type: () => RecurrenceResponseDto, nullable: true }) recurrence!: RecurrenceResponseDto | null;
+  @ApiProperty({ type: () => RecurrenceResponseDto, nullable: true })
+  recurrence!: RecurrenceResponseDto | null;
   @ApiProperty() createdBy!: string;
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
@@ -84,7 +103,10 @@ export class TaskResponseDto {
   @ApiProperty({ type: [LabelResponseDto] })
   labels!: LabelResponseDto[];
 
-  @ApiProperty({ type: () => ReminderChoiceDto, description: 'Your own reminder; a recurring occurrence reports its series.' })
+  @ApiProperty({
+    type: () => ReminderChoiceDto,
+    description: 'Your own reminder; a recurring occurrence reports its series.',
+  })
   myReminder!: ReminderChoiceDto;
 }
 

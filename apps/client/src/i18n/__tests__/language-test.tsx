@@ -18,8 +18,14 @@ const mockLocales = getLocales as unknown as jest.Mock<Array<{ languageCode: str
 function languageAtStart(systemLanguages: string[], storedChoice?: string): string {
   let language = '';
   jest.isolateModules(() => {
-    (jest.requireMock('expo-localization') as { getLocales: jest.Mock }).getLocales.mockReturnValue(systemLanguages.map(languageCode => ({ languageCode })));
-    if (storedChoice !== undefined) void (jest.requireMock('expo-secure-store') as typeof SecureStore).setItemAsync(STORAGE_KEY, storedChoice);
+    (jest.requireMock('expo-localization') as { getLocales: jest.Mock }).getLocales.mockReturnValue(
+      systemLanguages.map((languageCode) => ({ languageCode })),
+    );
+    if (storedChoice !== undefined)
+      void (jest.requireMock('expo-secure-store') as typeof SecureStore).setItemAsync(
+        STORAGE_KEY,
+        storedChoice,
+      );
     language = (require('..') as typeof import('..')).currentLanguage();
   });
   return language;
@@ -27,12 +33,18 @@ function languageAtStart(systemLanguages: string[], storedChoice?: string): stri
 
 afterEach(async () => {
   mockLocales.mockImplementation(() => [{ languageCode: 'en' }]);
-  await act(async () => { setLanguageChoice('system'); });
+  await act(async () => {
+    setLanguageChoice('system');
+  });
 });
 
 test('the system language is the first one the interface is written in, and Chinese when none is', () => {
   expect(systemLanguage()).toBe('zh');
-  mockLocales.mockImplementation(() => [{ languageCode: 'en' }, { languageCode: 'ja' }, { languageCode: 'zh' }]);
+  mockLocales.mockImplementation(() => [
+    { languageCode: 'en' },
+    { languageCode: 'ja' },
+    { languageCode: 'zh' },
+  ]);
   expect(systemLanguage()).toBe('ja');
 });
 
@@ -68,9 +80,15 @@ test('dates read in the interface language', () => {
 });
 
 test('a screen already on show changes language when the device setting does', async () => {
-  const view = await render(<MuchakuchaThemeProvider><HouseholdNavigation householdId="family" active="today" /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <HouseholdNavigation householdId="family" active="today" />
+    </MuchakuchaThemeProvider>,
+  );
   expect(view.getByRole('tab', { name: '日历' })).toBeTruthy();
-  await act(async () => { setLanguageChoice('ja'); });
+  await act(async () => {
+    setLanguageChoice('ja');
+  });
   expect(view.getByRole('tab', { name: 'カレンダー' })).toBeTruthy();
   expect(view.queryByRole('tab', { name: '日历' })).toBeNull();
   expect(view.getByLabelText('家族のメインナビゲーション')).toBeTruthy();
@@ -79,7 +97,11 @@ test('a screen already on show changes language when the device setting does', a
 test('the Japanese weekly suggestion fills the draft with the displayed request', async () => {
   setLanguageChoice('ja');
   const onPick = jest.fn();
-  const view = await render(<MuchakuchaThemeProvider><PromptSuggestions disabled={false} onPick={onPick} /></MuchakuchaThemeProvider>);
+  const view = await render(
+    <MuchakuchaThemeProvider>
+      <PromptSuggestions disabled={false} onPick={onPick} />
+    </MuchakuchaThemeProvider>,
+  );
   const prompt = '今週の予定と、準備しておくことを教えて';
   await fireEvent.press(view.getByRole('button', { name: prompt }));
   expect(onPick).toHaveBeenCalledWith(prompt);

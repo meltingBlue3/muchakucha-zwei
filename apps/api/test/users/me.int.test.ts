@@ -8,7 +8,10 @@ import { createApplication } from '../../src/main.js';
 import { getTestDatabaseUrl, resetDatabase } from '../reset-database.js';
 
 const accessSecret = 'test-only-access-secret-that-is-longer-than-thirty-two-bytes';
-const jwt = new JwtService({ secret: accessSecret, signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 } });
+const jwt = new JwtService({
+  secret: accessSecret,
+  signOptions: { algorithm: 'HS256', expiresIn: 15 * 60 },
+});
 
 interface MemberFixture {
   accessToken: string;
@@ -57,15 +60,18 @@ async function me(
   method: 'GET' | 'PATCH' = 'GET',
   body?: Record<string, unknown>,
 ) {
-  return app.getHttpAdapter().getInstance().inject({
-    method,
-    url: '/api/v1/users/me',
-    headers: {
-      authorization: `Bearer ${accessToken}`,
-      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
-    },
-    ...(body === undefined ? {} : { payload: body }),
-  });
+  return app
+    .getHttpAdapter()
+    .getInstance()
+    .inject({
+      method,
+      url: '/api/v1/users/me',
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { payload: body }),
+    });
 }
 
 beforeAll(async () => {
@@ -142,7 +148,10 @@ describe('current-user API contract', () => {
       me(memberB.accessToken, 'PATCH', { displayName: 'Shared name' }),
     ]);
     expect(responses.map(({ statusCode }) => statusCode)).toEqual([200, 200]);
-    expect(responses.map((response) => response.json().displayName)).toEqual(['Shared name', 'Shared name']);
+    expect(responses.map((response) => response.json().displayName)).toEqual([
+      'Shared name',
+      'Shared name',
+    ]);
   });
 
   test('rejects blank display names and unexpected mass-assignment fields', async () => {
@@ -153,7 +162,9 @@ describe('current-user API contract', () => {
       username: 'takeover',
       role: 'admin',
     });
-    expect([blank.statusCode, tooLong.statusCode, massAssignment.statusCode]).toEqual([400, 400, 400]);
+    expect([blank.statusCode, tooLong.statusCode, massAssignment.statusCode]).toEqual([
+      400, 400, 400,
+    ]);
   });
 
   test('rejects cross-account targeting even when a foreign user id is supplied', async () => {

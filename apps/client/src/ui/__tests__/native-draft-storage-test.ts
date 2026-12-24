@@ -6,12 +6,24 @@ jest.mock('expo-file-system', () => {
     Paths: { document: 'private-documents' },
     File: class {
       private readonly path: string;
-      constructor(...parts: string[]) { this.path = parts.join('/'); }
-      get exists() { return files.has(this.path); }
-      create() { files.set(this.path, ''); }
-      write(value: string) { files.set(this.path, value); }
-      textSync() { return files.get(this.path)!; }
-      delete() { files.delete(this.path); }
+      constructor(...parts: string[]) {
+        this.path = parts.join('/');
+      }
+      get exists() {
+        return files.has(this.path);
+      }
+      create() {
+        files.set(this.path, '');
+      }
+      write(value: string) {
+        files.set(this.path, value);
+      }
+      textSync() {
+        return files.get(this.path)!;
+      }
+      delete() {
+        files.delete(this.path);
+      }
     },
   };
 });

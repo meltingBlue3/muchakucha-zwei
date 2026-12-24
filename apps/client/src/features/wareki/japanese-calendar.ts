@@ -2,7 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { formatEraYear, holidayOn, shortHolidayName } from '@muchakucha/wareki';
 
 import { useTranslation } from '../../i18n';
-import { readJapaneseCalendarChoice, writeJapaneseCalendarChoice } from '../../platform/preferences/japanese-calendar';
+import {
+  readJapaneseCalendarChoice,
+  writeJapaneseCalendarChoice,
+} from '../../platform/preferences/japanese-calendar';
 import { solarDateOf } from '../lunar/lunar-calendar';
 
 /** Null until the person chooses on this device. */
@@ -11,18 +14,23 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function notify() {
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!hydrated) {
     hydrated = true;
-    void readJapaneseCalendarChoice().then(stored => {
-      if (stored !== null && stored !== choice) { choice = stored; notify(); }
+    void readJapaneseCalendarChoice().then((stored) => {
+      if (stored !== null && stored !== choice) {
+        choice = stored;
+        notify();
+      }
     });
   }
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /**
@@ -32,7 +40,11 @@ function subscribe(listener: () => void) {
  */
 export function useJapaneseCalendar(): boolean {
   const { i18n } = useTranslation();
-  const chosen = useSyncExternalStore(subscribe, () => choice, () => choice);
+  const chosen = useSyncExternalStore(
+    subscribe,
+    () => choice,
+    () => choice,
+  );
   return chosen ?? i18n.language === 'ja';
 }
 

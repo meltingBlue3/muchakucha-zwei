@@ -34,17 +34,10 @@ export default function NewHouseholdRoute() {
   const [entering, setEntering] = useState(false);
   const [enterError, setEnterError] = useState(false);
   const [successHouseholdId, setSuccessHouseholdId] = useState<string | null>(null);
-  const {
-    clearErrors,
-    control,
-    formState,
-    getFieldState,
-    getValues,
-    handleSubmit,
-    setError,
-  } = useForm<HouseholdFormValues>({
-    defaultValues: { name: '' },
-  });
+  const { clearErrors, control, formState, getFieldState, getValues, handleSubmit, setError } =
+    useForm<HouseholdFormValues>({
+      defaultValues: { name: '' },
+    });
   const { errors, isSubmitting, submitCount } = formState;
 
   const validateName = (): boolean => {
@@ -62,7 +55,7 @@ export default function NewHouseholdRoute() {
     setEntering(true);
     setEnterError(false);
     try {
-      if (!await refreshHouseholds(successHouseholdId)) {
+      if (!(await refreshHouseholds(successHouseholdId))) {
         setEnterError(true);
         return;
       }
@@ -102,10 +95,22 @@ export default function NewHouseholdRoute() {
 
   if (successHouseholdId !== null) {
     return (
-      <RouteWindow title={t('create')} resource="households" busy={isSubmitting || entering} exitAllowed={exitAllowed} fallback={<AppShell title={t('navigation:family')}><Text>{t('familyIntro')}</Text></AppShell>}>
+      <RouteWindow
+        title={t('create')}
+        resource="households"
+        busy={isSubmitting || entering}
+        exitAllowed={exitAllowed}
+        fallback={
+          <AppShell title={t('navigation:family')}>
+            <Text>{t('familyIntro')}</Text>
+          </AppShell>
+        }
+      >
         <Stack gap={6}>
           <Stack gap={2}>
-            <Text variant="label" color="success">{t('createdReady')}</Text>
+            <Text variant="label" color="success">
+              {t('createdReady')}
+            </Text>
             <Heading>{t('createdTitle')}</Heading>
           </Stack>
           <Stack accessibilityLiveRegion="polite" accessibilityRole={'status' as never} gap={1}>
@@ -124,7 +129,17 @@ export default function NewHouseholdRoute() {
   }
 
   return (
-    <RouteWindow title={t('create')} resource="households" busy={isSubmitting || entering} exitAllowed={exitAllowed} fallback={<AppShell title={t('navigation:family')}><Text>{t('familyIntro')}</Text></AppShell>}>
+    <RouteWindow
+      title={t('create')}
+      resource="households"
+      busy={isSubmitting || entering}
+      exitAllowed={exitAllowed}
+      fallback={
+        <AppShell title={t('navigation:family')}>
+          <Text>{t('familyIntro')}</Text>
+        </AppShell>
+      }
+    >
       <Stack gap={6}>
         <Stack gap={2}>
           <Text>{t('createIntro')}</Text>
@@ -140,17 +155,22 @@ export default function NewHouseholdRoute() {
               autoCapitalize="words"
               autoComplete="off"
               disabled={isSubmitting}
-              {...(errors.name?.message === undefined ? {} : { error: t('nameLength', { min: NAME_MIN, max: NAME_MAX }) })}
+              {...(errors.name?.message === undefined
+                ? {}
+                : { error: t('nameLength', { min: NAME_MIN, max: NAME_MAX }) })}
               label={t('name')}
               submitAttempt={submitCount}
               hint={t('nameHint')}
               placeholder={t('namePlaceholder')}
               returnKeyType="done"
-              onSubmitEditing={() => { if (!isSubmitting) void submit(); }}
+              onSubmitEditing={() => {
+                if (!isSubmitting) void submit();
+              }}
               onBlur={() => {
                 onBlur();
                 // An empty name is reported only on submit.
-                if (getValues('name').trim() !== '' || getFieldState('name').error !== undefined) validateName();
+                if (getValues('name').trim() !== '' || getFieldState('name').error !== undefined)
+                  validateName();
               }}
               onChangeText={(text) => {
                 onChange(text);

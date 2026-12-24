@@ -128,14 +128,16 @@ test.describe('tasks and today view accessibility', () => {
           id: householdId,
           name: '无障碍任务组',
           ownerMembershipId,
-          members: [{
-            membershipId: ownerMembershipId,
-            userId: ownerId,
-            displayName: '无障碍主人',
-            username: ownerUsername,
-            role: 'OWNER',
-            isCurrentUser: true,
-          }],
+          members: [
+            {
+              membershipId: ownerMembershipId,
+              userId: ownerId,
+              displayName: '无障碍主人',
+              username: ownerUsername,
+              role: 'OWNER',
+              isCurrentUser: true,
+            },
+          ],
         }),
       }),
     );
@@ -145,13 +147,15 @@ test.describe('tasks and today view accessibility', () => {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify([{
-          id: householdId,
-          name: '无障碍任务组',
-          role: 'OWNER',
-          memberCount: 1,
-          ownerMembershipId,
-        }]),
+        body: JSON.stringify([
+          {
+            id: householdId,
+            name: '无障碍任务组',
+            role: 'OWNER',
+            memberCount: 1,
+            ownerMembershipId,
+          },
+        ]),
       }),
     );
 
@@ -169,21 +173,25 @@ test.describe('tasks and today view accessibility', () => {
     );
 
     // Events list (empty for today view)
-    await context.route(`**/api/v1/households/${encodeURIComponent(householdId)}/events?startDate=*&endDate=*`, (route: any) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ events: [], total: 0 }),
-      }),
+    await context.route(
+      `**/api/v1/households/${encodeURIComponent(householdId)}/events?startDate=*&endDate=*`,
+      (route: any) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ events: [], total: 0 }),
+        }),
     );
 
     // Tasks list
-    await context.route(`**/api/v1/households/${encodeURIComponent(householdId)}/tasks`, (route: any) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ tasks: [], total: 0 }),
-      }),
+    await context.route(
+      `**/api/v1/households/${encodeURIComponent(householdId)}/tasks`,
+      (route: any) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ tasks: [], total: 0 }),
+        }),
     );
   }
 

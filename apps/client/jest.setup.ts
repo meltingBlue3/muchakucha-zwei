@@ -23,9 +23,7 @@ jest.mock('expo-secure-store', () => {
   const requireNativePlatform = (): void => {
     const currentPlatform = getCurrentPlatform();
     if (currentPlatform.OS === 'web') {
-      throw new Error(
-        'SecureStore is unavailable on Web; Web sessions must use HttpOnly cookies.',
-      );
+      throw new Error('SecureStore is unavailable on Web; Web sessions must use HttpOnly cookies.');
     }
   };
 
@@ -62,9 +60,7 @@ jest.mock('expo-secure-store', () => {
       requireValidKey(key);
       return storedSecrets.get(key) ?? null;
     }),
-    isAvailableAsync: jest.fn(
-      async (): Promise<boolean> => getCurrentPlatform().OS !== 'web',
-    ),
+    isAvailableAsync: jest.fn(async (): Promise<boolean> => getCurrentPlatform().OS !== 'web'),
     setItemAsync: jest.fn(async (key: string, value: string): Promise<void> => {
       requireNativePlatform();
       requireValidKey(key);
@@ -79,15 +75,31 @@ jest.mock('expo-secure-store', () => {
 jest.mock('expo-audio', () => ({
   AudioQuality: { MIN: 0, LOW: 32, MEDIUM: 64, HIGH: 96, MAX: 127 },
   IOSOutputFormat: { MPEG4AAC: 'aac ', LINEARPCM: 'lpcm' },
-  getRecordingPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true, status: 'undetermined', expires: 'never' })),
-  requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true, status: 'undetermined', expires: 'never' })),
+  getRecordingPermissionsAsync: jest.fn(async () => ({
+    granted: false,
+    canAskAgain: true,
+    status: 'undetermined',
+    expires: 'never',
+  })),
+  requestRecordingPermissionsAsync: jest.fn(async () => ({
+    granted: false,
+    canAskAgain: true,
+    status: 'undetermined',
+    expires: 'never',
+  })),
   setAudioModeAsync: jest.fn(async () => undefined),
   useAudioRecorder: jest.fn(() => ({
     uri: null,
     prepareToRecordAsync: jest.fn(async () => undefined),
     record: jest.fn(),
     stop: jest.fn(async () => undefined),
-    getStatus: jest.fn(() => ({ canRecord: false, isRecording: false, durationMillis: 0, mediaServicesDidReset: false, url: null })),
+    getStatus: jest.fn(() => ({
+      canRecord: false,
+      isRecording: false,
+      durationMillis: 0,
+      mediaServicesDidReset: false,
+      url: null,
+    })),
   })),
 }));
 
@@ -109,25 +121,39 @@ jest.mock('./src/platform/reminders/local-notifications', () => {
       permission = { granted: true, status: 'granted', canAskAgain: true, expires: 'never' };
       lastResponse = null;
     },
-    __setPermission: (next: { granted: boolean; status: string; canAskAgain: boolean }): void => { permission = { ...next, expires: 'never' }; },
-    __respond: (response: unknown): void => { for (const listener of responseListeners) listener(response); },
-    __setLastResponse: (response: unknown): void => { lastResponse = response; },
+    __setPermission: (next: { granted: boolean; status: string; canAskAgain: boolean }): void => {
+      permission = { ...next, expires: 'never' };
+    },
+    __respond: (response: unknown): void => {
+      for (const listener of responseListeners) listener(response);
+    },
+    __setLastResponse: (response: unknown): void => {
+      lastResponse = response;
+    },
     setNotificationHandler: (): void => undefined,
     setNotificationChannelAsync: async (): Promise<null> => null,
     getPermissionsAsync: async () => permission,
     requestPermissionsAsync: async () => permission,
     getAllScheduledNotificationsAsync: async () => [...scheduled.values()],
-    scheduleNotificationAsync: async (request: { identifier: string; content: unknown; trigger: unknown }) => {
+    scheduleNotificationAsync: async (request: {
+      identifier: string;
+      content: unknown;
+      trigger: unknown;
+    }) => {
       scheduled.set(request.identifier, request);
       return request.identifier;
     },
-    cancelScheduledNotificationAsync: async (identifier: string) => { scheduled.delete(identifier); },
+    cancelScheduledNotificationAsync: async (identifier: string) => {
+      scheduled.delete(identifier);
+    },
     addNotificationResponseReceivedListener: (listener: (mockResponse: unknown) => void) => {
       responseListeners.add(listener);
       return { remove: () => responseListeners.delete(listener) };
     },
     getLastNotificationResponseAsync: async () => lastResponse,
-    clearLastNotificationResponseAsync: async () => { lastResponse = null; },
+    clearLastNotificationResponseAsync: async () => {
+      lastResponse = null;
+    },
   };
 });
 
@@ -169,16 +195,18 @@ Object.defineProperty(globalThis, 'fetch', {
 
 Object.defineProperty(window, 'matchMedia', {
   configurable: true,
-  value: jest.fn((query: string): MediaQueryList => ({
-    addEventListener: jest.fn(),
-    addListener: jest.fn(),
-    dispatchEvent: jest.fn(() => true),
-    matches: mediaPreferences.get(query) ?? false,
-    media: query,
-    onchange: null,
-    removeEventListener: jest.fn(),
-    removeListener: jest.fn(),
-  })),
+  value: jest.fn(
+    (query: string): MediaQueryList => ({
+      addEventListener: jest.fn(),
+      addListener: jest.fn(),
+      dispatchEvent: jest.fn(() => true),
+      matches: mediaPreferences.get(query) ?? false,
+      media: query,
+      onchange: null,
+      removeEventListener: jest.fn(),
+      removeListener: jest.fn(),
+    }),
+  ),
   writable: true,
 });
 

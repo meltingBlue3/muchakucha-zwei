@@ -12,7 +12,10 @@ async function mockApi(page: Page, authenticated: boolean) {
       status = authenticated ? 200 : 401;
       body = authenticated ? { accessToken: 'ui-only-token' } : { error: { code: 'UNAUTHORIZED' } };
     } else if (path.endsWith('/users/me')) {
-      body = route.request().method() === 'PATCH' ? { ...user, ...route.request().postDataJSON() } : user;
+      body =
+        route.request().method() === 'PATCH'
+          ? { ...user, ...route.request().postDataJSON() }
+          : user;
     } else if (path.endsWith('/invitations/inbox')) {
       body = { invitations: [] };
     } else if (path.endsWith('/households')) {
@@ -26,14 +29,24 @@ async function mockApi(page: Page, authenticated: boolean) {
 }
 
 async function checkLayout(page: Page) {
-  const overflow = await page.evaluate(() => [...document.querySelectorAll('input, button, [role="button"], [role="heading"]')]
-    .some((element) => { const r = element.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }));
+  const overflow = await page.evaluate(() =>
+    [...document.querySelectorAll('input, button, [role="button"], [role="heading"]')].some(
+      (element) => {
+        const r = element.getBoundingClientRect();
+        return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1);
+      },
+    ),
+  );
   expect(overflow).toBe(false);
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 }
 
-test('mobile sign-up keeps password controls inline and preserves the invitation destination', async ({ page }) => {
+test('mobile sign-up keeps password controls inline and preserves the invitation destination', async ({
+  page,
+}) => {
   await mockApi(page, false);
   await page.goto('/login?intended=%2Finbox');
   await page.getByRole('link', { name: '创建账户', exact: true }).click();
@@ -67,8 +80,13 @@ test('no-household onboarding offers both routes and profile access', async ({ p
   await expect(page.getByRole('heading', { name: '个人资料' })).toBeVisible();
 });
 
-test('Japanese sign-up validates in Japanese and keeps the invitation destination', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 320, height: 844 } });
+test('Japanese sign-up validates in Japanese and keeps the invitation destination', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    locale: 'ja-JP',
+    viewport: { width: 320, height: 844 },
+  });
   try {
     const page = await context.newPage();
     await mockApi(page, false);
@@ -108,16 +126,24 @@ test('the interface language is chosen per device and survives a reload', async 
 
   await page.reload();
   await expect(page.getByRole('heading', { name: '設定', exact: true })).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: '言語' }).getByRole('radio', { name: '日本語' })).toBeChecked();
+  await expect(
+    page.getByRole('radiogroup', { name: '言語' }).getByRole('radio', { name: '日本語' }),
+  ).toBeChecked();
   // Following the system again forgets the choice.
-  await page.getByRole('radiogroup', { name: '言語' }).getByRole('radio', { name: 'システムに合わせる' }).click();
+  await page
+    .getByRole('radiogroup', { name: '言語' })
+    .getByRole('radio', { name: 'システムに合わせる' })
+    .click();
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
 });
 
 test('a browser set to Japanese opens in Japanese', async ({ browser }) => {
-  const context = await browser.newContext({ locale: 'ja-JP', viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({
+    locale: 'ja-JP',
+    viewport: { width: 390, height: 844 },
+  });
   const page = await context.newPage();
   await mockApi(page, true);
   await page.goto('/profile');
@@ -148,7 +174,9 @@ test('profile only enables saving changed input and announces success', async ({
   await expect(save).toBeDisabled();
 });
 
-test('blur validation leaves focus where the pointer sent it; only a submit moves it', async ({ page }) => {
+test('blur validation leaves focus where the pointer sent it; only a submit moves it', async ({
+  page,
+}) => {
   await mockApi(page, false);
   await page.goto('/register');
   await page.getByRole('heading', { name: '创建你的账户' }).waitFor();
@@ -186,7 +214,9 @@ test('authentication layouts fit small phones and desktop', async ({ page }) => 
 });
 
 for (const width of [320, 390, 1440]) {
-  test(`account menu and profile dialog preserve focus and layout at ${width}px`, async ({ page }) => {
+  test(`account menu and profile dialog preserve focus and layout at ${width}px`, async ({
+    page,
+  }) => {
     await mockApi(page, true);
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/household-handoff');
@@ -212,10 +242,19 @@ for (const width of [320, 390, 1440]) {
       // Without a household there is no sidebar to return to one: 我的家庭 leads to creating or joining one.
       await expect(navigation.getByRole('link', { name: '我的家庭', exact: true })).toBeVisible();
       // The column keeps its width in the middle of the room beside the navigation.
-      const heading = (await page.getByRole('heading', { name: '个人资料', exact: true }).boundingBox())!;
+      const heading = (await page
+        .getByRole('heading', { name: '个人资料', exact: true })
+        .boundingBox())!;
       const nav = (await navigation.boundingBox())!;
-      const workspace = (await page.getByTestId('desktop-workspace').filter({ has: navigation }).boundingBox())!;
-      expect(Math.abs((heading.x - (nav.x + nav.width)) - (workspace.x + workspace.width - (heading.x + 640)))).toBeLessThanOrEqual(2);
+      const workspace = (await page
+        .getByTestId('desktop-workspace')
+        .filter({ has: navigation })
+        .boundingBox())!;
+      expect(
+        Math.abs(
+          heading.x - (nav.x + nav.width) - (workspace.x + workspace.width - (heading.x + 640)),
+        ),
+      ).toBeLessThanOrEqual(2);
       // The nickname reads as text until 编辑 turns its row into a field.
       await expect(page.getByLabel('昵称', { exact: true })).toHaveCount(0);
       const edit = page.getByRole('button', { name: '编辑昵称', exact: true });
@@ -230,7 +269,9 @@ for (const width of [320, 390, 1440]) {
       const button = (await save.boundingBox())!;
       expect(button.width).toBeLessThan(field.width / 3);
       expect(button.x).toBeGreaterThan(field.x + field.width);
-      expect(Math.abs(button.y + button.height / 2 - (field.y + field.height / 2))).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(button.y + button.height / 2 - (field.y + field.height / 2)),
+      ).toBeLessThanOrEqual(1);
       // Escape leaves the row unchanged.
       await nickname.fill('不保存的昵称');
       await page.keyboard.press('Escape');
@@ -258,7 +299,10 @@ for (const width of [320, 390, 1440]) {
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', { name: '关闭个人资料' })).toBeFocused();
     // Keyboard focus draws the vermilion ring (the global :focus-visible rule).
-    await expect(dialog.getByRole('button', { name: '关闭个人资料' })).toHaveCSS('outline-color', 'rgb(194, 56, 28)');
+    await expect(dialog.getByRole('button', { name: '关闭个人资料' })).toHaveCSS(
+      'outline-color',
+      'rgb(194, 56, 28)',
+    );
     await checkLayout(page);
     await page.screenshot({ path: `test-results/account-dialog-profile-${width}.png` });
     await dialog.getByLabel('昵称', { exact: true }).fill('新的昵称');
@@ -278,7 +322,9 @@ for (const width of [320, 390, 1440]) {
 }
 
 for (const width of [320, 390, 1440]) {
-  test(`设置 is reached from the account menu and applies each change at once at ${width}px`, async ({ page }) => {
+  test(`设置 is reached from the account menu and applies each change at once at ${width}px`, async ({
+    page,
+  }) => {
     await mockApi(page, true);
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/household-handoff');
@@ -286,21 +332,36 @@ for (const width of [320, 390, 1440]) {
     await page.getByRole('menuitem', { name: '设置', exact: true }).click();
     await expect(page).toHaveURL(/\/settings$/);
     await expect(page.getByRole('heading', { name: '设置', exact: true })).toBeVisible();
-    if (width >= 1024) await expect(page.getByRole('navigation', { name: '个人中心导航' }).getByRole('link', { name: '设置', exact: true })).toHaveAttribute('aria-current', 'page');
+    if (width >= 1024)
+      await expect(
+        page
+          .getByRole('navigation', { name: '个人中心导航' })
+          .getByRole('link', { name: '设置', exact: true }),
+      ).toHaveAttribute('aria-current', 'page');
     else await expect(page.getByRole('button', { name: '返回', exact: true })).toBeVisible();
     const lunar = page.getByRole('switch', { name: '显示农历', exact: true });
     const shown = await lunar.isChecked();
     await lunar.click();
     await expect(lunar).toBeChecked({ checked: !shown });
-    await expect(page.getByRole('switch', { name: '显示日本的祝日与和历', exact: true })).not.toBeChecked();
+    await expect(
+      page.getByRole('switch', { name: '显示日本的祝日与和历', exact: true }),
+    ).not.toBeChecked();
     await checkLayout(page);
     await page.screenshot({ path: `test-results/account-settings-${width}.png`, fullPage: true });
     // Japanese is the longer of the two; it still fits the narrowest phone.
-    await page.getByRole('radiogroup', { name: '语言' }).getByRole('radio', { name: '日本語', exact: true }).click();
+    await page
+      .getByRole('radiogroup', { name: '语言' })
+      .getByRole('radio', { name: '日本語', exact: true })
+      .click();
     await expect(page.getByRole('heading', { name: '設定', exact: true })).toBeVisible();
-    await expect(page.getByRole('switch', { name: '旧暦を表示', exact: true })).toBeChecked({ checked: !shown });
+    await expect(page.getByRole('switch', { name: '旧暦を表示', exact: true })).toBeChecked({
+      checked: !shown,
+    });
     await checkLayout(page);
-    await page.screenshot({ path: `test-results/account-settings-ja-${width}.png`, fullPage: true });
+    await page.screenshot({
+      path: `test-results/account-settings-ja-${width}.png`,
+      fullPage: true,
+    });
     await page.getByRole('button', { name: 'マイページ', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: '設定', exact: true })).toBeVisible();
   });
@@ -319,21 +380,29 @@ test('logout answers sit side by side on a 360px phone', async ({ page }) => {
   expect(confirm.x).toBeGreaterThan(cancel.x + cancel.width);
 });
 
-test('logout dialog cancels, retains failed sessions, and only exits after confirmation', async ({ page }) => {
+test('logout dialog cancels, retains failed sessions, and only exits after confirmation', async ({
+  page,
+}) => {
   await mockApi(page, true);
   let logoutCalls = 0;
   let finishLogout: (() => void) | undefined;
   await page.route('**/api/v1/auth/logout', async (route) => {
     logoutCalls++;
-    if (logoutCalls === 1) await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+    if (logoutCalls === 1)
+      await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
     else {
-      await new Promise<void>((resolve) => { finishLogout = resolve; });
+      await new Promise<void>((resolve) => {
+        finishLogout = resolve;
+      });
       await route.fulfill({ status: 204 });
     }
   });
   await page.goto('/household-handoff');
   const trigger = page.getByRole('button', { name: '个人中心', exact: true });
-  const open = async () => { await trigger.click(); await page.getByRole('menuitem', { name: '退出登录' }).click(); };
+  const open = async () => {
+    await trigger.click();
+    await page.getByRole('menuitem', { name: '退出登录' }).click();
+  };
   await open();
   const dialog = page.getByRole('dialog', { name: '退出登录', exact: true });
   await expect(dialog.getByRole('button', { name: '关闭退出登录' })).toBeFocused();

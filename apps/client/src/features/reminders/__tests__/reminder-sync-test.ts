@@ -16,7 +16,9 @@ let mockPushProvider: 'expo' | 'web';
 jest.mock('../../../platform/reminders/reminder-push', () => ({
   getReminderPushToken: () => mockGetReminderPushToken(),
   pushRegistrationEnabled: true,
-  get reminderPushProvider() { return mockPushProvider; },
+  get reminderPushProvider() {
+    return mockPushProvider;
+  },
 }));
 jest.mock('../../auth/session-runtime', () => ({
   sessionApiClient: {
@@ -26,7 +28,9 @@ jest.mock('../../auth/session-runtime', () => ({
   },
   sessionTransport: { getAccessToken: () => Promise.resolve(mockToken) },
 }));
-jest.mock('../../households/household-context', () => ({ useHouseholdContext: () => ({ households: [] }) }));
+jest.mock('../../households/household-context', () => ({
+  useHouseholdContext: () => ({ households: [] }),
+}));
 
 const notifications = Notifications as typeof Notifications & {
   __setPermission(next: { granted: boolean; status: string; canAskAgain: boolean }): void;
@@ -34,13 +38,23 @@ const notifications = Notifications as typeof Notifications & {
 
 function upcoming(key: string, title: string, at: string): UpcomingReminderDto {
   return {
-    key, kind: 'task', householdId: 'h1', householdName: '小林之家', itemId: key.split(':')[1] ?? null, occurrenceDate: null,
-    title, at, dateOnly: false, fireAt: at, location: null, alarm: false,
+    key,
+    kind: 'task',
+    householdId: 'h1',
+    householdName: '小林之家',
+    itemId: key.split(':')[1] ?? null,
+    occurrenceDate: null,
+    title,
+    at,
+    dateOnly: false,
+    fireAt: at,
+    location: null,
+    alarm: false,
   };
 }
 
 async function scheduled() {
-  return (await Notifications.getAllScheduledNotificationsAsync()).map(request => ({
+  return (await Notifications.getAllScheduledNotificationsAsync()).map((request) => ({
     title: request.content.title,
     date: (request.trigger as { date: Date }).date.toISOString(),
     url: (request.content.data as { url: string }).url,
@@ -58,26 +72,38 @@ beforeEach(() => {
 
 test('schedules what the server lists and later drops what it no longer lists', async () => {
   const at = new Date(Date.now() + 3_600_000).toISOString();
-  mockListUpcomingReminders.mockResolvedValueOnce({ reminders: [upcoming('task:a', '交水费', at), upcoming('task:b', '取快递', at)] });
+  mockListUpcomingReminders.mockResolvedValueOnce({
+    reminders: [upcoming('task:a', '交水费', at), upcoming('task:b', '取快递', at)],
+  });
   await syncReminders();
   expect(mockListUpcomingReminders).toHaveBeenCalledWith('access-token', expect.any(String));
-  expect((await scheduled()).map(item => item.title).sort()).toEqual(['交水费', '取快递']);
+  expect((await scheduled()).map((item) => item.title).sort()).toEqual(['交水费', '取快递']);
 
-  mockListUpcomingReminders.mockResolvedValueOnce({ reminders: [upcoming('task:b', '取快递', at)] });
+  mockListUpcomingReminders.mockResolvedValueOnce({
+    reminders: [upcoming('task:b', '取快递', at)],
+  });
   await syncReminders();
   expect(await scheduled()).toEqual([{ title: '取快递', date: at, url: '/households/h1/tasks/b' }]);
 });
 
 test('leaves notifications alone that are not reminders', async () => {
-  await Notifications.scheduleNotificationAsync({ identifier: 'other', content: { title: '别的' }, trigger: null });
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'other',
+    content: { title: '别的' },
+    trigger: null,
+  });
   mockListUpcomingReminders.mockResolvedValueOnce({ reminders: [] });
   await syncReminders();
-  expect((await Notifications.getAllScheduledNotificationsAsync()).map(request => request.identifier)).toEqual(['other']);
+  expect(
+    (await Notifications.getAllScheduledNotificationsAsync()).map((request) => request.identifier),
+  ).toEqual(['other']);
 });
 
 test('switches from local reminders to server push after successful registration', async () => {
   const at = new Date(Date.now() + 3_600_000).toISOString();
-  mockListUpcomingReminders.mockResolvedValueOnce({ reminders: [upcoming('task:a', '交水费', at)] });
+  mockListUpcomingReminders.mockResolvedValueOnce({
+    reminders: [upcoming('task:a', '交水费', at)],
+  });
   await syncReminders();
   expect(await scheduled()).toHaveLength(1);
 
@@ -85,7 +111,11 @@ test('switches from local reminders to server push after successful registration
   mockRegisterReminderPush.mockResolvedValue({ active: true });
   await syncReminders();
   expect(mockRegisterReminderPush).toHaveBeenCalledWith('access-token', {
-    token: 'ExpoPushToken[device]', provider: 'expo', timeZone: expect.any(String), language: 'zh', localAlarms: false,
+    token: 'ExpoPushToken[device]',
+    provider: 'expo',
+    timeZone: expect.any(String),
+    language: 'zh',
+    localAlarms: false,
   });
   expect(await scheduled()).toEqual([]);
   expect(mockListUpcomingReminders).toHaveBeenCalledTimes(1);
@@ -101,7 +131,11 @@ test('registers a Web endpoint with its subscription keys', async () => {
   mockRegisterReminderPush.mockResolvedValue({ active: true });
   await syncReminders();
   expect(mockRegisterReminderPush).toHaveBeenCalledWith('access-token', {
-    ...subscription, provider: 'web', timeZone: expect.any(String), language: 'zh', localAlarms: false,
+    ...subscription,
+    provider: 'web',
+    timeZone: expect.any(String),
+    language: 'zh',
+    localAlarms: false,
   });
   expect(mockListUpcomingReminders).not.toHaveBeenCalled();
 });
@@ -128,30 +162,37 @@ test('without permission or a session it neither asks the server nor schedules',
 
 test('a failed request keeps the reminders already scheduled', async () => {
   const at = new Date(Date.now() + 3_600_000).toISOString();
-  mockListUpcomingReminders.mockResolvedValueOnce({ reminders: [upcoming('task:a', '交水费', at)] });
+  mockListUpcomingReminders.mockResolvedValueOnce({
+    reminders: [upcoming('task:a', '交水费', at)],
+  });
   await syncReminders();
   mockListUpcomingReminders.mockRejectedValueOnce(new Error('offline'));
   await syncReminders();
-  expect((await scheduled()).map(item => item.title)).toEqual(['交水费']);
+  expect((await scheduled()).map((item) => item.title)).toEqual(['交水费']);
 });
 
 test('a request during a run is served by one more run, not a parallel one', async () => {
   const at = new Date(Date.now() + 3_600_000).toISOString();
   let release: (value: { reminders: UpcomingReminderDto[] }) => void = () => undefined;
   mockListUpcomingReminders
-    .mockImplementationOnce(() => new Promise(resolve => { release = resolve; }))
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+    )
     .mockResolvedValueOnce({ reminders: [upcoming('task:b', '取快递', at)] });
   const first = syncReminders();
   const second = syncReminders();
   const third = syncReminders();
   // The first run reaches the server only after reading the permission and token.
-  while (mockListUpcomingReminders.mock.calls.length === 0) await new Promise(resolve => setTimeout(resolve, 0));
+  while (mockListUpcomingReminders.mock.calls.length === 0)
+    await new Promise((resolve) => setTimeout(resolve, 0));
   release({ reminders: [upcoming('task:a', '交水费', at)] });
   await Promise.all([first, second, third]);
   expect(mockListUpcomingReminders).toHaveBeenCalledTimes(2);
-  expect((await scheduled()).map(item => item.title)).toEqual(['取快递']);
+  expect((await scheduled()).map((item) => item.title)).toEqual(['取快递']);
 });
-
 
 test('changing the interface language replaces scheduled reminders with translated bodies', async () => {
   const at = new Date('2030-06-15T18:00:00').toISOString();
@@ -164,11 +205,15 @@ test('changing the interface language replaces scheduled reminders with translat
     const [before] = await Notifications.getAllScheduledNotificationsAsync();
     expect(before?.content.body).toBe('今天 18:00 到期');
 
-    await act(async () => { setLanguageChoice('ja'); });
+    await act(async () => {
+      setLanguageChoice('ja');
+    });
     await waitFor(async () => {
       const scheduled = await Notifications.getAllScheduledNotificationsAsync();
       expect(scheduled).toHaveLength(1);
-      expect(scheduled[0]).toMatchObject({ content: { title: '交水费', body: '今日 18:00 が期限' } });
+      expect(scheduled[0]).toMatchObject({
+        content: { title: '交水费', body: '今日 18:00 が期限' },
+      });
       expect(scheduled[0]?.identifier).not.toBe(before?.identifier);
     });
   } finally {

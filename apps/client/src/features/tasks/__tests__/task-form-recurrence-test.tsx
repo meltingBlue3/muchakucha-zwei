@@ -5,9 +5,19 @@ import { MuchakuchaThemeProvider } from '../../../ui/primitives';
 import { TaskForm } from '../task-form';
 
 jest.mock('../../../ui/date-field', () => ({
-  DateField: ({ accessibilityLabel, onChange, value }: { accessibilityLabel?: string; onChange(value: string): void; value: string }) => {
+  DateField: ({
+    accessibilityLabel,
+    onChange,
+    value,
+  }: {
+    accessibilityLabel?: string;
+    onChange(value: string): void;
+    value: string;
+  }) => {
     const { TextInput } = require('react-native') as typeof import('react-native');
-    return <TextInput accessibilityLabel={accessibilityLabel} onChangeText={onChange} value={value} />;
+    return (
+      <TextInput accessibilityLabel={accessibilityLabel} onChangeText={onChange} value={value} />
+    );
   },
 }));
 
@@ -28,14 +38,23 @@ describe('task form recurrence integration', () => {
     await fireEvent.changeText(view.getByLabelText('任务标题'), '普通任务');
     await fireEvent.press(view.getByLabelText('保存'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit).toHaveBeenCalledWith(expect.not.objectContaining({ recurrence: expect.anything() }), { contentChanged: true });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.not.objectContaining({ recurrence: expect.anything() }),
+      { contentChanged: true },
+    );
   });
 
   test('a one-off task can carry a due time', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+        <TaskForm
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="创建"
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.changeText(view.getByLabelText('任务标题'), '交水费');
@@ -50,7 +69,13 @@ describe('task form recurrence integration', () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+        <TaskForm
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="创建"
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.changeText(view.getByLabelText('任务标题'), '取快递');
@@ -66,7 +91,13 @@ describe('task form recurrence integration', () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+        <TaskForm
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="创建"
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.changeText(view.getByLabelText('任务标题'), '周会材料');
@@ -77,14 +108,25 @@ describe('task form recurrence integration', () => {
     await fireEvent.press(view.getByLabelText('创建'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     // 2030-10-03 is a Thursday: the weekly day moves with the first day.
-    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({ freq: 'weekly', byWeekday: [4], startsOn: '2030-10-03', startTimeLocal: '12:00' });
+    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({
+      freq: 'weekly',
+      byWeekday: [4],
+      startsOn: '2030-10-03',
+      startTimeLocal: '12:00',
+    });
   });
 
   test('a preset repeat takes its time from the due row', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+        <TaskForm
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="创建"
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.changeText(view.getByLabelText('任务标题'), '倒垃圾');
@@ -93,16 +135,43 @@ describe('task form recurrence integration', () => {
     await fireEvent.changeText(view.getByLabelText('每次的截止时间'), '20:30');
     await fireEvent.press(view.getByLabelText('创建'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({ freq: 'daily', startTimeLocal: '20:30' });
+    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({
+      freq: 'daily',
+      startTimeLocal: '20:30',
+    });
   });
 
   test('editing keeps an existing due time', async () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const dueDate = new Date('2030-10-01T12:00:00').toISOString();
-    const initial = { id: 't', householdId: 'h', title: '交水费', description: null, status: 'pending', priority: 'medium', assigneeIds: [], dueDate, recurrenceRuleId: null, occurrenceDate: null, recurrence: null, createdBy: 'u', createdAt: dueDate, updatedAt: dueDate, labels: [], myReminder: { mode: 'default', minutesBefore: null } } as TaskResponseDto;
+    const initial = {
+      id: 't',
+      householdId: 'h',
+      title: '交水费',
+      description: null,
+      status: 'pending',
+      priority: 'medium',
+      assigneeIds: [],
+      dueDate,
+      recurrenceRuleId: null,
+      occurrenceDate: null,
+      recurrence: null,
+      createdBy: 'u',
+      createdAt: dueDate,
+      updatedAt: dueDate,
+      labels: [],
+      myReminder: { mode: 'default', minutesBefore: null },
+    } as TaskResponseDto;
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm initial={initial} isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="保存" />
+        <TaskForm
+          initial={initial}
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="保存"
+        />
       </MuchakuchaThemeProvider>,
     );
     expect(view.getByLabelText('截止时间').props.value).toBe('12:00');
@@ -115,7 +184,13 @@ describe('task form recurrence integration', () => {
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     const view = await render(
       <MuchakuchaThemeProvider>
-        <TaskForm isSubmitting={false} members={[]} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+        <TaskForm
+          isSubmitting={false}
+          members={[]}
+          onCancel={jest.fn()}
+          onSubmit={onSubmit}
+          submitLabel="创建"
+        />
       </MuchakuchaThemeProvider>,
     );
     await fireEvent.changeText(view.getByLabelText('任务标题'), '浇花');
@@ -129,7 +204,12 @@ describe('task form recurrence integration', () => {
     await fireEvent.press(view.getByLabelText('创建'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     // 2030-10-01 is a Tuesday: the weekly default follows the chosen start.
-    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({ freq: 'weekly', byWeekday: [2], startsOn: '2030-10-01', startTimeLocal: '12:00' });
+    expect(onSubmit.mock.calls[0][0].recurrence).toMatchObject({
+      freq: 'weekly',
+      byWeekday: [2],
+      startsOn: '2030-10-01',
+      startTimeLocal: '12:00',
+    });
   });
 
   test('submits a selected recurrence and restores a cancelled occurrence', async () => {

@@ -49,10 +49,7 @@ async function prepareAccount(seed: string): Promise<{ username: string; accessT
   }
 }
 
-async function createHousehold(
-  accessToken: string,
-  name: string,
-): Promise<string> {
+async function createHousehold(accessToken: string, name: string): Promise<string> {
   const response = await fetch(`${API_ORIGIN}/api/v1/households`, {
     method: 'POST',
     headers: {
@@ -81,7 +78,13 @@ test('lists restores switches and explains access loss', async ({ page, request 
   });
   expect(listResponse.status()).toBe(200);
   const listBody = await listResponse.json();
-  const items = listBody as Array<{ id: string; name: string; role: string; memberCount: number; ownerMembershipId: string }>;
+  const items = listBody as Array<{
+    id: string;
+    name: string;
+    role: string;
+    memberCount: number;
+    ownerMembershipId: string;
+  }>;
   expect(items).toHaveLength(2);
   const ids = items.map((h) => h.id);
   expect(ids).toContain(householdA);

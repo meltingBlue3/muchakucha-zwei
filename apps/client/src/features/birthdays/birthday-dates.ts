@@ -1,4 +1,9 @@
-import type { CreateEventDto, EventResponseDto, RecurrenceResponseDto, ReminderChoiceDto } from '@muchakucha/api-client';
+import type {
+  CreateEventDto,
+  EventResponseDto,
+  RecurrenceResponseDto,
+  ReminderChoiceDto,
+} from '@muchakucha/api-client';
 import { formatLunarDate, formatLunarMonthDay, fromLunar, toLunar } from '@muchakucha/lunar';
 
 import { currentLanguage, i18n } from '../../i18n';
@@ -19,7 +24,14 @@ export interface BirthdayDraft {
   alsoOther: boolean;
 }
 
-export const EMPTY_BIRTHDAY: BirthdayDraft = { name: '', calendar: 'lunar', month: 0, day: 0, birthYearText: '', alsoOther: false };
+export const EMPTY_BIRTHDAY: BirthdayDraft = {
+  name: '',
+  calendar: 'lunar',
+  month: 0,
+  day: 0,
+  birthYearText: '',
+  alsoOther: false,
+};
 
 export const BIRTH_YEAR_MIN = 1900;
 export const NAME_MAX = 40;
@@ -41,7 +53,9 @@ export function solarMonthDays(month: number): number {
 
 /** 3月2日 or 农历十月十五. */
 export function formatBirthdayDate(calendar: BirthdayCalendar, month: number, day: number): string {
-  return calendar === 'lunar' ? formatLunarDate(month, day, false, currentLanguage()) : i18n.t('dates:monthDay', { month, day });
+  return calendar === 'lunar'
+    ? formatLunarDate(month, day, false, currentLanguage())
+    : i18n.t('dates:monthDay', { month, day });
 }
 
 export function birthYearOf(draft: BirthdayDraft): number | null {
@@ -55,7 +69,8 @@ export function validateBirthday(draft: BirthdayDraft, todayIso: string): Birthd
   if (draft.month === 0 || draft.day === 0) errors.date = true;
   if (draft.birthYearText !== '') {
     const year = birthYearOf(draft);
-    if (year === null || year < BIRTH_YEAR_MIN || year > Number(todayIso.slice(0, 4))) errors.birthYear = true;
+    if (year === null || year < BIRTH_YEAR_MIN || year > Number(todayIso.slice(0, 4)))
+      errors.birthYear = true;
   }
   return errors;
 }
@@ -64,7 +79,11 @@ export function validateBirthday(draft: BirthdayDraft, todayIso: string): Birthd
 export function nextSolarBirthday(month: number, day: number, fromIso: string): string {
   const year = Number(fromIso.slice(0, 4));
   for (const candidateYear of [year, year + 1]) {
-    const candidate = isoOf(candidateYear, month, month === 2 && day === 29 && !isLeapYear(candidateYear) ? 28 : day);
+    const candidate = isoOf(
+      candidateYear,
+      month,
+      month === 2 && day === 29 && !isLeapYear(candidateYear) ? 28 : day,
+    );
     if (candidate >= fromIso) return candidate;
   }
   return isoOf(year + 1, month, day);
@@ -83,8 +102,15 @@ function solarSeriesStart(month: number, day: number, todayIso: string): string 
 }
 
 /** The next date of a birthday on or after today. */
-export function nextBirthday(calendar: BirthdayCalendar, month: number, day: number, todayIso: string): string | null {
-  return calendar === 'lunar' ? nextLunarDate(todayIso, { month, day }) : nextSolarBirthday(month, day, todayIso);
+export function nextBirthday(
+  calendar: BirthdayCalendar,
+  month: number,
+  day: number,
+  todayIso: string,
+): string | null {
+  return calendar === 'lunar'
+    ? nextLunarDate(todayIso, { month, day })
+    : nextSolarBirthday(month, day, todayIso);
 }
 
 /** The same birth date in the other calendar, worked out from the year of birth. */
@@ -104,17 +130,37 @@ export function otherBirthday(draft: BirthdayDraft): OtherBirthday | null {
   if (draft.calendar === 'lunar') {
     const solar = fromLunar({ year, month: draft.month, day: draft.day, leap: false });
     if (solar === null) return null;
-    return { calendar: 'solar', month: solar.month, day: solar.day, year: solar.year, birthDate: i18n.t('birthdays:form.otherBirthDate.solar', { date: i18n.t('dates:full', { year: solar.year, month: solar.month, day: solar.day }) }) };
+    return {
+      calendar: 'solar',
+      month: solar.month,
+      day: solar.day,
+      year: solar.year,
+      birthDate: i18n.t('birthdays:form.otherBirthDate.solar', {
+        date: i18n.t('dates:full', { year: solar.year, month: solar.month, day: solar.day }),
+      }),
+    };
   }
   if (draft.day > new Date(Date.UTC(year, draft.month, 0)).getUTCDate()) return null;
   const lunar = toLunar(solarDateOf(isoOf(year, draft.month, draft.day)));
   if (lunar === null) return null;
   // Someone born in a leap month keeps the ordinary month's date each year.
-  return { calendar: 'lunar', month: lunar.month, day: lunar.day, year: lunar.year, birthDate: i18n.t('birthdays:form.otherBirthDate.lunar', { year: lunar.year, date: formatLunarMonthDay(lunar.month, lunar.day, lunar.leap, currentLanguage()) }) };
+  return {
+    calendar: 'lunar',
+    month: lunar.month,
+    day: lunar.day,
+    year: lunar.year,
+    birthDate: i18n.t('birthdays:form.otherBirthDate.lunar', {
+      year: lunar.year,
+      date: formatLunarMonthDay(lunar.month, lunar.day, lunar.leap, currentLanguage()),
+    }),
+  };
 }
 
 /** Age at a birthday on `dateIso`, counting lunar years for a lunar birthday; null without a year of birth. */
-export function ageOn(recurrence: Pick<RecurrenceResponseDto, 'occasion' | 'birthYear' | 'lunar'> | null | undefined, dateIso: string): number | null {
+export function ageOn(
+  recurrence: Pick<RecurrenceResponseDto, 'occasion' | 'birthYear' | 'lunar'> | null | undefined,
+  dateIso: string,
+): number | null {
   if (recurrence?.occasion !== 'birthday' || recurrence.birthYear == null) return null;
   const year = recurrence.lunar ? toLunar(solarDateOf(dateIso))?.year : Number(dateIso.slice(0, 4));
   if (year === undefined) return null;
@@ -123,17 +169,28 @@ export function ageOn(recurrence: Pick<RecurrenceResponseDto, 'occasion' | 'birt
 }
 
 /** 十月十五 for a lunar birthday, 11月18日 for a Gregorian one. */
-export function birthdayDateOf(recurrence: Pick<RecurrenceResponseDto, 'lunar' | 'startsOn'>): string {
-  if (recurrence.lunar) return formatLunarDate(recurrence.lunar.month, recurrence.lunar.day, false, currentLanguage());
-  return i18n.t('dates:monthDay', { month: Number(recurrence.startsOn.slice(5, 7)), day: Number(recurrence.startsOn.slice(8, 10)) });
+export function birthdayDateOf(
+  recurrence: Pick<RecurrenceResponseDto, 'lunar' | 'startsOn'>,
+): string {
+  if (recurrence.lunar)
+    return formatLunarDate(recurrence.lunar.month, recurrence.lunar.day, false, currentLanguage());
+  return i18n.t('dates:monthDay', {
+    month: Number(recurrence.startsOn.slice(5, 7)),
+    day: Number(recurrence.startsOn.slice(8, 10)),
+  });
 }
 
 /** 农历十月十五 · 58 岁 on an occurrence of a birthday series; null for any other event. */
-export function birthdayNote(event: Pick<EventResponseDto, 'recurrence' | 'occurrenceDate'>): string | null {
+export function birthdayNote(
+  event: Pick<EventResponseDto, 'recurrence' | 'occurrenceDate'>,
+): string | null {
   const recurrence = event.recurrence;
   if (recurrence?.occasion !== 'birthday') return null;
   const age = event.occurrenceDate ? ageOn(recurrence, event.occurrenceDate) : null;
-  const parts = [recurrence.lunar ? birthdayDateOf(recurrence) : null, age === null ? null : i18n.t('birthdays:age', { age })].filter((part): part is string => part !== null);
+  const parts = [
+    recurrence.lunar ? birthdayDateOf(recurrence) : null,
+    age === null ? null : i18n.t('birthdays:age', { age }),
+  ].filter((part): part is string => part !== null);
   return parts.length ? parts.join(' · ') : null;
 }
 
@@ -143,11 +200,27 @@ export function birthdayNote(event: Pick<EventResponseDto, 'recurrence' | 'occur
  * birthday, and is theirs to change afterwards like any other title.
  */
 function titleFor(name: string, calendar: BirthdayCalendar): string {
-  return i18n.t(calendar === 'lunar' ? 'birthdays:eventTitle.lunar' : 'birthdays:eventTitle.solar', { name: name.trim() });
+  return i18n.t(
+    calendar === 'lunar' ? 'birthdays:eventTitle.lunar' : 'birthdays:eventTitle.solar',
+    { name: name.trim() },
+  );
 }
 
-function eventFor(name: string, calendar: BirthdayCalendar, month: number, day: number, birthYear: number | null, todayIso: string, timezone: string, myReminder: ReminderChoiceDto | undefined, labelIds: string[] | undefined): CreateEventDto | null {
-  const startsOn = calendar === 'lunar' ? nextLunarDate(todayIso, { month, day }) : solarSeriesStart(month, day, todayIso);
+function eventFor(
+  name: string,
+  calendar: BirthdayCalendar,
+  month: number,
+  day: number,
+  birthYear: number | null,
+  todayIso: string,
+  timezone: string,
+  myReminder: ReminderChoiceDto | undefined,
+  labelIds: string[] | undefined,
+): CreateEventDto | null {
+  const startsOn =
+    calendar === 'lunar'
+      ? nextLunarDate(todayIso, { month, day })
+      : solarSeriesStart(month, day, todayIso);
   if (startsOn === null) return null;
   // An all-day event, as the event form sends one: local midnight to the end of the day.
   const start = new Date(`${startsOn}T00:00:00`);
@@ -176,10 +249,39 @@ function eventFor(name: string, calendar: BirthdayCalendar, month: number, day: 
  * other calendar the year of birth is its own: a 腊月 birthday is lunar 1968
  * and Gregorian 1969.
  */
-export function birthdayEvents(draft: BirthdayDraft, todayIso: string, timezone: string, myReminder?: ReminderChoiceDto, labelIds?: string[]): CreateEventDto[] {
+export function birthdayEvents(
+  draft: BirthdayDraft,
+  todayIso: string,
+  timezone: string,
+  myReminder?: ReminderChoiceDto,
+  labelIds?: string[],
+): CreateEventDto[] {
   const birthYear = birthYearOf(draft);
-  const first = eventFor(draft.name, draft.calendar, draft.month, draft.day, birthYear, todayIso, timezone, myReminder, labelIds);
+  const first = eventFor(
+    draft.name,
+    draft.calendar,
+    draft.month,
+    draft.day,
+    birthYear,
+    todayIso,
+    timezone,
+    myReminder,
+    labelIds,
+  );
   const other = draft.alsoOther ? otherBirthday(draft) : null;
-  const second = other === null ? null : eventFor(draft.name, other.calendar, other.month, other.day, other.year, todayIso, timezone, myReminder, labelIds);
+  const second =
+    other === null
+      ? null
+      : eventFor(
+          draft.name,
+          other.calendar,
+          other.month,
+          other.day,
+          other.year,
+          todayIso,
+          timezone,
+          myReminder,
+          labelIds,
+        );
   return [first, second].filter((event): event is CreateEventDto => event !== null);
 }

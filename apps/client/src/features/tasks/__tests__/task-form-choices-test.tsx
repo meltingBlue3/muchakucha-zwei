@@ -12,7 +12,13 @@ async function renderForm() {
   const onSubmit = jest.fn().mockResolvedValue(undefined);
   const view = await render(
     <MuchakuchaThemeProvider>
-      <TaskForm isSubmitting={false} members={members} onCancel={jest.fn()} onSubmit={onSubmit} submitLabel="创建" />
+      <TaskForm
+        isSubmitting={false}
+        members={members}
+        onCancel={jest.fn()}
+        onSubmit={onSubmit}
+        submitLabel="创建"
+      />
     </MuchakuchaThemeProvider>,
   );
   return { onSubmit, view };
@@ -30,17 +36,29 @@ describe('task form choice rows', () => {
     await fireEvent.press(view.getByRole('radio', { name: '进行中' }));
     await fireEvent.press(view.getByLabelText('创建'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: '整理旅行用品', priority: 'urgent', status: 'in_progress', assigneeIds: [] }), { contentChanged: true });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '整理旅行用品',
+        priority: 'urgent',
+        status: 'in_progress',
+        assigneeIds: [],
+      }),
+      { contentChanged: true },
+    );
   });
 
   test('assignees are confirmed with 完成, and 未分配 clears the selection', async () => {
     const { onSubmit, view } = await renderForm();
     await fireEvent.changeText(view.getByLabelText('任务标题'), '买菜');
     await fireEvent.press(view.getByRole('button', { name: '负责人，未分配' }));
-    expect(view.getByRole('checkbox', { name: '未分配' }).props.accessibilityState.checked).toBe(true);
+    expect(view.getByRole('checkbox', { name: '未分配' }).props.accessibilityState.checked).toBe(
+      true,
+    );
     await fireEvent.press(view.getByRole('checkbox', { name: '小林' }));
     await fireEvent.press(view.getByRole('checkbox', { name: '小周' }));
-    expect(view.getByRole('checkbox', { name: '未分配' }).props.accessibilityState.checked).toBe(false);
+    expect(view.getByRole('checkbox', { name: '未分配' }).props.accessibilityState.checked).toBe(
+      false,
+    );
     // Nothing applies until the list is confirmed.
     expect(view.getByRole('button', { name: '负责人，未分配' })).toBeTruthy();
     await fireEvent.press(view.getByRole('button', { name: '完成' }));
@@ -54,7 +72,9 @@ describe('task form choice rows', () => {
     await fireEvent.press(view.getByRole('button', { name: '完成' }));
     await fireEvent.press(view.getByLabelText('创建'));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ assigneeIds: ['u2'] }), { contentChanged: true });
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ assigneeIds: ['u2'] }), {
+      contentChanged: true,
+    });
   });
 
   test('a missing title is reported on the title itself until the title is filled', async () => {

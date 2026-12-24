@@ -10,19 +10,37 @@ import { theme } from '../../ui/theme';
  * Elsewhere it is a dialog of its own, named by the menu. Escape and focus
  * are left to useOverlayFocus.
  */
-export function MenuLayer({ label, trigger, children }: {
+export function MenuLayer({
+  label,
+  trigger,
+  children,
+}: {
   label: string;
   trigger: RefObject<View | null>;
   onShow(): void;
   onClose(): void;
   children: ReactNode;
 }) {
-  const [host] = useState(() => (trigger.current as unknown as HTMLElement | null)?.closest<HTMLElement>('[aria-modal="true"]') ?? null);
-  const layer = { position: 'fixed', inset: 0, zIndex: theme.layout.popoverLayer, display: 'flex' } as const;
+  const [host] = useState(
+    () =>
+      (trigger.current as unknown as HTMLElement | null)?.closest<HTMLElement>(
+        '[aria-modal="true"]',
+      ) ?? null,
+  );
+  const layer = {
+    position: 'fixed',
+    inset: 0,
+    zIndex: theme.layout.popoverLayer,
+    display: 'flex',
+  } as const;
   return createPortal(
-    host
-      ? <div style={layer}>{children}</div>
-      : <div role="dialog" aria-modal="true" aria-label={label} style={layer}>{children}</div>,
+    host ? (
+      <div style={layer}>{children}</div>
+    ) : (
+      <div role="dialog" aria-modal="true" aria-label={label} style={layer}>
+        {children}
+      </div>
+    ),
     host ?? document.body,
   );
 }

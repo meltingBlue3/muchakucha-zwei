@@ -18,7 +18,11 @@ export function readLanguageChoice(): string | null {
 
 export function writeLanguageChoice(language: string | null): void {
   // SecureStore unavailable: the choice lasts until the app restarts.
-  void (language === null ? SecureStore.deleteItemAsync(STORAGE_KEY) : SecureStore.setItemAsync(STORAGE_KEY, language)).catch(() => undefined);
+  void (
+    language === null
+      ? SecureStore.deleteItemAsync(STORAGE_KEY)
+      : SecureStore.setItemAsync(STORAGE_KEY, language)
+  ).catch(() => undefined);
 }
 
 /** The alarm can display text even while JavaScript is stopped. */

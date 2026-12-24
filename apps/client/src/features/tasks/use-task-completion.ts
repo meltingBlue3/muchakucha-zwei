@@ -39,61 +39,87 @@ export interface TaskCardCompletionProps {
 export function useTaskCompletion(householdId: string | undefined, refresh: () => void) {
   const { t } = useTranslation(['tasks', 'auth']);
   const [changingTaskId, setChangingTaskId] = useState<string | null>(null);
-  const [failure, setFailure] = useState<{ taskId: string; message: 'auth:errors.sessionExpired' | 'statusConflict' | 'statusDenied' | 'statusFailed' } | null>(null);
-  const [undoable, setUndoable] = useState<{ task: TaskResponseDto; previousStatus: TaskStatus } | null>(null);
+  const [failure, setFailure] = useState<{
+    taskId: string;
+    message: 'auth:errors.sessionExpired' | 'statusConflict' | 'statusDenied' | 'statusFailed';
+  } | null>(null);
+  const [undoable, setUndoable] = useState<{
+    task: TaskResponseDto;
+    previousStatus: TaskStatus;
+  } | null>(null);
   const [lastAttempt, setLastAttempt] = useState<Attempt | null>(null);
 
-  const write = useCallback(async (attempt: Attempt): Promise<void> => {
-    // A task carries its household, so the 总览 completes each in its own.
-    const taskHousehold = attempt.task.householdId || householdId;
-    if (taskHousehold === undefined || taskHousehold === '') return;
-    setFailure(null);
-    setLastAttempt(attempt);
-    setChangingTaskId(attempt.task.id);
-    try {
-      const token = await sessionTransport.getAccessToken();
-      if (token === null) {
-        setFailure({ taskId: attempt.task.id, message: 'auth:errors.sessionExpired' });
-        return;
+  const write = useCallback(
+    async (attempt: Attempt): Promise<void> => {
+      // A task carries its household, so the 总览 completes each in its own.
+      const taskHousehold = attempt.task.householdId || householdId;
+      if (taskHousehold === undefined || taskHousehold === '') return;
+      setFailure(null);
+      setLastAttempt(attempt);
+      setChangingTaskId(attempt.task.id);
+      try {
+        const token = await sessionTransport.getAccessToken();
+        if (token === null) {
+          setFailure({ taskId: attempt.task.id, message: 'auth:errors.sessionExpired' });
+          return;
+        }
+        const saved = await sessionApiClient.updateTask(token, taskHousehold, attempt.task.id, {
+          status: attempt.target,
+          expectedUpdatedAt: attempt.task.updatedAt,
+          ...(attempt.task.recurrence
+            ? { expectedRuleUpdatedAt: attempt.task.recurrence.updatedAt }
+            : {}),
+        });
+        notifyContentChanged(taskHousehold, refresh);
+        // Only a completion is undoable, and only until the next write.
+        setUndoable(
+          attempt.target === 'completed'
+            ? { task: saved ?? attempt.task, previousStatus: attempt.previousStatus }
+            : null,
+        );
+        refresh();
+      } catch (caught: unknown) {
+        if (isEditConflict(caught)) {
+          setLastAttempt(null);
+          setUndoable(null);
+        }
+        // A 403 (another member's task), a 404 (the occurrence was
+        // cancelled or split away by someone else), and an offline device all
+        // looked identical — the spinner stopped and the card re-rendered
+        // unchanged, so the tap appeared not to have registered. Surface it and
+        // refetch so the row shows authoritative state either way.
+        setFailure({
+          taskId: attempt.task.id,
+          message: isEditConflict(caught)
+            ? 'statusConflict'
+            : caught instanceof ApiClientError && caught.status === 403
+              ? 'statusDenied'
+              : 'statusFailed',
+        });
+        refresh();
+      } finally {
+        setChangingTaskId(null);
       }
-      const saved = await sessionApiClient.updateTask(token, taskHousehold, attempt.task.id, {
-        status: attempt.target,
-        expectedUpdatedAt: attempt.task.updatedAt,
-        ...(attempt.task.recurrence ? { expectedRuleUpdatedAt: attempt.task.recurrence.updatedAt } : {}),
-      });
-      notifyContentChanged(taskHousehold, refresh);
-      // Only a completion is undoable, and only until the next write.
-      setUndoable(attempt.target === 'completed' ? { task: saved ?? attempt.task, previousStatus: attempt.previousStatus } : null);
-      refresh();
-    } catch (caught: unknown) {
-      if (isEditConflict(caught)) { setLastAttempt(null); setUndoable(null); }
-      // A 403 (another member's task), a 404 (the occurrence was
-      // cancelled or split away by someone else), and an offline device all
-      // looked identical — the spinner stopped and the card re-rendered
-      // unchanged, so the tap appeared not to have registered. Surface it and
-      // refetch so the row shows authoritative state either way.
-      setFailure({
-        taskId: attempt.task.id,
-        message:
-          isEditConflict(caught) ? 'statusConflict' : caught instanceof ApiClientError && caught.status === 403
-            ? 'statusDenied'
-            : 'statusFailed',
-      });
-      refresh();
-    } finally {
-      setChangingTaskId(null);
-    }
-  }, [householdId, refresh]);
+    },
+    [householdId, refresh],
+  );
 
-  const toggleCompletion = useCallback((task: TaskResponseDto): void => {
-    const target = completionToggleTarget(task.status);
-    if (target === null) return;
-    void write({ task, target, previousStatus: task.status as TaskStatus });
-  }, [write]);
+  const toggleCompletion = useCallback(
+    (task: TaskResponseDto): void => {
+      const target = completionToggleTarget(task.status);
+      if (target === null) return;
+      void write({ task, target, previousStatus: task.status as TaskStatus });
+    },
+    [write],
+  );
 
   const undoCompletion = useCallback((): void => {
     if (undoable === null) return;
-    void write({ task: undoable.task, target: undoable.previousStatus, previousStatus: 'completed' });
+    void write({
+      task: undoable.task,
+      target: undoable.previousStatus,
+      previousStatus: 'completed',
+    });
   }, [undoable, write]);
 
   const retryStatus = useCallback((): void => {
@@ -102,25 +128,31 @@ export function useTaskCompletion(householdId: string | undefined, refresh: () =
   }, [lastAttempt, write]);
 
   /** The completion-related props for one row, so a call site stays one line. */
-  const cardProps = useCallback((task: TaskResponseDto): TaskCardCompletionProps => ({
-    onToggleComplete: toggleCompletion,
-    statusChanging: changingTaskId === task.id,
-    statusError: failure !== null && failure.taskId === task.id ? t(failure.message) : null,
-    ...(lastAttempt === null ? {} : { onRetryStatus: retryStatus }),
-  }), [toggleCompletion, changingTaskId, failure, retryStatus, lastAttempt, t]);
+  const cardProps = useCallback(
+    (task: TaskResponseDto): TaskCardCompletionProps => ({
+      onToggleComplete: toggleCompletion,
+      statusChanging: changingTaskId === task.id,
+      statusError: failure !== null && failure.taskId === task.id ? t(failure.message) : null,
+      ...(lastAttempt === null ? {} : { onRetryStatus: retryStatus }),
+    }),
+    [toggleCompletion, changingTaskId, failure, retryStatus, lastAttempt, t],
+  );
 
   /** Closes the notice; the completed card then leaves the list with it. */
   const dismissUndo = useCallback((): void => setUndoable(null), []);
 
   /** Props for the page's ActionNotice while a completion can be undone. */
-  const undoNotice: ActionNoticeProps | null = undoable === null ? null : {
-    message: t('completedNotice', { title: undoable.task.title }),
-    actionLabel: t('undo'),
-    actionAccessibilityLabel: t('undoCompletion', { title: undoable.task.title }),
-    onAction: undoCompletion,
-    onDismiss: dismissUndo,
-    busy: changingTaskId === undoable.task.id,
-  };
+  const undoNotice: ActionNoticeProps | null =
+    undoable === null
+      ? null
+      : {
+          message: t('completedNotice', { title: undoable.task.title }),
+          actionLabel: t('undo'),
+          actionAccessibilityLabel: t('undoCompletion', { title: undoable.task.title }),
+          onAction: undoCompletion,
+          onDismiss: dismissUndo,
+          busy: changingTaskId === undoable.task.id,
+        };
 
   return {
     cardProps,

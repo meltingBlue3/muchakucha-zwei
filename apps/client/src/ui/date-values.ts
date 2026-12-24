@@ -63,7 +63,10 @@ export function toTimeValue(date: Date): string {
 export function formatDateLabel(value: string): string {
   if (!isDateValue(value)) return value;
   const date = parseDateValue(value);
-  return i18n.t('dates:withWeekday', { date: formatDayLabel(date), name: weekdayName(date.getDay()) });
+  return i18n.t('dates:withWeekday', {
+    date: formatDayLabel(date),
+    name: weekdayName(date.getDay()),
+  });
 }
 
 export function formatYearMonth(date: Date): string {
@@ -72,7 +75,11 @@ export function formatYearMonth(date: Date): string {
 
 /** "2026年9月27日" */
 export function formatDayLabel(date: Date): string {
-  return i18n.t('dates:full', { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() });
+  return i18n.t('dates:full', {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+  });
 }
 
 /**
@@ -81,11 +88,18 @@ export function formatDayLabel(date: Date): string {
  * Pickers keep the full year through `formatDateLabel`, since there the user
  * is choosing an exact date.
  */
-export function formatDate(date: Date, { weekday = false }: { weekday?: boolean } = {}, now: Date = new Date()): string {
-  const text = date.getFullYear() === now.getFullYear()
-    ? i18n.t('dates:monthDay', { month: date.getMonth() + 1, day: date.getDate() })
-    : formatDayLabel(date);
-  return weekday ? i18n.t('dates:withWeekday', { date: text, name: weekdayName(date.getDay()) }) : text;
+export function formatDate(
+  date: Date,
+  { weekday = false }: { weekday?: boolean } = {},
+  now: Date = new Date(),
+): string {
+  const text =
+    date.getFullYear() === now.getFullYear()
+      ? i18n.t('dates:monthDay', { month: date.getMonth() + 1, day: date.getDate() })
+      : formatDayLabel(date);
+  return weekday
+    ? i18n.t('dates:withWeekday', { date: text, name: weekdayName(date.getDay()) })
+    : text;
 }
 
 /** "周日" (日本語では "日曜日") */
@@ -94,7 +108,11 @@ export function formatWeekday(date: Date): string {
 }
 
 /** "9月27日 14:30", following `formatDate`. */
-export function formatDateTime(date: Date, options: { weekday?: boolean } = {}, now: Date = new Date()): string {
+export function formatDateTime(
+  date: Date,
+  options: { weekday?: boolean } = {},
+  now: Date = new Date(),
+): string {
   return `${formatDate(date, options, now)} ${toTimeValue(date)}`;
 }
 
@@ -109,7 +127,9 @@ export function normalizeDateInput(text: string): string | null {
 /** Normalizes loose keyboard input such as "9:5", "0905", "9点" or "9時"; null when it is not a valid time. */
 export function normalizeTimeInput(text: string): string | null {
   const trimmed = text.trim();
-  const match = /^(\d{1,2})(?:\s*[:：点時.]\s*(\d{1,2})?\s*分?)?$/.exec(trimmed) ?? /^(\d{2})(\d{2})$/.exec(trimmed);
+  const match =
+    /^(\d{1,2})(?:\s*[:：点時.]\s*(\d{1,2})?\s*分?)?$/.exec(trimmed) ??
+    /^(\d{2})(\d{2})$/.exec(trimmed);
   if (!match) return null;
   const value = `${match[1]!.padStart(2, '0')}:${(match[2] ?? '0').padStart(2, '0')}`;
   return isTimeValue(value) ? value : null;

@@ -29,8 +29,24 @@ export default function HouseholdMoreRoute() {
               key={key}
               accessibilityLabel={t(`pages.${key}.name`)}
               onPress={() => router.push(householdPath(householdId, key))}
-              leading={<RowSlot width={theme.controlSizes.touchTarget}><View style={{ alignItems: 'center' }}><Icon size={theme.controlSizes.icon} color={theme.colors.inkMuted} strokeWidth={theme.controlSizes.iconStroke} /></View></RowSlot>}
-              trailing={<ChevronRight size={theme.controlSizes.icon} color={theme.colors.inkFaint} strokeWidth={theme.controlSizes.iconStroke} />}
+              leading={
+                <RowSlot width={theme.controlSizes.touchTarget}>
+                  <View style={{ alignItems: 'center' }}>
+                    <Icon
+                      size={theme.controlSizes.icon}
+                      color={theme.colors.inkMuted}
+                      strokeWidth={theme.controlSizes.iconStroke}
+                    />
+                  </View>
+                </RowSlot>
+              }
+              trailing={
+                <ChevronRight
+                  size={theme.controlSizes.icon}
+                  color={theme.colors.inkFaint}
+                  strokeWidth={theme.controlSizes.iconStroke}
+                />
+              }
             >
               <Text variant="body">{t(`navigation:pages.${key}`)}</Text>
               <Text variant="meta">{t(`pages.${key}.description`)}</Text>

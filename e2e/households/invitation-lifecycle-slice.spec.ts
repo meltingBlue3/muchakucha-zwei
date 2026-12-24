@@ -1,4 +1,3 @@
-
 import { expect, test } from '@playwright/test';
 import { Client } from 'pg';
 
@@ -98,9 +97,10 @@ async function seedInvitation(
 ): Promise<void> {
   const username = recipientUsername.trim().normalize('NFC').toLowerCase();
   const expiresAt = overrides?.expiresAt ?? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const createdAt = expiresAt.getTime() <= Date.now()
-    ? new Date(expiresAt.getTime() - 7 * 24 * 60 * 60 * 1000)
-    : new Date();
+  const createdAt =
+    expiresAt.getTime() <= Date.now()
+      ? new Date(expiresAt.getTime() - 7 * 24 * 60 * 60 * 1000)
+      : new Date();
 
   await db.query(
     `INSERT INTO "User" (username, username_canonical, display_name, password_hash)
@@ -121,7 +121,6 @@ async function seedInvitation(
       createdAt.toISOString(),
     ],
   );
-
 }
 
 async function addMembershipViaDb(
@@ -177,7 +176,13 @@ test('manages invitation lifecycle', async ({ page, request }) => {
       invalidatedAt: new Date(),
     });
     await seedInvitation(owner.userId, household.ownerMembershipId, household.id, 'resend', db);
-    await seedInvitation(owner.userId, household.ownerMembershipId, household.id, 'revoke-test', db);
+    await seedInvitation(
+      owner.userId,
+      household.ownerMembershipId,
+      household.id,
+      'revoke-test',
+      db,
+    );
   });
 
   // ============================================================================
@@ -223,7 +228,9 @@ test('manages invitation lifecycle', async ({ page, request }) => {
     { headers: { authorization: `Bearer ${owner.accessToken}` } },
   );
   expect(listResponse.status()).toBe(200);
-  const listBody = (await listResponse.json()) as { invitations: Array<{ username: string; status: string }> };
+  const listBody = (await listResponse.json()) as {
+    invitations: Array<{ username: string; status: string }>;
+  };
   const resendInvs = listBody.invitations.filter((i) => i.username === 'resend');
   expect(resendInvs.length).toBeGreaterThanOrEqual(1);
   expect(resendInvs.some((i) => i.status === 'pending')).toBe(true);
@@ -255,16 +262,20 @@ test('manages invitation lifecycle', async ({ page, request }) => {
   await expect(revokeDialog).toBeHidden();
 
   // Verify the invitation is now revoked via API
-  await expect.poll(async () => {
-    const postRevokeList = await request.get(
-      `${API_ORIGIN}/api/v1/households/${encodeURIComponent(household.id)}/invitations`,
-      { headers: { authorization: `Bearer ${owner.accessToken}` } },
-    );
-    const postRevokeBody = (await postRevokeList.json()) as { invitations: Array<{ username: string; status: string }> };
-    return postRevokeBody.invitations
-      .filter((i) => i.username === 'revoke-test')
-      .map((i) => i.status);
-  }).toEqual(['revoked']);
+  await expect
+    .poll(async () => {
+      const postRevokeList = await request.get(
+        `${API_ORIGIN}/api/v1/households/${encodeURIComponent(household.id)}/invitations`,
+        { headers: { authorization: `Bearer ${owner.accessToken}` } },
+      );
+      const postRevokeBody = (await postRevokeList.json()) as {
+        invitations: Array<{ username: string; status: string }>;
+      };
+      return postRevokeBody.invitations
+        .filter((i) => i.username === 'revoke-test')
+        .map((i) => i.status);
+    })
+    .toEqual(['revoked']);
 
   // ============================================================================
   // CROSS-HOUSEHOLD / MEMBER: non-owner/admin cannot access

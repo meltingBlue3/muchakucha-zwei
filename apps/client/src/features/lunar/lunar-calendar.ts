@@ -9,7 +9,10 @@ import {
 } from '@muchakucha/lunar';
 
 import { currentLanguage } from '../../i18n';
-import { readLunarCalendarChoice, writeLunarCalendarChoice } from '../../platform/preferences/lunar-calendar';
+import {
+  readLunarCalendarChoice,
+  writeLunarCalendarChoice,
+} from '../../platform/preferences/lunar-calendar';
 
 /** Lunar dates show until the person turns them off on this device. */
 let showLunar = true;
@@ -17,23 +20,32 @@ let hydrated = false;
 const listeners = new Set<() => void>();
 
 function notify() {
-  listeners.forEach(listener => listener());
+  listeners.forEach((listener) => listener());
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (!hydrated) {
     hydrated = true;
-    void readLunarCalendarChoice().then(choice => {
-      if (choice !== null && choice !== showLunar) { showLunar = choice; notify(); }
+    void readLunarCalendarChoice().then((choice) => {
+      if (choice !== null && choice !== showLunar) {
+        showLunar = choice;
+        notify();
+      }
     });
   }
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Whether calendars on this device show lunar dates. */
 export function useLunarCalendar(): boolean {
-  return useSyncExternalStore(subscribe, () => showLunar, () => showLunar);
+  return useSyncExternalStore(
+    subscribe,
+    () => showLunar,
+    () => showLunar,
+  );
 }
 
 export function setLunarCalendar(show: boolean): void {
@@ -44,7 +56,11 @@ export function setLunarCalendar(show: boolean): void {
 }
 
 export function solarDateOf(iso: string): SolarDate {
-  return { year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)), day: Number(iso.slice(8, 10)) };
+  return {
+    year: Number(iso.slice(0, 4)),
+    month: Number(iso.slice(5, 7)),
+    day: Number(iso.slice(8, 10)),
+  };
 }
 
 // Names come in the interface language. A component that shows one calls
@@ -63,5 +79,7 @@ export function lunarDescriptionOn(iso: string): string | null {
 /** 农历十月初三 alone. */
 export function lunarDateOn(iso: string): string | null {
   const lunar = toLunar(solarDateOf(iso));
-  return lunar === null ? null : formatLunarDate(lunar.month, lunar.day, lunar.leap, currentLanguage());
+  return lunar === null
+    ? null
+    : formatLunarDate(lunar.month, lunar.day, lunar.leap, currentLanguage());
 }

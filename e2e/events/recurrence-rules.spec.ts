@@ -35,7 +35,7 @@ const ENDED_DETAIL_NOTE = '这个重复已经结束了。';
 
 /** On a wide screen the rule opens in the side pane, a named region, and its steps follow it there. */
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
-const windowRole = (page: Page) => wide(page) ? 'region' as const : 'dialog' as const;
+const windowRole = (page: Page) => (wide(page) ? ('region' as const) : ('dialog' as const));
 
 /** 「11月11日」, with the year only when it is not this one. */
 function shortDate(iso: string): string {
@@ -54,7 +54,7 @@ function nextColumn(page: Page, iso: string): string {
   if (!wide(page)) return `下一次 ${iso}`;
   return iso === localIsoDate(0) ? '今天' : shortDate(iso);
 }
-const endedRowLine = (page: Page) => wide(page) ? '已结束' : ENDED_ROW_LINE;
+const endedRowLine = (page: Page) => (wide(page) ? '已结束' : ENDED_ROW_LINE);
 
 type ApiResult<T = any> = { status: number; body: T };
 type TestAccount = { username: string; accessToken: string; userId: string };
@@ -250,7 +250,9 @@ function ruleListScreen(page: Page) {
 }
 
 function ruleDetailScreen(page: Page) {
-  return page.getByRole(windowRole(page), { name: /^(重复安排详情|编辑重复安排|确认保存重复安排)$/ });
+  return page.getByRole(windowRole(page), {
+    name: /^(重复安排详情|编辑重复安排|确认保存重复安排)$/,
+  });
 }
 
 function endConfirmation(page: Page) {
@@ -266,22 +268,29 @@ async function openRuleList(page: Page, householdId: string): Promise<void> {
 
 async function expectNoSeriousAxeViolations(page: Page): Promise<void> {
   await expect(page.getByRole('progressbar')).toHaveCount(0);
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
   expect(
-    results.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact ?? '')),
+    results.violations.filter((violation) =>
+      ['serious', 'critical'].includes(violation.impact ?? ''),
+    ),
   ).toEqual([]);
 }
 
 /** The filter toggle's live count, read from its accessible name (0 when absent). */
 async function activeFilterCount(page: Page): Promise<number> {
   // The open filter window is also named 筛选任务, so address the toggle by its role.
-  const label = (await page.getByRole('button', { name: /^筛选任务/ }).getAttribute('aria-label')) ?? '';
+  const label =
+    (await page.getByRole('button', { name: /^筛选任务/ }).getAttribute('aria-label')) ?? '';
   const match = /已选择 (\d+) 项/.exec(label);
   return match === null ? 0 : Number(match[1]);
 }
 
 test.describe('recurrence rule addendum journeys', () => {
-  test('materializes only today for a daily rule and never states a fixed day count', async ({ page }) => {
+  test('materializes only today for a daily rule and never states a fixed day count', async ({
+    page,
+  }) => {
     const account = await prepareAccount('lookahead');
     const householdId = await createHousehold(account.accessToken, '生成时机之家');
     const today = localIsoDate(0);
@@ -293,8 +302,9 @@ test.describe('recurrence rule addendum journeys', () => {
     // reaches today and stops.
     await createDailyTaskRule(account.accessToken, householdId, title, { count: 5 });
 
-    const materialized = (await listTasks(account.accessToken, householdId))
-      .filter((task) => task.title === title);
+    const materialized = (await listTasks(account.accessToken, householdId)).filter(
+      (task) => task.title === title,
+    );
     expect(materialized).toHaveLength(1);
     expect(materialized[0].occurrenceDate).toBe(today);
 
@@ -309,17 +319,24 @@ test.describe('recurrence rule addendum journeys', () => {
     await expect(page.getByText(DAY_COUNT_PATTERN)).toHaveCount(0);
   });
 
-  test('filters the task list down to recurring instances and counts the filter', async ({ page }) => {
+  test('filters the task list down to recurring instances and counts the filter', async ({
+    page,
+  }) => {
     const account = await prepareAccount('filter');
     const householdId = await createHousehold(account.accessToken, '周期筛选之家');
     const recurringTitle = `周期任务-${Date.now()}`;
     const plainTitle = `一次性任务-${Date.now()}`;
 
     await createDailyTaskRule(account.accessToken, householdId, recurringTitle);
-    const plain = await apiCall(account.accessToken, 'POST', `/api/v1/households/${householdId}/tasks`, {
-      title: plainTitle,
-      dueDate: `${localIsoDate(0)}T00:00:00.000Z`,
-    });
+    const plain = await apiCall(
+      account.accessToken,
+      'POST',
+      `/api/v1/households/${householdId}/tasks`,
+      {
+        title: plainTitle,
+        dueDate: `${localIsoDate(0)}T00:00:00.000Z`,
+      },
+    );
     expect(plain.status).toBe(201);
 
     await loginFixture(page, account.username);
@@ -341,7 +358,11 @@ test.describe('recurrence rule addendum journeys', () => {
 
     const after = await activeFilterCount(page);
     expect(after).toBe(before + 1);
-    await expect(page.getByRole('button', { name: /^筛选任务/ }).getByText(`筛选（${after}）`, { exact: true })).toBeVisible();
+    await expect(
+      page
+        .getByRole('button', { name: /^筛选任务/ })
+        .getByText(`筛选（${after}）`, { exact: true }),
+    ).toBeVisible();
 
     await group.getByLabel('重复筛选：全部').click();
     await expect(page.getByLabel(`任务：${plainTitle}`, { exact: true })).toBeVisible();
@@ -392,15 +413,19 @@ test.describe('recurrence rule addendum journeys', () => {
     // Nothing has been written: the screen still shows the original next
     // occurrence, and so does the server.
     await expect(detail.getByText(weekdayDate(tomorrow), { exact: true })).toBeVisible();
-    expect((await listRules(account.accessToken, householdId))
-      .find((rule) => rule.id === eventRuleId)?.nextOccurrenceDate).toBe(tomorrow);
+    expect(
+      (await listRules(account.accessToken, householdId)).find((rule) => rule.id === eventRuleId)
+        ?.nextOccurrenceDate,
+    ).toBe(tomorrow);
 
     await endTrigger.click();
     const question = endConfirmation(page);
     await expect(question.getByText(END_CONFIRM_PROMPT, { exact: true })).toBeVisible();
     // Still nothing: opening the confirm row is not the write (T-07-48).
-    expect((await listRules(account.accessToken, householdId))
-      .find((rule) => rule.id === eventRuleId)?.nextOccurrenceDate).toBe(tomorrow);
+    expect(
+      (await listRules(account.accessToken, householdId)).find((rule) => rule.id === eventRuleId)
+        ?.nextOccurrenceDate,
+    ).toBe(tomorrow);
 
     await question.getByLabel(END_CONFIRM_ACTION).click();
     await expect(page).toHaveURL(new RegExp(`/households/${householdId}/recurrence-rules$`));
@@ -421,15 +446,18 @@ test.describe('recurrence rule addendum journeys', () => {
     // Both rules are now visibly ended. The API still includes today's date
     // in the daily rule's walk, and its existing task must remain available.
     await expect(list.getByText(endedRowLine(page), { exact: true })).toHaveCount(2);
-    expect((await listRules(account.accessToken, householdId))
-      .find((rule) => rule.id === taskRuleId)?.nextOccurrenceDate).toBe(today);
+    expect(
+      (await listRules(account.accessToken, householdId)).find((rule) => rule.id === taskRuleId)
+        ?.nextOccurrenceDate,
+    ).toBe(today);
 
     // The anchor guard. Move the anchor from tomorrow to today and this
     // row disappears, which is exactly the failure this assertion exists for.
     await openTaskList(page, householdId);
     await expect(page.getByLabel(`任务：${taskTitle}，重复`)).toHaveCount(1);
-    const survivors = (await listTasks(account.accessToken, householdId))
-      .filter((task) => task.title === taskTitle);
+    const survivors = (await listTasks(account.accessToken, householdId)).filter(
+      (task) => task.title === taskTitle,
+    );
     expect(survivors.map((task) => task.occurrenceDate)).toEqual([today]);
   });
 
@@ -486,11 +514,18 @@ test.describe('recurrence rule addendum journeys', () => {
   });
 });
 
-test('a direct rule window preserves draft choices and saves only after confirmation', async ({ page }, testInfo) => {
+test('a direct rule window preserves draft choices and saves only after confirmation', async ({
+  page,
+}, testInfo) => {
   const account = await prepareAccount('window-edit');
   const householdId = await createHousehold(account.accessToken, '重复安排窗口');
   const ruleId = await createDailyTaskRule(account.accessToken, householdId, '每周整理');
-  await loginUsernameFixture(page, account.username, password, `/households/${householdId}/recurrence-rules/${ruleId}/edit`);
+  await loginUsernameFixture(
+    page,
+    account.username,
+    password,
+    `/households/${householdId}/recurrence-rules/${ruleId}/edit`,
+  );
   const repeat = page.getByRole('button', { name: /^重复规则，/ });
   await expect(repeat).toHaveAccessibleName('重复规则，每天重复');
   await repeat.click();
@@ -503,7 +538,9 @@ test('a direct rule window preserves draft choices and saves only after confirma
   await expect(repeat).toHaveAccessibleName(/^重复规则，每周.重复$/);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`rule-window-${width}.png`) });
   }
@@ -513,7 +550,11 @@ test('a direct rule window preserves draft choices and saves only after confirma
     await expect(page.getByRole('region', { name: '确认保存重复安排', exact: true })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
   } else await expect(page.getByRole('dialog')).toHaveCount(1);
-  const unchanged = await apiCall(account.accessToken, 'GET', `/api/v1/households/${householdId}/recurrence-rules/${ruleId}`);
+  const unchanged = await apiCall(
+    account.accessToken,
+    'GET',
+    `/api/v1/households/${householdId}/recurrence-rules/${ruleId}`,
+  );
   expect(unchanged.status).toBe(200);
   expect(unchanged.body.freq).toBe('daily');
   await page.keyboard.press('Escape');
@@ -521,9 +562,13 @@ test('a direct rule window preserves draft choices and saves only after confirma
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await page.getByRole('button', { name: '确认保存', exact: true }).click();
   // Saving lands on the rule's detail.
-  await expect(page).toHaveURL(new RegExp(`/households/${householdId}/recurrence-rules/${ruleId}$`));
+  await expect(page).toHaveURL(
+    new RegExp(`/households/${householdId}/recurrence-rules/${ruleId}$`),
+  );
   const saved = await listRules(account.accessToken, householdId);
-  expect(saved.some(rule => rule.freq === 'weekly')).toBe(true);
+  expect(saved.some((rule) => rule.freq === 'weekly')).toBe(true);
   const todayTasks = await listTasks(account.accessToken, householdId);
-  expect(todayTasks.some(task => task.title === '每周整理' && task.occurrenceDate === localIsoDate(0))).toBe(true);
+  expect(
+    todayTasks.some((task) => task.title === '每周整理' && task.occurrenceDate === localIsoDate(0)),
+  ).toBe(true);
 });

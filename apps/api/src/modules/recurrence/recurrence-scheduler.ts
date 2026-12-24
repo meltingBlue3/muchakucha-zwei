@@ -1,4 +1,9 @@
-import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
 import { RecurrenceMaterializerService } from './recurrence-materializer.service.js';
 
 // Daily's lookahead is 0, so a rule's "today" row must appear

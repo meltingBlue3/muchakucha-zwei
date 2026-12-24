@@ -7,4 +7,6 @@ const subscribe = (notify: () => void) => {
   return () => media.removeEventListener('change', notify);
 };
 const snapshot = () => window.matchMedia(query).matches;
-export function usePointerDensity(): boolean { return useSyncExternalStore(subscribe, snapshot, () => false); }
+export function usePointerDensity(): boolean {
+  return useSyncExternalStore(subscribe, snapshot, () => false);
+}

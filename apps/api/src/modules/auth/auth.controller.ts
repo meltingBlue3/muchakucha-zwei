@@ -1,24 +1,52 @@
-import { BadRequestException, Body, Controller, Headers, HttpCode, Post, Req, Res, SetMetadata, UseGuards } from '@nestjs/common';
-import { ApiAcceptedResponse, ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Headers,
+  HttpCode,
+  Post,
+  Req,
+  Res,
+  SetMetadata,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiAcceptedResponse,
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { parseExactOrigins } from '../../infrastructure/web-origins.js';
 import { AuthService } from './auth.service.js';
 import { LoginDto, LoginResponseDto } from './dto/login.dto.js';
 import { RefreshDto, RefreshResponseDto } from './dto/refresh.dto.js';
 import { RegisterDto, RegistrationAcceptedDto } from './dto/register.dto.js';
-import { AccessTokenGuard, ALLOW_REVOKED_SESSION, type AccessTokenClaims } from './access-token.guard.js';
+import {
+  AccessTokenGuard,
+  ALLOW_REVOKED_SESSION,
+  type AccessTokenClaims,
+} from './access-token.guard.js';
 
 const REFRESH_COOKIE_PATH = '/api/v1/auth';
 const REFRESH_COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 interface CookieReply {
-  setCookie(name: string, value: string, options: {
-    httpOnly: boolean;
-    maxAge: number;
-    path: string;
-    sameSite: 'lax' | 'none';
-    secure: boolean;
-  }): void;
+  setCookie(
+    name: string,
+    value: string,
+    options: {
+      httpOnly: boolean;
+      maxAge: number;
+      path: string;
+      sameSite: 'lax' | 'none';
+      secure: boolean;
+    },
+  ): void;
 }
 
 interface CookieRequest {
@@ -43,7 +71,9 @@ function cookieNames(): { refresh: string } {
 function isAllowedOrigin(origin: string | undefined): boolean {
   // 非生产环境允许所有来源，便于开发和多设备测试
   if (process.env.NODE_ENV !== 'production') return true;
-  return origin !== undefined && parseExactOrigins(process.env.WEB_ORIGIN, 'production').has(origin);
+  return (
+    origin !== undefined && parseExactOrigins(process.env.WEB_ORIGIN, 'production').has(origin)
+  );
 }
 
 @ApiTags('auth')
@@ -64,8 +94,8 @@ export class AuthController {
   ): Promise<LoginResponseDto> {
     const browserRequest = origin !== undefined;
     if (
-      (input.platform === 'web' && (!browserRequest || !isAllowedOrigin(origin)))
-      || (input.platform === 'native' && browserRequest)
+      (input.platform === 'web' && (!browserRequest || !isAllowedOrigin(origin))) ||
+      (input.platform === 'native' && browserRequest)
     ) {
       throw new BadRequestException({
         code: 'INVALID_LOGIN_TRANSPORT',
@@ -98,9 +128,9 @@ export class AuthController {
     const browserRequest = origin !== undefined;
     const cookieSource = cookieCredential !== undefined;
     if (
-      cookieSource === (bodyCredential !== undefined)
-      || (cookieSource && (!browserRequest || !isAllowedOrigin(origin)))
-      || (!cookieSource && browserRequest)
+      cookieSource === (bodyCredential !== undefined) ||
+      (cookieSource && (!browserRequest || !isAllowedOrigin(origin))) ||
+      (!cookieSource && browserRequest)
     ) {
       throw new BadRequestException({
         code: 'INVALID_REFRESH_TRANSPORT',
@@ -122,15 +152,19 @@ export class AuthController {
   @SetMetadata(ALLOW_REVOKED_SESSION, true)
   @ApiBearerAuth()
   @ApiOperation({ operationId: 'logout' })
-  @ApiNoContentResponse({ description: 'Current device session revoked and Web refresh cookie cleared.' })
+  @ApiNoContentResponse({
+    description: 'Current device session revoked and Web refresh cookie cleared.',
+  })
   @ApiBadRequestResponse({ description: 'Logout does not accept a user or session target.' })
   async logout(
     @Req() request: LogoutRequest,
     @Res({ passthrough: true }) reply: CookieReply,
   ): Promise<void> {
     if (
-      request.body !== undefined
-      && (typeof request.body !== 'object' || request.body === null || Object.keys(request.body).length > 0)
+      request.body !== undefined &&
+      (typeof request.body !== 'object' ||
+        request.body === null ||
+        Object.keys(request.body).length > 0)
     ) {
       throw new BadRequestException({
         code: 'INVALID_LOGOUT_TARGET',
@@ -158,7 +192,10 @@ export class AuthController {
     @Res({ passthrough: true }) reply: CookieReply,
   ): Promise<RegistrationAcceptedDto> {
     const isWeb = input.platform === 'web';
-    if ((isWeb && (origin === undefined || !isAllowedOrigin(origin))) || (!isWeb && origin !== undefined)) {
+    if (
+      (isWeb && (origin === undefined || !isAllowedOrigin(origin))) ||
+      (!isWeb && origin !== undefined)
+    ) {
       throw new BadRequestException({
         code: 'INVALID_REGISTRATION_TRANSPORT',
         message: 'Registration transport is invalid.',
