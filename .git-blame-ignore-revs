@@ -1,0 +1,6 @@
+# Git blame ignore list for pure mechanical formatting commits.
+# Configure locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format repository with Biome
+1a6d6b00492462a5088423c5e45a6edd035dcb6a

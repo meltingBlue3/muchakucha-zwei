@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   checks:
-    name: Typecheck, quick tests, OpenAPI drift
+    name: Lint, code health, typecheck, quick tests, OpenAPI drift
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,8 +36,16 @@ jobs:
         id: prisma
         run: pnpm --filter api prisma:generate
 
-      # The three checks are independent: each still runs when an earlier one
+      # These checks are independent: each still runs when an earlier one
       # fails, so one red step does not hide the state of the others.
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: pnpm lint
+
+      - name: Code health
+        if: ${{ !cancelled() }}
+        run: pnpm health:check
+
       - name: Typecheck
         if: ${{ !cancelled() && steps.prisma.outcome == 'success' }}
         run: pnpm --recursive typecheck
